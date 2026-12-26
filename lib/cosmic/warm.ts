@@ -13,7 +13,7 @@
    ════════════════════════════════════════ */
 
 /** The pages the navigation leads to. */
-export const MAIN_ROUTES = ['/', '/about/', '/experience/', '/projects/', '/projects/development/', '/projects/graphic/', '/contact/', '/links/'];
+export const MAIN_ROUTES = ['/home/', '/about/', '/experience/', '/projects/', '/projects/development/', '/projects/graphic/', '/contact/', '/links/'];
 
 const MODELS = [
   '/models/contact/astronaut.glb',

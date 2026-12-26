@@ -11,7 +11,7 @@ export default function Navbar({ active = null }: { active?: NavKey }) {
       : { className: base };
   return (
     <header id="navbar-wrap">
-      <Link href="/" aria-label="Home">
+      <Link href="/home/" aria-label="Home">
         <img className="nav-logo" src="/Images/logo.svg" alt="Ruchira Edirisinghe" decoding="async" />
       </Link>
       <nav id="navbar">

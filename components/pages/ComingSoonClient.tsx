@@ -44,7 +44,7 @@ export default function ComingSoonClient() {
 
       {/* Desktop nav - logo only, no pill */}
       <header id="navbar-wrap">
-        <Link href="/" aria-label="Home"><img className="nav-logo" src="/Images/logo.svg" alt="Ruchira Edirisinghe" decoding="async" /></Link>
+        <Link href="/home/" aria-label="Home"><img className="nav-logo" src="/Images/logo.svg" alt="Ruchira Edirisinghe" decoding="async" /></Link>
       </header>
 
       <button id="music-btn-desktop" aria-label="Toggle music">
@@ -56,7 +56,7 @@ export default function ComingSoonClient() {
         <button id="music-btn" aria-label="Toggle music">
           <canvas id="spectrum-canvas" width="26" height="18"></canvas>
         </button>
-        <Link href="/" className="mobile-logo-link" aria-label="Home">
+        <Link href="/home/" className="mobile-logo-link" aria-label="Home">
           <img className="mobile-logo" src="/Images/logo.svg" alt="Ruchira Edirisinghe" width={1034} height={237} decoding="async" />
         </Link>
         <button id="menu-btn" className="glass-round-btn" aria-label="Open menu" aria-expanded="false" aria-controls="mobile-menu">
@@ -66,7 +66,7 @@ export default function ComingSoonClient() {
 
       <div id="mobile-menu" aria-hidden="true">
         <nav className="mobile-menu-panel">
-          <Link href="/" data-page="index" className="mobile-menu-link"><span className="mobile-menu-title">Home</span><span className="mobile-menu-desc">Back to the beginning</span></Link>
+          <Link href="/home/" data-page="index" className="mobile-menu-link"><span className="mobile-menu-title">Home</span><span className="mobile-menu-desc">Back to the beginning</span></Link>
           <Link href="/about" data-page="about" className="mobile-menu-link"><span className="mobile-menu-title">About Me</span><span className="mobile-menu-desc">Who I am &amp; what drives me</span></Link>
           <Link href="/experience" data-page="experience" className="mobile-menu-link"><span className="mobile-menu-title">Experience</span><span className="mobile-menu-desc">My journey &amp; career highlights</span></Link>
           <Link href="/projects" data-page="projects" className="mobile-menu-link"><span className="mobile-menu-title">Projects</span><span className="mobile-menu-desc">Work I&apos;ve crafted &amp; shipped</span></Link>
@@ -92,7 +92,7 @@ export default function ComingSoonClient() {
         </div>
 
         {/* Back to Homepage Button */}
-        <Link href="/" className="cs-home-btn" aria-label="Back to Homepage">
+        <Link href="/home/" className="cs-home-btn" aria-label="Back to Homepage">
           <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
             <path d="M10 12L6 8l4-4" />
           </svg>

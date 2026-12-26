@@ -43,7 +43,7 @@ export default function ErrorScreen({ code, label, title, text, tone = 'client',
       </div>
       <div className="err-planet" aria-hidden="true" />
 
-      <Home href="/" className="err-logo" aria-label="Ruchira Edirisinghe - home">
+      <Home href="/home/" className="err-logo" aria-label="Ruchira Edirisinghe - home">
         <img src="/Images/logo.svg" alt="" width={1034} height={237} decoding="async" />
       </Home>
 
@@ -75,7 +75,7 @@ export default function ErrorScreen({ code, label, title, text, tone = 'client',
           <p className="err-text">{text}</p>
 
           <div className="err-actions">
-            <Home href="/" className="err-btn err-btn-primary">
+            <Home href="/home/" className="err-btn err-btn-primary">
               <HomeIcon />
               Back to home
             </Home>
