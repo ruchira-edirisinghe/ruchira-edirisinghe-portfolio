@@ -30,6 +30,8 @@ function priority(route: string) {
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const routes: string[] = [];
+  // The 3D world is built separately (world/) and sits at the root.
+  routes.push('/');
   collectRoutes(path.join(process.cwd(), 'app'), '/', routes);
   // Dynamic routes the walk skips: each logo's brand guidelines.
   routes.push(...LOGO_BRANDS.map((b) => `/projects/graphic/logos/${b.slug}/`));
