@@ -140,7 +140,7 @@ export default function QuicklinksClient() {
           <div className="ql-flow">
             {/* ── 01 Portfolio ── */}
             <Section id="ql-port" step={1} accent="#c39bff" kicker="Explore my work" title="The Portfolio">
-              <Link href="/" className="ql-portal">
+              <Link href="/home/" className="ql-portal">
                 <span className="ql-portal-orbits" aria-hidden="true">
                   <i /><i /><i />
                   <span className="ql-portal-core" />

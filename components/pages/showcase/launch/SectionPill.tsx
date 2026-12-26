@@ -17,7 +17,7 @@ function goBack() {
   let sameSite = false;
   try { sameSite = !!document.referrer && new URL(document.referrer).origin === location.origin; } catch { /* no referrer */ }
   if (nav?.canGoBack || (nav === undefined && sameSite && history.length > 1)) { history.back(); return; }
-  location.href = document.querySelector<HTMLAnchorElement>('.back-link')?.href ?? '/';
+  location.href = document.querySelector<HTMLAnchorElement>('.back-link')?.href ?? '/home/';
 }
 
 /** A short word for the pill's action button, from the project's first link. */
