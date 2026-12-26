@@ -1,0 +1,717 @@
+/* ══════════════════════════════════════════════════════════════════════════
+   DEVELOPMENT PROJECTS INDEX (components/pages/DevelopmentProjectsClient.tsx)
+   Hero with counts, a sticky type-filter / search /
+   layout bar, then numbered chapters per kind of work shown as a gallery or
+   an index with a hover preview. Each kind carries one accent colour.
+   ══════════════════════════════════════════════════════════════════════════ */
+
+.pj-page {
+  --pj-card: linear-gradient(160deg, rgba(22, 26, 44, 0.78) 0%, rgba(10, 12, 24, 0.6) 100%);
+  --pj-border: rgba(255, 255, 255, 0.09);
+  --pj-muted: rgba(255, 255, 255, 0.6);
+  --pj-a: #8cd2ff;
+  font-family: 'Montserrat', sans-serif;
+  color: rgba(255, 255, 255, 0.84);
+}
+
+.pj-sr {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap;
+}
+
+/* ── Hero ── */
+.pj-hero { display: flex; flex-direction: column; align-items: center; text-align: center; margin-bottom: 56px; }
+.pj-hero .back-link { margin-bottom: 28px; }
+.pj-hero .page-title { margin-bottom: 18px; }
+.pj-intro { max-width: 640px; font-size: clamp(14px, 1.2vw, 16px); line-height: 1.75; color: var(--pj-muted); margin: 0; }
+/* Portfolio make-up: the total beside one tile per kind, a dot per project. */
+.pj-mix {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: stretch; gap: 14px;
+  width: min(1100px, 100%);
+  margin: 40px 0 0;
+  text-align: left;
+}
+.pj-mix-total {
+  display: flex; flex-direction: column; justify-content: center; gap: 6px;
+  min-width: clamp(190px, 20vw, 270px);
+  padding: 24px 30px;
+  border-radius: 22px;
+  border: 1px solid transparent;
+  background:
+    radial-gradient(120% 120% at 0% 0%, rgba(255, 255, 255, 0.07), transparent 60%),
+    rgba(10, 12, 24, 0.78);
+}
+.pj-mix-total b { font-family: 'Epic Pro', 'Poppins', sans-serif; font-size: clamp(52px, 5.6vw, 72px); font-weight: 400; line-height: 0.85; color: #fff; }
+.pj-mix-total span { font-size: 11px; font-weight: 800; line-height: 1.45; letter-spacing: 0.16em; text-transform: uppercase; color: var(--pj-muted); }
+
+.pj-mix-kinds { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
+.pj-mix-kinds li { display: flex; }
+.pj-kind {
+  position: relative; overflow: hidden;
+  display: flex; flex-direction: column; align-items: flex-start; gap: 4px;
+  width: 100%;
+  padding: 16px 18px 18px;
+  border-radius: 20px;
+  border: 1px solid transparent;
+  background:
+    radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, var(--pj-a) 16%, transparent), transparent 65%),
+    rgba(10, 12, 24, 0.78);
+  font-family: inherit; text-align: left; color: #fff;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  animation: pj-kind-in 0.7s cubic-bezier(0.22, 1, 0.36, 1) calc(0.15s + var(--d) * 0.08s) both;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.3s ease;
+}
+/* A lit edge in the kind's colour along the top. */
+.pj-kind::before {
+  content: ''; position: absolute; left: 16px; right: 16px; top: 0; height: 2px; border-radius: 0 0 2px 2px;
+  background: linear-gradient(90deg, transparent, var(--pj-a), transparent);
+  opacity: 0.55; transition: opacity 0.3s ease, left 0.4s ease, right 0.4s ease;
+}
+@keyframes pj-kind-in { from { opacity: 0; transform: translateY(14px); } }
+.pj-kind-top { display: flex; align-items: center; justify-content: space-between; width: 100%; margin-bottom: 10px; }
+.pj-kind-ico {
+  width: 36px; height: 36px; padding: 8px; box-sizing: border-box;
+  border-radius: 11px;
+  fill: none; stroke: var(--pj-a); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round;
+  background: color-mix(in srgb, var(--pj-a) 13%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pj-a) 30%, transparent);
+}
+.pj-kind-go {
+  width: 18px; height: 18px;
+  fill: none; stroke: rgba(255, 255, 255, 0.35); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+  transition: transform 0.3s ease, stroke 0.3s ease;
+}
+.pj-kind b { font-family: 'Epic Pro', 'Poppins', sans-serif; font-size: 34px; font-weight: 400; line-height: 1; }
+.pj-kind-label { font-size: 12.5px; font-weight: 700; color: rgba(255, 255, 255, 0.72); }
+.pj-kind:hover, .pj-kind:focus-visible {
+  transform: translateY(-4px);
+  box-shadow: 0 22px 40px -26px color-mix(in srgb, var(--pj-a) 90%, transparent);
+}
+.pj-kind:hover::before, .pj-kind:focus-visible::before { opacity: 1; left: 0; right: 0; }
+.pj-kind:hover .pj-kind-go, .pj-kind:focus-visible .pj-kind-go { stroke: var(--pj-a); transform: translate(2px, -2px); }
+.pj-kind:hover .pj-kind-label { color: #fff; }
+.pj-kind:focus { outline: none; }
+.pj-kind:focus-visible { outline: 2px solid var(--pj-a); outline-offset: 3px; }
+
+@media (max-width: 900px) {
+  .pj-mix { grid-template-columns: minmax(0, 1fr); }
+  .pj-mix-total { flex-direction: row; align-items: center; gap: 16px; min-width: 0; padding: 18px 20px; }
+}
+@media (max-width: 760px) {
+  .pj-mix { margin-top: 30px; gap: 10px; }
+  .pj-mix-total b { font-size: 52px; }
+  .pj-mix-kinds { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pj-kind { padding: 14px 14px 16px; border-radius: 18px; }
+  .pj-kind-ico { width: 32px; height: 32px; padding: 7px; }
+  .pj-kind b { font-size: 30px; }
+}
+@media (prefers-reduced-motion: reduce) { .pj-kind { animation: none; } }
+
+/* ── Section headings ── */
+.pj-section-h {
+  display: flex; align-items: center; gap: 12px;
+  margin: 0;
+  font-size: 13px; font-weight: 800;
+  letter-spacing: 0.22em; text-transform: uppercase;
+  color: #fff;
+}
+.pj-section-h::before { content: ''; width: 22px; height: 2px; border-radius: 2px; background: var(--pj-a); }
+.pj-section-h span {
+  padding: 3px 9px; border-radius: 999px;
+  font-size: 11px; letter-spacing: 0.04em;
+  color: var(--pj-a);
+  background: color-mix(in srgb, var(--pj-a) 14%, transparent);
+}
+
+.px-dev { --pj-a: #8cd2ff; }
+.px-design { --pj-a: #c39bff; }
+.px-game { --pj-a: #ffb84d; }
+.px-unity { --pj-a: #6dffb4; }
+.px-all { --pj-a: #ffffff; }
+
+/* Shared stretched link: the title link covers the whole card or row */
+.px-stretch { color: inherit; text-decoration: none; }
+.px-stretch::after { content: ''; position: absolute; inset: 0; z-index: 1; }
+.px-stretch:focus-visible { outline: none; }
+.px-row:has(.px-stretch:focus-visible) { outline: 2px solid var(--pj-a); outline-offset: 3px; }
+
+.px-btn {
+  display: inline-flex; align-items: center; gap: 10px;
+  padding: 12px 20px;
+  border: 1px solid transparent; border-radius: 999px;
+  font: 800 13px 'Montserrat', sans-serif;
+  text-decoration: none; cursor: pointer;
+  color: #0a0b14; background: var(--pj-a, #8cd2ff);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.px-btn i { font-style: normal; transition: transform 0.25s ease; }
+.px-btn:hover { transform: translateY(-2px); box-shadow: 0 12px 30px -10px color-mix(in srgb, var(--pj-a, #8cd2ff) 75%, transparent); }
+.px-btn:hover i { transform: translateX(4px); }
+.px-btn:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+
+/* ── Sticky bar ── */
+.px-anchor { scroll-margin-top: 104px; }
+/* The page's <main> is normally its own stacking context at z-index 2, which
+   would trap the bar beneath the fixed top fade (z 250). Letting main fall
+   back to `auto` lets the bar sit above the fade and below the navbar (300);
+   everything else in main still paints over the star canvas (z 0) because it
+   comes later in the document. */
+body[data-page="projects"] main.pj-page { z-index: auto; }
+.px-bar {
+  --bar-bg: rgba(12, 14, 26, 0.78);
+  /* Pinned with a gap under the navbar (which ends at 83px). */
+  position: sticky; top: 104px; z-index: 260;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 14px;
+  padding: 7px;
+  margin-bottom: 48px;
+  border-radius: 28px;
+  background:
+    radial-gradient(120% 220% at 0% 0%, color-mix(in srgb, var(--pj-a) 10%, transparent), transparent 55%),
+    var(--bar-bg);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  transition: box-shadow 0.35s ease, background 0.35s ease;
+}
+/* Gradient hairline border, tinted by the active type. A masked pseudo-element
+   rather than border-image so the corners stay round. */
+.px-bar::before {
+  content: ''; position: absolute; inset: 0; z-index: -1;
+  padding: 1px; border-radius: inherit;
+  background: linear-gradient(115deg,
+    color-mix(in srgb, var(--pj-a) 65%, transparent),
+    rgba(255, 255, 255, 0.1) 30%,
+    rgba(255, 255, 255, 0.06) 70%,
+    color-mix(in srgb, var(--pj-a) 40%, transparent));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  transition: background 0.35s ease;
+}
+.px-bar.stuck { --bar-bg: rgba(10, 12, 22, 0.9); }
+/* No glow round the pinned bar: the page's top shade (StandardShell's
+   .top-content-fade) reaches down past it instead, so the cards fade out
+   before they slide under it. The client sets --px-bar-end and the flag. */
+body[data-page="projects"] .top-content-fade { transition: height 0.35s ease; }
+body[data-px-stuck] .top-content-fade {
+  height: calc(var(--px-bar-end, 220px) + 64px);
+  background: linear-gradient(to bottom, #02030a calc(100% - 52px), rgba(2, 3, 10, 0.7) calc(100% - 28px), transparent);
+}
+.px-bar-status { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; min-width: 0; }
+
+/* Type chips on a recessed track, with one glowing pill that slides to the
+   active chip. Until it has been measured the active chip paints its own pill. */
+.px-chips {
+  position: relative;
+  display: flex; gap: 2px;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.28);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+}
+.px-chips-ind {
+  position: absolute; top: 4px; bottom: 4px; left: 0;
+  width: var(--w, 0);
+  transform: translateX(var(--x, 0));
+  border-radius: 999px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--pj-a) 100%, #fff 18%), var(--pj-a));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    0 0 22px -3px color-mix(in srgb, var(--pj-a) 75%, transparent);
+  opacity: 0;
+  transition: transform 0.45s cubic-bezier(0.3, 1.25, 0.5, 1), width 0.45s cubic-bezier(0.3, 1.25, 0.5, 1), background 0.3s ease, opacity 0.2s ease;
+}
+.px-chips.ready .px-chips-ind { opacity: 1; }
+.px-chip-btn {
+  position: relative; z-index: 1;
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 9px 14px;
+  border: 0; border-radius: 999px;
+  font: 700 12px 'Montserrat', sans-serif;
+  color: rgba(255, 255, 255, 0.62); background: transparent;
+  cursor: pointer;
+  transition: color 0.25s ease, background 0.25s ease;
+}
+.px-chips:not(.ready) .px-chip-btn.on { background: var(--pj-a); }
+.px-ico {
+  flex: none; width: 16px; height: 16px;
+  fill: none; stroke: var(--pj-a); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round;
+  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--pj-a) 55%, transparent));
+  transition: stroke 0.25s ease, filter 0.25s ease, transform 0.3s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+.px-chip-btn:hover .px-ico { transform: scale(1.12) rotate(-6deg); }
+.px-chip-btn span {
+  min-width: 22px; padding: 2px 7px; border-radius: 999px;
+  font-size: 10px; text-align: center;
+  color: rgba(255, 255, 255, 0.75); background: rgba(255, 255, 255, 0.08);
+  transition: color 0.25s ease, background 0.25s ease;
+}
+.px-chip-btn:hover { color: #fff; }
+.px-chip-btn:hover:not(.on) { background: rgba(255, 255, 255, 0.05); }
+.px-chip-btn.on { color: #0a0b14; }
+.px-chip-btn.on .px-ico { stroke: #0a0b14; filter: none; }
+.px-chip-btn.on span { color: #0a0b14; background: rgba(10, 11, 20, 0.14); }
+.px-chip-btn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+.px-sub { display: flex; gap: 2px; padding: 3px; border-radius: 999px; background: rgba(0, 0, 0, 0.25); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06); }
+.px-sub button {
+  padding: 7px 12px;
+  border: 0; border-radius: 999px;
+  font: 700 11.5px 'Montserrat', sans-serif;
+  color: rgba(255, 255, 255, 0.6); background: transparent;
+  cursor: pointer;
+  transition: color 0.2s ease, background 0.2s ease;
+}
+.px-sub button:hover { color: #fff; }
+.px-sub button.on { color: #fff; background: color-mix(in srgb, var(--pj-a) 28%, transparent); }
+
+.px-tools { display: flex; align-items: center; gap: 8px; }
+.px-search {
+  display: flex; align-items: center; gap: 10px;
+  height: 44px; padding: 0 8px 0 15px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.28);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+  color: rgba(255, 255, 255, 0.5);
+  cursor: text;
+  transition: box-shadow 0.25s ease, color 0.25s ease;
+}
+.px-search svg { flex: none; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.px-search:focus-within {
+  color: var(--pj-a);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--pj-a) 65%, transparent),
+    0 0 0 4px color-mix(in srgb, var(--pj-a) 14%, transparent);
+}
+.px-search input {
+  width: 210px; min-width: 0;
+  border: 0; outline: none; background: transparent;
+  font: 500 13px 'Montserrat', sans-serif; color: #fff;
+  transition: width 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.px-search:focus-within input { width: 250px; }
+.px-search input::placeholder { color: rgba(255, 255, 255, 0.42); }
+/* The browser's own cancel glyph is replaced by .px-search-clear, which can be
+   styled and is the same in every browser. */
+.px-search input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; display: none; }
+.px-search-clear {
+  flex: none;
+  display: grid; place-items: center;
+  width: 28px; height: 28px;
+  padding: 0;
+  border: 0; border-radius: 50%;
+  color: rgba(255, 255, 255, 0.75);
+  background: rgba(255, 255, 255, 0.08);
+  cursor: pointer;
+  animation: px-pop 0.25s cubic-bezier(0.3, 1.4, 0.5, 1);
+  transition: color 0.2s ease, background 0.2s ease, transform 0.2s ease;
+}
+.px-search-clear svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.px-search-clear:hover { color: #fff; background: color-mix(in srgb, var(--pj-a) 35%, rgba(255, 255, 255, 0.08)); transform: rotate(90deg); }
+@keyframes px-pop { from { transform: scale(0.4); opacity: 0; } }
+.px-chips-sep { display: none; }
+.px-chips-more { display: contents; }
+.px-chip-t { font: inherit; }
+
+.px-search kbd {
+  flex: none;
+  display: grid; place-items: center;
+  width: 26px; height: 26px;
+  border-radius: 8px;
+  font: 700 12px 'Montserrat', sans-serif;
+  color: rgba(255, 255, 255, 0.6);
+  background: rgba(255, 255, 255, 0.06);
+  box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.35), inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+}
+.px-search:focus-within kbd, .px-search.has kbd { display: none; }
+
+.px-view {
+  display: flex; gap: 2px; padding: 4px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.28);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+.px-view button {
+  display: flex; align-items: center; gap: 7px;
+  height: 36px; padding: 0 14px;
+  border: 0; border-radius: 999px;
+  font: 700 12px 'Montserrat', sans-serif;
+  color: rgba(255, 255, 255, 0.6); background: transparent;
+  cursor: pointer;
+  transition: color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+}
+.px-view button:hover { color: #fff; }
+.px-view button.on {
+  color: #0a0b14;
+  background: linear-gradient(180deg, #fff, #dfe3ea);
+  box-shadow: inset 0 1px 0 #fff, 0 4px 14px -6px rgba(255, 255, 255, 0.55);
+}
+.px-view svg { width: 12px; height: 12px; fill: currentColor; }
+.px-view button:focus-visible, .px-sub button:focus-visible, .px-search-clear:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  .px-chips-ind, .px-search input, .px-ico { transition: none; }
+  .px-search-clear { animation: none; }
+}
+
+/* ── Chapters ── */
+.px-chapter { margin-bottom: 96px; }
+.px-chapter-head {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: end; gap: 8px 26px;
+  padding-bottom: 20px; margin-bottom: 30px;
+  border-bottom: 1px solid var(--pj-border);
+}
+.px-chapter-head-sm { grid-template-columns: minmax(0, 1fr) auto; }
+.px-chapter-no {
+  font-family: 'Epic Pro', 'Poppins', sans-serif;
+  font-size: clamp(56px, 6vw, 92px); line-height: 0.8;
+  color: transparent;
+  -webkit-text-stroke: 1.5px color-mix(in srgb, var(--pj-a) 75%, transparent);
+}
+.px-chapter-head h2 { margin: 0 0 6px; font-size: clamp(22px, 2.2vw, 30px); font-weight: 800; line-height: 1.15; color: #fff; }
+.px-chapter-head p { max-width: 580px; margin: 0; font-size: 13.5px; line-height: 1.6; color: var(--pj-muted); }
+.px-chapter-count { padding-bottom: 6px; font-size: 11px; font-weight: 800; letter-spacing: 0.18em; text-transform: uppercase; white-space: nowrap; color: var(--pj-a, #fff); }
+/* Right column of a results header: the screens sub-filter (UI/UX only) sits
+   above the result count. */
+.px-chapter-side { display: flex; flex-direction: column; align-items: flex-end; gap: 14px; }
+.px-chapter-side .px-chapter-count { padding-bottom: 6px; }
+
+/* ── Gallery ── */
+.px-gallery { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
+
+/* Project card - ambient poster. The cover, blurred and darkened, is the
+   card's own backdrop, so every card glows in its banner's colours; the
+   banner itself sits on it uncropped (16:9 covers in a 16:9 frame) with
+   nothing over it but the go-ring on hover. The body grows so cards in a row
+   end level. */
+.pc {
+  --st-code: #7fb6ff;
+  --st-data: #5fe0d0;
+  --st-platform: #8be37a;
+  --st-ai: #c9a2ff;
+  --st-tools: #ff9f6b;
+  --st-fair: #ff8fa8;
+  --st-design: #ffd166;
+  --st-other: #aab2c8;
+  position: relative;
+  isolation: isolate;
+  display: flex; flex-direction: column; gap: 16px;
+  min-width: 0;
+  padding: 12px 12px 20px;
+  border-radius: 24px;
+  overflow: hidden;
+  border: 1px solid transparent;
+  background: #0b0e19;
+  transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1), border-color 0.35s ease;
+}
+/* Scroll-in (useCardReveal): the card rises, its banner settles from a slight
+   zoom and the text fades in a beat later. `translate` and `scale` add to the
+   hover `transform` rather than replacing it.
+   The text only fades, never moves: a `translate` on .pc-body (even mid
+   animation) makes it the box the title's stretched link fills, which shrinks
+   the link to the text and leaves the banner unclickable until it ends. The
+   banner and text fill backwards only, so nothing lingers once they're in. */
+.pc[data-pc="wait"] { opacity: 0; }
+.pc[data-pc="in"] { animation: pc-in 0.9s cubic-bezier(0.22, 1, 0.36, 1) var(--pc-d, 0s) both; }
+.pc[data-pc="in"] .pc-media img { animation: pc-in-img 1.3s cubic-bezier(0.22, 1, 0.36, 1) var(--pc-d, 0s) backwards; }
+.pc[data-pc="in"] .pc-body { animation: pc-in-body 0.8s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--pc-d, 0s) + 0.18s) backwards; }
+@keyframes pc-in { from { opacity: 0; translate: 0 40px; scale: 0.96; } }
+@keyframes pc-in-img { from { scale: 1.12; } }
+@keyframes pc-in-body { from { opacity: 0; } }
+/* The glow: the same cover, blurred well past recognition. */
+.pc::before {
+  content: ''; position: absolute; inset: -40px; z-index: -2;
+  background: var(--img) center / cover no-repeat;
+  filter: blur(34px) saturate(1.5);
+  transform: scale(1.15);
+}
+.pc::after {
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(180deg, rgba(6, 8, 16, 0.35), rgba(6, 8, 16, 0.82) 52%, rgba(6, 8, 16, 0.93));
+}
+.pc:hover { transform: translateY(-6px); }
+.pc:has(.px-stretch:focus-visible) { outline: 2px solid var(--pj-a); outline-offset: 3px; }
+
+.pc-media {
+  position: relative; aspect-ratio: 16 / 9; max-width: 100%;
+  overflow: hidden; border-radius: 15px;
+  background: #0a0c18;
+  box-shadow: 0 16px 34px -18px rgba(0, 0, 0, 0.9);
+}
+.pc-media img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.pc:hover .pc-media img { transform: scale(1.04); }
+
+/* The way in: a ring in the banner's top-right corner, only on hover or focus.
+   The whole card is the link (.px-stretch), so the ring is a sign, not a control. */
+.pc-go {
+  position: absolute; top: 24px; right: 24px; z-index: 2; pointer-events: none;
+  display: grid; place-items: center;
+  width: 46px; height: 46px; border-radius: 50%;
+  color: #0a0b14; background: #fff;
+  box-shadow: 0 10px 26px -8px rgba(0, 0, 0, 0.7), 0 0 0 6px rgba(255, 255, 255, 0.16);
+  opacity: 0; scale: 0.6; rotate: -45deg;
+  transition: opacity 0.3s ease, scale 0.45s cubic-bezier(0.34, 1.56, 0.64, 1), rotate 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.pc-go svg { width: 20px; height: 20px; }
+.pc:hover .pc-go, .pc:has(.px-stretch:focus-visible) .pc-go { opacity: 1; scale: 1; rotate: 0deg; }
+
+.pc-body { flex: 1; display: flex; flex-direction: column; gap: 10px; padding: 0 8px; min-width: 0; }
+
+/* Chips above the title. They sit over the stretched link so they can be
+   pressed on their own: the kind chip shows every project of that kind, and a
+   playable game's chip starts the game. */
+.pc-chips { position: relative; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+/* Only the chips that do something take the click: the row's gaps and the
+   plain status chip let it through to the card. */
+.pc-chips { pointer-events: none; }
+.pc-chips > :is(a, button) { pointer-events: auto; }
+.pc-chip {
+  position: relative; overflow: hidden;
+  display: inline-flex; align-items: center; gap: 7px;
+  height: 30px; padding: 0 12px;
+  border-radius: 999px;
+  font: 700 10.5px/1 'Montserrat', sans-serif; letter-spacing: 0.08em; text-transform: uppercase;
+  text-decoration: none; white-space: nowrap;
+  color: rgba(238, 240, 247, 0.85);
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  transition: color 0.3s ease, border-color 0.3s ease, padding 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+/* A fill that sweeps in from the left on hover. */
+.pc-chip::before {
+  content: ''; position: absolute; inset: 0; z-index: -1;
+  background: var(--pj-a);
+  transform: scaleX(0); transform-origin: left;
+  transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+button.pc-chip, a.pc-chip { cursor: pointer; isolation: isolate; }
+button.pc-chip:hover, a.pc-chip:hover, button.pc-chip:focus-visible, a.pc-chip:focus-visible { color: #0a0b14; border-color: var(--pj-a); }
+button.pc-chip:hover::before, a.pc-chip:hover::before, button.pc-chip:focus-visible::before, a.pc-chip:focus-visible::before { transform: scaleX(1); }
+.pc-chip:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+.pc-chip-kind { color: var(--pj-a); border-color: color-mix(in srgb, var(--pj-a) 40%, transparent); background: color-mix(in srgb, var(--pj-a) 10%, transparent); }
+.pc-chip-ico { width: 14px; height: 14px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; transition: rotate 0.45s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.pc-chip-kind:hover .pc-chip-ico { rotate: -12deg; }
+/* "Show all" arrow slides out of the chip's right edge on hover. */
+.pc-chip-go {
+  width: 13px; height: 13px; flex: none; margin-right: -20px; opacity: 0;
+  fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+  transition: margin 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.25s ease;
+}
+.pc-chip-kind:hover .pc-chip-go, .pc-chip-kind:focus-visible .pc-chip-go { margin-right: 0; opacity: 1; }
+
+/* Status: a green light that pings while the card is hovered. Playable turns
+   its light into a play mark when you point at it. */
+.pc-chip-live {
+  position: relative; display: grid; place-items: center; flex: none;
+  width: 7px; height: 7px; border-radius: 50%;
+  background: #6dff8a; color: #0a0b14;
+  transition: width 0.3s ease, height 0.3s ease, background-color 0.3s ease;
+}
+.pc-chip-live::after {
+  content: ''; position: absolute; inset: 0; border-radius: inherit;
+  box-shadow: 0 0 0 0 rgba(109, 255, 138, 0.6);
+}
+.pc:hover .pc-chip-status .pc-chip-live::after, .pc:hover .pc-chip-play .pc-chip-live::after { animation: pc-ping 1.4s ease-out infinite; }
+@keyframes pc-ping { to { box-shadow: 0 0 0 7px rgba(109, 255, 138, 0); } }
+.pc-chip-live svg { width: 8px; height: 8px; opacity: 0; transition: opacity 0.2s ease; }
+.pc-chip-play { color: #b8ffc6; border-color: rgba(109, 255, 138, 0.35); background: rgba(109, 255, 138, 0.08); }
+.pc-chip-play::before { background: #6dff8a; }
+.pc-chip-play:hover .pc-chip-live, .pc-chip-play:focus-visible .pc-chip-live { width: 16px; height: 16px; background: #0a0b14; color: #6dff8a; }
+.pc-chip-play:hover .pc-chip-live svg, .pc-chip-play:focus-visible .pc-chip-live svg { opacity: 1; }
+.pc-chip-play:hover .pc-chip-live::after { animation: none; }
+.pc-chip-status:not(.is-live) .pc-chip-live { background: color-mix(in srgb, var(--pj-a) 80%, #fff); }
+.pc-chip-status:not(.is-live) .pc-chip-live::after { box-shadow: 0 0 0 0 color-mix(in srgb, var(--pj-a) 60%, transparent); }
+
+.pc-title { margin: 2px 0 0; font-family: 'Sinhala Title', 'Montserrat', sans-serif; font-size: 22px; font-weight: 800; line-height: 1.2; letter-spacing: -0.01em; color: #fff; }
+.pc-desc {
+  margin: 0; font-size: 13.5px; line-height: 1.6; color: rgba(238, 240, 247, 0.74);
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+
+/* Stack tags, coloured by what each tool is (see the legend under the bar). */
+.pc-tags { display: flex; flex-wrap: wrap; gap: 6px; margin: auto 0 0; padding: 6px 0 0; list-style: none; }
+.st-code { --c: var(--st-code); } .st-data { --c: var(--st-data); }
+.st-platform { --c: var(--st-platform); } .st-ai { --c: var(--st-ai); }
+.st-tools { --c: var(--st-tools); } .st-fair { --c: var(--st-fair); }
+.st-design { --c: var(--st-design); } .st-other { --c: var(--st-other); }
+.pc-tags li {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 5px 10px; border-radius: 8px;
+  font-size: 12px; font-weight: 700; line-height: 1.3;
+  color: color-mix(in srgb, var(--c) 78%, #fff);
+  background: color-mix(in srgb, var(--c) 11%, transparent);
+  border: 1px solid color-mix(in srgb, var(--c) 30%, transparent);
+}
+.pc-tags li::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--c); flex: none; }
+.px-row-play:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+/* ── Index ── */
+@keyframes px-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+.px-index { --cols: 56px minmax(0, 1.6fr) minmax(0, 0.8fr) minmax(0, 1.3fr) 130px; position: relative; }
+.px-index-head {
+  display: grid; grid-template-columns: var(--cols); gap: 16px;
+  padding: 0 18px 12px;
+  font-size: 10px; font-weight: 800; letter-spacing: 0.18em; text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.4);
+  border-bottom: 1px solid var(--pj-border);
+}
+.px-index ol { margin: 0; padding: 0; list-style: none; }
+.px-row {
+  position: relative;
+  display: grid; grid-template-columns: var(--cols); align-items: center; gap: 16px;
+  padding: 20px 18px;
+  border-bottom: 1px solid var(--pj-border);
+  transition: background 0.25s ease;
+  animation: px-rise 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(min(var(--i, 0), 12) * 30ms);
+}
+.px-row::before {
+  content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 2px;
+  background: var(--pj-a);
+  transform: scaleY(0);
+  transition: transform 0.3s ease;
+}
+.px-row:hover { background: linear-gradient(90deg, color-mix(in srgb, var(--pj-a) 10%, transparent), transparent 75%); }
+.px-row:hover::before { transform: scaleY(1); }
+.px-row-no { font-size: 12px; font-weight: 800; color: var(--pj-a); font-variant-numeric: tabular-nums; }
+.px-row-thumb { display: none; }
+.px-row-main { min-width: 0; }
+.px-row-main h3 { margin: 0; font-size: clamp(18px, 1.7vw, 23px); font-weight: 800; line-height: 1.2; color: #fff; }
+/* The title nudges right on hover. The shift is on a span inside the link:
+   a transform on the h3 would make it the box the link's stretched ::after
+   fills, and only the title would stay clickable while the row is hovered. */
+.px-row-t { display: inline-block; transition: transform 0.3s ease; }
+.px-row:hover .px-row-t { transform: translateX(6px); }
+.px-row-main p { margin: 5px 0 0; font-size: 10.5px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--pj-muted); }
+.px-row-kind { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; color: rgba(255, 255, 255, 0.82); }
+.px-row-kind i { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--pj-a); box-shadow: 0 0 10px var(--pj-a); }
+.px-row-tags { font-size: 12.5px; line-height: 1.5; color: var(--pj-muted); }
+.px-row-end { display: flex; align-items: center; justify-content: flex-end; gap: 12px; }
+.px-row-play {
+  position: relative; z-index: 2;
+  padding: 6px 12px; border-radius: 999px;
+  font: 800 11px 'Montserrat', sans-serif; text-decoration: none;
+  color: #0a0b14; background: var(--pj-a);
+}
+.px-row-arrow { font-size: 18px; color: #fff; transition: transform 0.3s ease, color 0.3s ease; }
+.px-row:hover .px-row-arrow { transform: translateX(5px); color: var(--pj-a); }
+.px-peek {
+  position: absolute; left: 0; top: 0; z-index: 6;
+  width: 300px; aspect-ratio: 16 / 10;
+  border-radius: 16px; overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--pj-a, #fff) 45%, transparent);
+  box-shadow: 0 30px 60px -20px rgba(0, 0, 0, 0.85);
+  pointer-events: none;
+  opacity: 0; scale: 0.9;
+  transition: opacity 0.25s ease, scale 0.25s ease;
+}
+.px-peek.on { opacity: 1; scale: 1; }
+.px-peek img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+/* Empty state */
+.pj-empty {
+  display: flex; flex-direction: column; align-items: center; gap: 16px;
+  padding: 60px 20px;
+  border-radius: 24px;
+  border: 1px dashed var(--pj-border);
+  text-align: center;
+  color: var(--pj-muted);
+}
+.pj-empty p { margin: 0; }
+
+/* ── Responsive ── */
+@media (max-width: 1100px) {
+  .px-gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .px-index { --cols: 48px minmax(0, 1.6fr) minmax(0, 0.9fr) 110px; }
+  .px-index-head span:nth-child(4), .px-row-tags { display: none; }
+}
+@media (max-width: 900px) {
+  /* Phones and tablets: the bar stays pinned under the smaller header, in two
+     compact rows - the type chips as a sideways strip, then search and layout. */
+  /* Pinned with a gap under the phone header (which ends at 64px). */
+  .px-anchor { scroll-margin-top: 84px; }
+  .px-bar {
+    top: calc(84px + env(safe-area-inset-top, 0px));
+    flex-direction: column; align-items: stretch; gap: 8px; padding: 8px; border-radius: 24px; margin-bottom: 36px;
+  }
+  .px-bar-status { width: 100%; }
+  /* Row one: All stays pinned on the left. The other types scroll beside it
+     as icons, and the one picked opens up to show its name and count. */
+  .px-chips { width: 100%; align-items: center; gap: 8px; padding: 0; background: none; box-shadow: none; }
+  .px-chips-ind { display: none; }
+  .px-chips-sep { flex: none; display: block; width: 1px; height: 24px; background: rgba(255, 255, 255, 0.12); }
+  .px-chips-more {
+    position: relative; flex: 1; min-width: 0; display: flex; gap: 6px;
+    overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
+    --fl: 0; --fr: 0;
+    -webkit-mask-image: linear-gradient(90deg, rgb(0 0 0 / calc(1 - var(--fl))), #000 28px, #000 calc(100% - 28px), rgb(0 0 0 / calc(1 - var(--fr))));
+    mask-image: linear-gradient(90deg, rgb(0 0 0 / calc(1 - var(--fl))), #000 28px, #000 calc(100% - 28px), rgb(0 0 0 / calc(1 - var(--fr))));
+  }
+  .px-chips-more::-webkit-scrollbar { display: none; }
+  .px-chips-more[data-more-l] { --fl: 1; }
+  .px-chips-more[data-more-r] { --fr: 1; }
+  .px-chip-btn {
+    flex: none; height: 40px; gap: 0; padding: 0 11px;
+    background: rgba(255, 255, 255, 0.05); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07);
+    transition: color 0.25s ease, background 0.3s ease, box-shadow 0.3s ease;
+  }
+  .px-chip-btn.px-all { gap: 7px; padding: 0 12px 0 11px; }
+  /* The type buttons share out the strip's spare width, so they fill the row when they fit. */
+  .px-chips-more .px-chip-btn { flex: 1 0 auto; justify-content: center; }
+  .px-chip-btn.on, .px-chips:not(.ready) .px-chip-btn.on {
+    background: linear-gradient(180deg, color-mix(in srgb, var(--pj-a) 100%, #fff 18%), var(--pj-a));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 0 18px -4px color-mix(in srgb, var(--pj-a) 75%, transparent);
+  }
+  .px-chips-more .px-chip-t, .px-chips-more .px-chip-btn span {
+    max-width: 0; min-width: 0; margin-left: 0; padding-inline: 0; opacity: 0; overflow: hidden; white-space: nowrap;
+    transition: max-width 0.4s cubic-bezier(0.2, 0.8, 0.2, 1), margin 0.4s cubic-bezier(0.2, 0.8, 0.2, 1), padding 0.4s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.25s ease;
+  }
+  .px-chips-more .px-chip-btn.on .px-chip-t { max-width: 130px; margin-left: 8px; opacity: 1; }
+  .px-chips-more .px-chip-btn.on span { max-width: 44px; min-width: 22px; margin-left: 8px; padding-inline: 7px; opacity: 1; }
+  /* Row two: one field, with the layout toggle tucked in at its end. */
+  .px-tools {
+    width: 100%; gap: 0; height: 46px; padding: 3px; border-radius: 999px;
+    background: rgba(0, 0, 0, 0.28);
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+    transition: box-shadow 0.25s ease;
+  }
+  .px-tools:has(input:focus) {
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pj-a) 65%, transparent), 0 0 0 4px color-mix(in srgb, var(--pj-a) 14%, transparent);
+  }
+  .px-search, .px-search:focus-within { flex: 1; min-width: 0; height: 100%; padding: 0 8px 0 12px; gap: 9px; background: none; box-shadow: none; }
+  .px-search input, .px-search:focus-within input { width: 100%; font-size: 16px; }
+  .px-search kbd { display: none; }
+  .px-view { flex: none; gap: 2px; padding: 0; background: none; box-shadow: none; }
+  .px-view button { width: 40px; height: 40px; padding: 0; justify-content: center; }
+  .px-view-label { display: none; }
+  .px-chapter-head { grid-template-columns: auto minmax(0, 1fr); }
+  .px-chapter-head .px-chapter-count { grid-column: 1 / -1; padding: 0; }
+  .px-chapter-head-sm { grid-template-columns: minmax(0, 1fr); }
+  .px-index { --cols: 92px minmax(0, 1fr) auto; }
+  .px-index-head { display: none; }
+  .px-row { padding: 14px 6px; }
+  .px-row-no, .px-row-kind { display: none; }
+  .px-row-thumb { display: block; width: 92px; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 10px; }
+  .px-peek { display: none; }
+}
+@media (max-width: 600px) {
+  .px-gallery { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .pc { padding: 10px 10px 18px; gap: 14px; }
+  .pc-body { padding: 0 6px; }
+  .pc-title { font-size: 20px; }
+  .px-chapter-head, .px-chapter-head-sm { grid-template-columns: minmax(0, 1fr); align-items: start; gap: 10px; }
+  .px-chapter-side { align-items: flex-start; gap: 12px; }
+  .px-chapter-side .px-chapter-count { padding: 0; }
+  .px-chapter-no { font-size: 48px; }
+  .px-index { --cols: 76px minmax(0, 1fr) auto; }
+  .px-row-thumb { width: 76px; }
+  .px-row-arrow { display: none; }
+}
+@media (hover: none) { .px-peek { display: none; } .pc-go { display: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .pc, .pc *, .px-row, .pc:hover .pc-chip-live::after { animation: none; }
+  .pc, .pc-media img, .pc-go, .pc-chip, .pc-chip::before, .pc-chip-ico, .pc-chip-go, .pc-chip-live { transition: none; }
+  .pc:hover { transform: none; }
+}

@@ -1,0 +1,44 @@
+{
+  "name": "ruchira-portfolio",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Personal portfolio of Ruchira Edirisinghe - Next.js + React + TypeScript",
+  "author": "Ruchira Edirisinghe",
+  "license": "SEE LICENSE IN LICENSE",
+  "scripts": {
+    "dev": "next dev",
+    "prebuild": "node scripts/github-stats.mjs --on-deploy",
+    "build": "next build",
+    "github-stats": "node scripts/github-stats.mjs",
+    "start": "next start",
+    "lint": "tsc --noEmit -p .",
+    "images": "node scripts/optimize-images.mjs",
+    "images:check": "node scripts/optimize-images.mjs --dry-run",
+    "images:webp": "node scripts/to-webp.mjs",
+    "images:webp:check": "node scripts/to-webp.mjs --dry-run",
+    "postbuild": "node scripts/netlify-headers.mjs && node scripts/csp-hashes.mjs"
+  },
+  "dependencies": {
+    "@vercel/analytics": "^2.0.1",
+    "@vercel/speed-insights": "^2.0.0",
+    "gsap": "^3.13.0",
+    "lottie-web": "^5.13.0",
+    "lucide-react": "^1.61.0",
+    "next": "^15.5.29",
+    "pdfjs-dist": "^6.5.438",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "simple-icons": "16.32.0",
+    "three": "^0.185.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@types/three": "^0.185.4",
+    "typescript": "^5.7.0"
+  },
+  "overrides": {
+    "postcss": "^8.5.29"
+  }
+}

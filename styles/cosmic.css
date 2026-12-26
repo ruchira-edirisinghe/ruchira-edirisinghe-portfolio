@@ -1,0 +1,194 @@
+/* ══════════════════════════════════════════════════════════════════════════
+   COSMIC - the liquid intro (components/cosmic/CosmicPreloader.tsx,
+   lib/cosmic/intro.ts) and the liquid page transition
+   (PageTransitionOverlay.tsx, lib/cosmic/transition.ts). Both are drawn by
+   WebGL on one canvas each (lib/cosmic/liquid.ts); these styles are the
+   readouts around them, and the plain cover that stands in before the
+   liquid's first frame or without WebGL. --p is the real loading progress
+   (0-1).
+
+   The head script in app/layout.tsx sets .intro or .pt-cover on <html>
+   before first paint, so the right cover is already up when the page first
+   draws, and scrolling is held while either one hides the page. It's let go
+   (.re-open, lib/cosmic/controller.ts) as soon as the cover starts to open,
+   so a visitor who scrolls during the drain isn't ignored. A transition from
+   a click (.pt-busy) doesn't touch `overflow`: on phones that throws the page
+   back to the top under the still see-through flood, so transition.ts holds
+   scrolling itself.
+   ══════════════════════════════════════════════════════════════════════════ */
+
+html:is(.intro, .pt-cover):not(.re-open),
+html:is(.intro, .pt-cover):not(.re-open) body { overflow: hidden; }
+
+/* ══ The intro ══ */
+.czr { display: none; }
+html.intro .czr {
+  display: block; position: fixed; inset: 0; z-index: 100001;
+  overflow: hidden;
+  background: radial-gradient(120% 90% at 50% 45%, #0a1030 0%, #050818 45%, #02030a 100%);
+  font-family: 'Montserrat', sans-serif;
+  color: #fff;
+}
+/* Once the liquid drains, the page shows through wherever it has gone. */
+html.intro .czr.is-leaving { background: transparent; pointer-events: none; }
+.cz-gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity 0.6s ease; }
+.czr.is-gl .cz-gl { opacity: 1; }
+
+/* The plain logo, only without WebGL (with it, the liquid forms the logo). */
+.cz-fallback {
+  position: absolute; left: 50%; top: 45%;
+  width: min(84vw, 980px, 160vh);
+  transform: translate(-50%, -50%);
+  opacity: 0;
+  filter: drop-shadow(0 0 18px rgba(92, 224, 255, 0.35));
+  transition: opacity 0.6s ease;
+}
+.czr.no-gl .cz-fallback { opacity: calc(0.25 + var(--p, 0) * 0.75); }
+
+/* The page's tagline, under the logo as its letters set. */
+.cz-tag {
+  position: absolute; left: 0; right: 0; top: calc(var(--logo-bottom, 60%) + clamp(18px, 3vh, 32px));
+  margin: 0; padding: 0 24px;
+  text-align: center;
+  font: 600 clamp(10.5px, 1.1vw, 13px)/1.6 'Montserrat', sans-serif; letter-spacing: 0.3em; text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.78);
+  text-shadow: 0 1px 14px rgba(2, 3, 10, 0.9);
+  opacity: clamp(0, (var(--p, 0) - 0.6) * 3, 1);
+  transform: translateY(calc((1 - clamp(0, (var(--p, 0) - 0.6) * 3, 1)) * 10px));
+}
+.cz-tag .tagline-name { color: #fff; }
+.cz-tag br, .cz-tag .tagline-br { display: none; }
+
+/* The loading readout: a soft count up, the liquid thread under it (drawn by the stage into .cz-track) and a quiet
+   line saying where we are. */
+.cz-meta {
+  position: absolute; left: 50%; bottom: clamp(30px, 8vh, 84px);
+  transform: translateX(-50%);
+  display: grid; justify-items: center; row-gap: 10px;
+  width: min(320px, 72vw);
+  pointer-events: none;
+}
+.cz-count {
+  display: flex; align-items: flex-start; gap: 3px;
+  filter: drop-shadow(0 0 14px rgba(140, 200, 255, 0.45));
+}
+.cz-num {
+  display: inline-flex;
+  font: 300 clamp(34px, 4.4vw, 46px)/1 'Montserrat', sans-serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+  min-width: 1.9em; justify-content: flex-end;
+  color: #f2f4ff;
+}
+.cz-status i { position: absolute; left: 0; right: 0; top: 0; text-align: center; font-style: normal; will-change: transform, opacity; }
+.cz-count small {
+  margin-top: 8px;
+  font: 400 12px/1 'Montserrat', sans-serif;
+  color: rgba(220, 230, 255, 0.6);
+}
+.cz-track { position: relative; display: block; width: 100%; height: 18px; }
+/* Without WebGL the thread is a plain line. */
+.cz-track i { display: none; }
+.czr.no-gl .cz-track i {
+  display: block; position: absolute; left: 0; right: 0; top: 50%; height: 2px; margin-top: -1px;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #5ce0ff, #bc6fff 55%, #ff6bd5);
+  transform-origin: left; transform: scaleX(var(--p, 0));
+}
+.cz-status {
+  position: relative; display: block; width: 100%; height: 1.4em;
+  font: 300 14px/1.4 'Montserrat', sans-serif;
+  letter-spacing: 0.06em;
+  color: rgba(226, 232, 255, 0.72);
+  text-shadow: 0 1px 12px rgba(2, 3, 10, 0.85);
+}
+
+/* The photo's credit, while it's on screen. */
+.cz-credit {
+  position: absolute; left: clamp(16px, 3vw, 32px); bottom: clamp(16px, 3vw, 32px);
+  margin: 0; max-width: 46vw;
+  font-size: 9.5px; letter-spacing: 0.14em; text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.5);
+  opacity: 0; transition: opacity 0.6s ease;
+}
+.czr.is-photo .cz-credit { opacity: 1; }
+
+.cz-skip {
+  position: absolute; right: clamp(16px, 3vw, 32px); bottom: clamp(16px, 3vw, 32px);
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 10px 16px; border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(5, 8, 24, 0.35);
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  font: 700 11px 'Montserrat', sans-serif; letter-spacing: 0.16em; text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.75);
+  cursor: pointer;
+  transition: color 0.25s, border-color 0.25s, background 0.25s;
+}
+.cz-skip:hover, .cz-skip:focus-visible { color: #fff; border-color: rgba(140, 210, 255, 0.6); background: rgba(140, 210, 255, 0.12); outline: none; }
+
+/* A phone on its side: the readout goes into one low row (count, thread). */
+@media (max-height: 520px) and (orientation: landscape) {
+  .cz-fallback { top: 40%; width: min(84vw, 980px, 130vh); }
+  .cz-meta {
+    bottom: 14px; width: min(440px, 56vw);
+    grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 16px;
+  }
+  .cz-num { font-size: 26px; }
+  .cz-count small { margin-top: 3px; }
+  .cz-status { display: none; }
+  .cz-credit { top: 12px; bottom: auto; }
+}
+
+@media (max-width: 700px) {
+  .cz-skip { padding: 9px 13px; font-size: 10px; }
+  .cz-meta { bottom: 76px; }
+  .cz-credit { top: 16px; bottom: auto; max-width: 80vw; }
+}
+
+/* ══ The page transition ══ */
+.pt { position: fixed; inset: 0; z-index: 100000; visibility: hidden; pointer-events: none; --f: 0; }
+.pt:not([data-state="idle"]), html.pt-cover .pt { visibility: visible; pointer-events: auto; }
+/* Draining: the page underneath is live again, so let clicks through. */
+.pt[data-state="revealing"] { pointer-events: none; }
+html.pt-cover .pt { --f: 1; }
+.pt-gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+/* The plain cover: before the liquid's first frame (just the sky), and
+   without WebGL (with the monogram on it). */
+.pt-fallback {
+  position: absolute; inset: 0;
+  background: radial-gradient(120% 90% at 50% 45%, #0a1030 0%, #050818 45%, #02030a 100%);
+  opacity: var(--f);
+}
+.pt-fallback img {
+  display: none;
+  position: absolute; left: 50%; top: var(--mono-top, 40%);
+  width: var(--mono-w, 180px);
+  transform: translateX(-50%);
+  opacity: calc(0.35 + var(--p, 0) * 0.65);
+  filter: drop-shadow(0 0 14px rgba(92, 224, 255, 0.4));
+}
+.pt.no-gl .pt-fallback img { display: block; }
+.pt.is-gl .pt-fallback { display: none; }
+
+/* The destination's tagline, under the monogram while the page holds. */
+.pt-tag {
+  position: absolute; left: 0; right: 0; top: calc(var(--mono-bottom, 55%) + clamp(18px, 3vh, 28px));
+  margin: 0; padding: 0 24px; min-height: 1.2em;
+  text-align: center;
+  font: 600 clamp(10.5px, 1.1vw, 12.5px)/1.6 'Montserrat', sans-serif; letter-spacing: 0.28em; text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.78);
+  text-shadow: 0 1px 14px rgba(2, 3, 10, 0.9);
+  opacity: 0; transform: translateY(10px); filter: blur(4px);
+  transition: opacity 0.45s ease, transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), filter 0.45s ease;
+}
+/* In as the page holds; out once the draining surface nears it. */
+.pt[data-state="holding"] .pt-tag { opacity: 1; transform: none; filter: none; }
+.pt[data-state="revealing"] .pt-tag { opacity: 0; transform: translateY(-8px); filter: blur(3px); transition-duration: 0.35s; transition-delay: 0.18s; }
+.pt-tag .tagline-name { color: #fff; }
+.pt-tag br, .pt-tag .tagline-br { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .cz-gl, .cz-fallback, .cz-credit, .pt-tag { transition: none; }
+}

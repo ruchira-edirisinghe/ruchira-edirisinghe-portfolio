@@ -1,0 +1,680 @@
+/* Custom display font for the cursive titles + nav menus (replaces Great Vibes).
+   Served from public/docs; declared here so it's available on every route. */
+@font-face {
+  font-family: 'Burgundia';
+  src: url('/docs/Burgundia_PERSONAL_USE_ONLY.otf') format('opentype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Display font for technical labels / numbers / headings (replaces Squada One). */
+@font-face {
+  font-family: 'Epic Pro';
+  src: url('/docs/epicpro.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Sinhala in titles: Gemunu Libre ExtraBold (Mooniak, SIL OFL 1.1, licence in
+   /docs/GemunuLibre-OFL.txt), cut down to the Sinhala letters. It joins the
+   Epic Pro family for those letters only, so a title like සිhela gets it while
+   its Latin letters stay Epic Pro, and body text keeps the system's Sinhala
+   font. Same weight and style as the Epic Pro face, so the two always pair up. */
+@font-face {
+  font-family: 'Epic Pro';
+  src: url('/docs/gemunu-libre-sinhala-800.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0964-0965, U+0D80-0DFF, U+200C-200D, U+25CC, U+111E1-111F4;
+  size-adjust: 110%;
+}
+
+/* The same face for titles set in Montserrat (.pc-title, .gs-nu-prev b): put
+   first in their font stack, it only covers Sinhala letters. */
+@font-face {
+  font-family: 'Sinhala Title';
+  src: url('/docs/gemunu-libre-sinhala-800.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0964-0965, U+0D80-0DFF, U+200C-200D, U+25CC, U+111E1-111F4;
+  size-adjust: 110%;
+}
+
+/* Catalogie's brand title face, used only by the type specimen in that case
+   study so the sample renders in the font it names rather than a stand-in.
+   The demo file carries letters only - no digits or punctuation - so keep it
+   to plain words. */
+@font-face {
+  font-family: 'Talina';
+  src: url('/docs/TalinaDEMO-Regular.otf') format('opentype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Minimal global baseline - keeps the dark theme background painted before a
+   route's own stylesheet loads (prevents a white flash). Each page's CSS under
+   styles/ owns the real styling; this only sets the canvas behind it. */
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: #02030a;
+  /* Nothing can make a page scroll sideways (a full-bleed band or an off-canvas
+     decoration poking past the edge). clip, not hidden, so sticky still works. */
+  overflow-x: clip;
+}
+
+/* ── Page heads ──
+   The space between the small label over a page's title and the title, the
+   same on every page (About's). Each page trims the label to its baseline and
+   the title to its cap height (text-box) inside an @supports block, so the gap
+   is the visible space whatever the title's font, size or line height.
+   Browsers without text-box keep each page's plain margin. */
+:root { --head-gap: 21px; }
+
+/* ── Phone header gap ──
+   Where the round-button top bar replaces the desktop nav, every inner page
+   starts its content this far down: the bar ends at 62px (18px inset + 44px
+   buttons), so the first line sits 34px under it. */
+:root { --phone-top: 96px; }
+
+/* ── The system pointer ──
+   The page stylesheets hide it (cursor: none) for the custom cursor. That
+   cursor marks <html> with .has-cursor once it's running (lib/scripts/cursor.ts);
+   until then, or if it never starts, the normal pointer stays. */
+html:not(.has-cursor), html:not(.has-cursor) *, html:not(.has-cursor) *::before, html:not(.has-cursor) *::after { cursor: revert !important; }
+
+/* ── Small icon links: a bigger hit area, same look ──
+   The footer's social icons are 20px and the error pages' logo 22px tall,
+   under the 24px a finger (and WCAG 2.5.8) needs. An invisible margin of
+   6px round each takes them past that without moving anything. */
+.social-links a { position: relative; } /* .err-logo is already absolutely placed */
+.social-links a::after, .err-logo::after { content: ''; position: absolute; inset: -6px; }
+
+/* ── Skip link (components/SkipLink.tsx) ──
+   Off screen until it's focused, then a pill in the top-left corner, above
+   the covers and the cursor. */
+.skip-link {
+  position: fixed; top: 12px; left: 12px; z-index: 2147483601;
+  padding: 10px 18px; border-radius: 999px;
+  font: 600 13px/1.2 'Montserrat', sans-serif; letter-spacing: 0.04em; color: #02030a; text-decoration: none;
+  background: linear-gradient(90deg, #5ce0ff, #bc6fff);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  transform: translateY(calc(-100% - 24px));
+  transition: transform 0.2s ease;
+}
+.skip-link:focus-visible { transform: none; outline: 2px solid #fff; outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { .skip-link { transition: none; } }
+
+/* ── Scrollbars ──
+   The logo's cyan-to-violet on the night sky, everywhere something scrolls:
+   10px for the page, 8px for anything scrolling inside it. Strips that hide
+   their bar on purpose (`scrollbar-width: none`) keep it hidden.
+   Chrome and Safari take the ::-webkit-scrollbar rules, gradient and all, as
+   long as nothing sets the standard properties on the element. Firefox only
+   has the standard ones, which take flat colours, so it gets the nearest. */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+/* Scrolling is held while a page's loading cover is up, so the bar used to
+   vanish and come back as the cover opened, and the whole page jumped
+   sideways by its width. Keep its gutter reserved on every page that scrolls
+   (they all have the top bar; the one-screen home page doesn't). Phones and
+   tablets draw their scrollbar over the page, so this is for mice only. */
+@media (hover: hover) and (pointer: fine) {
+  html:has(#mobile-topbar) { scrollbar-gutter: stable; }
+}
+body *::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: rgba(255, 255, 255, 0.03); }
+html::-webkit-scrollbar-track { background: #02030a; box-shadow: inset 1px 0 0 rgba(255, 255, 255, 0.05); }
+::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #5ce0ff, #8b7bff 55%, #bc6fff) padding-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  border-width: 1px;
+  background: linear-gradient(180deg, #8aebff, #a597ff 55%, #cf94ff) padding-box;
+}
+::-webkit-scrollbar-thumb:active { background: linear-gradient(180deg, #b3f3ff, #c2b8ff 55%, #dfb5ff) padding-box; }
+::-webkit-scrollbar-corner { background: transparent; }
+@supports not selector(::-webkit-scrollbar) {
+  * { scrollbar-width: thin; scrollbar-color: #8b7bff rgba(255, 255, 255, 0.04); }
+  html { scrollbar-color: #8b7bff #02030a; }
+}
+
+/* ── Universal micro-interaction polish ──
+   Applied globally so every page benefits without duplication. */
+
+/* Smooth anchor scrolling.
+   Turned off under reduced motion: a smooth scroll is a long, unstoppable
+   animated translation of the entire page, which is the single motion most
+   likely to make a motion-sensitive visitor ill. The jump still happens, it
+   just happens instantly. */
+html { scroll-behavior: smooth; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}
+
+/* Remove the blue iOS/Android tap flash - custom interactions own the feedback */
+*, *::before, *::after { -webkit-tap-highlight-color: transparent; }
+
+/* ── Visually hidden, still announced ──
+   For text a screen reader and a search engine need and the design does not
+   show. `display: none` and `visibility: hidden` both remove it from the
+   accessibility tree as well, which is the opposite of the intent; clipping a
+   1px box leaves it in the tree. Not focusable content - this is for static
+   text only, since a focused element clipped to 1px scrolls the page to
+   nowhere. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Ensure every button shows a pointer on desktop */
+button { cursor: pointer; }
+
+/* Remove browser-default focus rectangle on mouse/touch; page CSS :focus-visible rules handle keyboard */
+button:focus:not(:focus-visible),
+a:focus:not(:focus-visible) { outline: none; }
+
+/* Global keyboard-focus fallback - low-specificity element selectors, so any page's
+   own tuned :focus-visible ring still wins. Guarantees keyboard users get a visible
+   indicator on every interactive control, even ones a page stylesheet overlooked. */
+a:focus-visible,
+button:focus-visible,
+[tabindex]:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: 2px solid rgba(140, 205, 255, 0.9);
+  outline-offset: 3px;
+}
+
+/* ── Page entry animation ──
+   Plays when navigating client-side (page-transitioning). */
+@keyframes pageEnter {
+  from { opacity: 0; transform: translateY(14px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(32px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+body.page-transitioning main.page {
+  animation: pageEnter 0.48s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+/* Show the desktop music button quickly on returning visits and page navigations.
+   Overrides the 1.1s entry delay from each page's own #music-btn-desktop rule.
+   Specificity (1,1,1) beats each page's #music-btn-desktop (1,0,0). */
+
+body.page-transitioning #music-btn-desktop {
+  opacity: 0;
+  animation: fadeUp 0.48s cubic-bezier(0.22, 0.61, 0.36, 1) 0.1s both;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   MOBILE NAVIGATION SYSTEM - global base
+   Must live here so case study pages and the projects hub have a
+   working mobile nav on first visit, before any other page's CSS
+   has been accumulated in the session.
+   Individual page CSS files duplicate some of these rules - that
+   is harmless since they set the same values.
+═══════════════════════════════════════════════════════════════ */
+
+/* Shared glass circular button - used by #menu-btn in MobileMenu */
+.glass-round-btn {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow:
+    0 8px 32px rgba(0, 0, 0, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.04);
+  transition:
+    background 0.3s ease,
+    transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1),
+    border-color 0.3s ease;
+}
+.glass-round-btn:hover {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.22);
+  transform: translateY(-1px) scale(1.05);
+}
+
+/* A shade along the top of every inner page (StandardShell renders the
+   element), so text scrolling up under the floating header doesn't run into
+   the logo and buttons. It sits under the header (z-index 300 and up). */
+.top-content-fade {
+  position: fixed;
+  top: 0; left: 0; width: 100%;
+  height: 160px;
+  background: linear-gradient(to bottom, #02030a 20%, rgba(2, 3, 10, 0.8) 50%, transparent 100%);
+  z-index: 250;
+  pointer-events: none;
+}
+/* Under the phone top bar the content starts higher, so the shade is
+   shortened to end where it does instead of dimming the first line. The bar
+   takes over at 768px, or 900px on the projects pages. */
+@media (max-width: 768px) {
+  .top-content-fade {
+    height: var(--phone-top);
+    background: linear-gradient(to bottom, #02030a 40px, rgba(2, 3, 10, 0.8) 64px, transparent 100%);
+  }
+}
+@media (max-width: 900px) {
+  body[data-page^="projects"] .top-content-fade {
+    height: var(--phone-top);
+    background: linear-gradient(to bottom, #02030a 40px, rgba(2, 3, 10, 0.8) 64px, transparent 100%);
+  }
+}
+
+/* Mobile top bar - fixed strip at top of viewport on mobile */
+#mobile-topbar {
+  position: fixed;
+  top: 18px;
+  left: 16px;
+  right: 16px;
+  z-index: 450;
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  opacity: 0;
+  animation: fadeUp 0.8s cubic-bezier(0.22, 0.61, 0.36, 1) 0.25s forwards;
+}
+
+.mobile-logo-link {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  /* A full-size touch target round the 32px-tall logo. */
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 8px;
+}
+.mobile-logo {
+  height: 32px;
+  width: auto;
+  display: block;
+}
+
+/* Hamburger button */
+#menu-btn {
+  position: relative;
+  gap: 5px;
+  flex-direction: column;
+}
+#menu-btn span {
+  width: 16px;
+  height: 1.7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  transition: transform 0.3s ease, opacity 0.3s ease;
+}
+#menu-btn.is-open span:first-child { transform: translateY(3.6px) rotate(45deg); }
+#menu-btn.is-open span:last-child  { transform: translateY(-3.6px) rotate(-45deg); }
+
+/* Mobile menu full-screen overlay */
+#mobile-menu {
+  position: fixed;
+  inset: 0;
+  z-index: 430;
+  background:
+    radial-gradient(circle at top center, rgba(120, 180, 255, 0.10), transparent 40%),
+    rgba(2, 3, 10, 0.72);
+  backdrop-filter: blur(28px);
+  -webkit-backdrop-filter: blur(28px);
+  opacity: 0;
+  pointer-events: none;
+  visibility: hidden;
+  transition: opacity 0.4s ease, visibility 0s linear 0.4s;
+  display: none;
+  align-items: center;
+  justify-content: center;
+}
+/* visibility gate keeps the closed menu's links out of the keyboard tab order */
+#mobile-menu.open {
+  opacity: 1;
+  pointer-events: auto;
+  visibility: visible;
+  transition: opacity 0.4s ease, visibility 0s;
+}
+
+/* Menu items - Great Vibes style */
+.mobile-menu-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  padding: 20px 24px 40px;
+}
+.mobile-menu-link {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-decoration: none;
+  padding: 10px 48px;
+  position: relative;
+  opacity: 0;
+  transform: scale(0.2);
+  background: transparent;
+  border: none;
+  white-space: nowrap;
+  text-align: center;
+  transition: transform 0.38s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.mobile-menu-link:hover { transform: translateY(-3px) scale(1.04); }
+.mobile-menu-title {
+  font-family: 'Burgundia', cursive;
+  font-size: clamp(38px, 10vw, 68px);
+  font-weight: 400;
+  color: rgba(255, 255, 255, 0.9);
+  line-height: 1.1;
+  letter-spacing: 0.02em;
+  transition: color 0.38s ease, text-shadow 0.38s ease, letter-spacing 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.mobile-menu-link:hover .mobile-menu-title {
+  color: #fff;
+  letter-spacing: 0.07em;
+  text-shadow:
+    0 0 16px rgba(140, 215, 255, 0.9),
+    0 0 40px rgba(80, 165, 255, 0.55),
+    0 0 80px rgba(60, 120, 255, 0.28);
+}
+.mobile-menu-desc {
+  font-family: 'Montserrat', sans-serif;
+  font-size: clamp(10px, 2.5vw, 12px);
+  font-weight: 400;
+  color: rgba(255, 255, 255, 0.55);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  margin-top: 2px;
+  transition: color 0.38s ease, transform 0.38s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.mobile-menu-link:hover .mobile-menu-desc {
+  color: rgba(255, 255, 255, 0.82);
+  transform: translateY(-1px);
+}
+.mobile-menu-link.active .mobile-menu-title {
+  color: #fff;
+  text-shadow: 0 0 12px rgba(140, 215, 255, 0.7), 0 0 32px rgba(80, 165, 255, 0.4);
+}
+.mobile-menu-link.active .mobile-menu-desc { color: rgba(140, 210, 255, 0.65); }
+.mobile-menu-link.active::after {
+  content: '';
+  position: absolute;
+  bottom: 4px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: rgba(140, 210, 255, 0.85);
+}
+
+/* Extra room only for the titles with descenders/tall glyphs (Experience, Projects)
+   that were overlapping - other items keep their original tighter spacing.
+   #mobile-menu prefix (specificity 1,1,0) beats the per-page .mobile-menu-* duplicates. */
+#mobile-menu .mobile-menu-link[data-page="experience"] .mobile-menu-title,
+#mobile-menu .mobile-menu-link[data-page="projects"] .mobile-menu-title { line-height: 1.28; }
+#mobile-menu .mobile-menu-link[data-page="experience"] .mobile-menu-desc,
+#mobile-menu .mobile-menu-link[data-page="projects"] .mobile-menu-desc { margin-top: 6px; }
+
+/* Close button shown when the mobile menu is open */
+#menu-close-mobile {
+  position: fixed;
+  top: 18px;
+  right: 16px;
+  z-index: 460;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #fff;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  pointer-events: none;
+  visibility: hidden;
+  transition: opacity 0.4s ease, background 0.3s ease, transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), visibility 0s linear 0.4s;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+#menu-close-mobile svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  display: block;
+}
+#menu-close-mobile.visible {
+  opacity: 1;
+  pointer-events: all;
+  visibility: visible;
+  transition: opacity 0.4s ease, background 0.3s ease, transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), visibility 0s;
+}
+#menu-close-mobile:hover { background: rgba(255, 255, 255, 0.15); transform: rotate(90deg) scale(1.1); }
+#menu-close-mobile:active { transform: rotate(90deg) scale(0.88) !important; transition: transform 0.08s ease !important; }
+
+@media (max-width: 900px) {
+  #mobile-topbar { display: flex; }
+  #mobile-menu  { display: flex; }
+
+  /* Reset #music-btn from its fixed desktop position into the topbar's flex layout.
+     Uses 900px to cover the projects hub's wider mobile breakpoint (projects.css
+     shows the topbar at both 768px and 900px). Specificity (0,2,0) beats any
+     single-ID rule such as #music-btn{position:fixed} from home or page CSS. */
+  #mobile-topbar #music-btn {
+    position: static;
+    top: auto;
+    left: auto;
+    animation: none;
+    opacity: 1;
+    flex-shrink: 0;
+  }
+}
+
+/* Phones: the four social icons on one row, the copyright on its own line
+   under them, both centred. Same on every page (the per-route stylesheets
+   lay the footer out as a row, hence the !important). */
+@media (max-width: 768px) {
+  body footer {
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 4px !important;
+    text-align: center;
+  }
+  body footer .social-links { justify-content: center; flex-wrap: nowrap; }
+  body footer .copyright { margin: 0 !important; text-align: center !important; white-space: nowrap; line-height: 1.6; }
+  body footer .copyright-last { display: inline; }
+}
+
+/* ════════════════════════════════════════
+   MOBILE TOUCH TARGETS & SMALL-SCREEN TYPE
+
+   Loaded from the root layout, so these reach every route. Each selector
+   carries one extra element (footer/body/.projects-grid) so it outranks the
+   per-route stylesheets, which are imported after this file and would
+   otherwise win an equal-specificity tie.
+   ════════════════════════════════════════ */
+
+@media (max-width: 900px) {
+  /* The footer's social icons are bare 20px glyphs, leaving a 20x20 touch
+     target. Grow the hit area to 44px without resizing the icon; the gap goes
+     to 0 because the new padding already separates them. */
+  footer .social-links { gap: 0; }
+  footer .social-links a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  /* The vertical scroll-to-top rail is 23px wide (styles injected by
+     lib/scripts/scroll-top.ts, hence the extra specificity here). */
+  body .scroll-top-btn { min-width: 44px; }
+}
+
+/* Display titles use a clamp floor of 52-62px, which a 320px phone cannot fit
+   for a longer heading such as "Work Experience" - it overflowed by 11px and
+   forced the whole page to scroll sideways. Let the floor scale on small
+   screens; at >=420px the original sizing is untouched. */
+@media (max-width: 420px) {
+  body .page-title { font-size: clamp(34px, 11vw, 52px); }
+}
+
+/* Inline links inside prose cannot be given a 44px box without wrecking the
+   paragraph's line spacing - which is exactly why WCAG 2.5.5 exempts links
+   embedded in a sentence. Vertical padding on an inline box grows the hit
+   area without changing the line box, so the target gets taller and the
+   surrounding text does not move at all. */
+@media (max-width: 900px) {
+  .cs-body a,
+  .bio-para a,
+  .cs-elevator a { padding-block: 7px; }
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   REDUCED MOTION - the entrance choreography
+
+   Loaded from the root layout, so one block reaches all 26 case studies and
+   every gallery. Each selector carries `body` (specificity 1,1 rather than 1,0)
+   so it outranks the per-route stylesheet that declares the animation, which is
+   imported after this file.
+
+   These are not decorative fades that happen to be skippable - they are the
+   rules that hold content at `opacity: 0` until something arrives to reveal it.
+   A visitor who has asked for no motion should get the page, not a page that
+   fades in more politely; and the blur-and-translate on a full case-study
+   section is a 0.9s filter animation over a very tall element, which is the
+   single most expensive transition on the site.
+   ══════════════════════════════════════════════════════════════════ */
+@media (prefers-reduced-motion: reduce) {
+  /* Case-study sections: revealed by IntersectionObserver adding .visible. Show
+     them outright rather than transitioning, and drop the blur entirely. */
+  body .cs-section {
+    opacity: 1;
+    transform: none;
+    filter: none;
+    transition: none;
+  }
+
+  /* Anything whose entrance is a keyframe with `forwards` ends up stuck at
+     opacity 0 if the animation is merely disabled, so these are landed at their
+     end state instead of cancelled. */
+  body .cs-hero-title,
+body .cs-hero-subtitle,
+body .cs-cover-banner,
+body .project-card,
+body #mobile-topbar {
+    opacity: 1;
+    transform: none;
+    animation-duration: 0.01ms;
+    animation-delay: 0s;
+  }
+
+  /* The gallery marquees translate forever, which is continuous motion nobody
+     asked for and cannot stop. Simply cancelling the animation is worse than
+     leaving it: the track is `width: max-content` inside an `overflow: hidden`
+     gallery, so a stopped track shows the first two cards and hides the other
+     eight with no way to reach them. So the row is handed over to the visitor
+     instead - motion stopped, and the strip made scrollable so they can pan it
+     themselves at whatever pace they like. */
+  body .ui-gallery {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+  }
+  body .ui-marquee-track {
+    animation: none;
+    transform: none;
+  }
+  body .ui-marquee-track .ui-card {
+    scroll-snap-align: center;
+  }
+
+  /* Page-enter and the site's own fadeUp. */
+  body.page-transitioning main.page {
+    animation-duration: 0.01ms;
+  }
+}
+
+/* Sections scrolled well out of view (lib/pause-offscreen.ts) hold their CSS
+   animations still until they come back, so off-screen loops cost nothing. */
+[data-off],
+[data-off] *,
+[data-off] *::before,
+[data-off] *::after { animation-play-state: paused !important; }
+
+/* ── Readable small print on phones ──
+   The site's tracked uppercase labels run 7.5-9.75px on desktop; on a phone
+   that's below comfortable reading size, so they come up to 10.5px there.
+   (html body: these beat each page's own rules for the same elements.) */
+@media (max-width: 760px) {
+  html body :is(
+    .ab-id-tag small, .ab-fact small, .ab-tool-name,
+    .xp-date, .xp-tag, .xp-tix-cat, .xp-bub-name,
+    .ql-sub, .ql-scroll,
+    .cs-cd-lbl,
+    .gx-card-tag,
+    .gs-fact-body dt, .gs-rail-now small, .gs-problem b, .gs-solution b
+  ) { font-size: 10.5px; }
+}
+
+/* ── Site-wide motion (components/ScrollReveal.tsx) ──
+   ScrollReveal marks blocks [data-rv="wait"] and switches them to
+   "in" as they come into view; images [data-img] as they load. Animations,
+   not transitions, so the blocks' own transitions are left alone, and
+   `translate` / `scale`, which add to a block's own transform. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-rv="wait"] { opacity: 0; }
+  [data-rv="in"] { animation: rvIn 0.85s cubic-bezier(0.22, 1, 0.36, 1) var(--rv-d, 0s) both; }
+  [data-img="wait"] { opacity: 0; }
+  [data-img="in"] { animation: rvImg 0.7s ease both; }
+}
+@keyframes rvIn { from { opacity: 0; translate: 0 30px; scale: 0.98; } }
+@keyframes rvImg { from { opacity: 0; scale: 1.04; } }
+
+/* The header marks: they pick up the glow of the logo's cyan triangle on hover. */
+.nav-logo, .mobile-logo { transition: filter 0.35s ease; }
+a:hover > .nav-logo, a:focus-visible > .nav-logo,
+.mobile-logo-link:hover > .mobile-logo, .mobile-logo-link:focus-visible > .mobile-logo {
+  filter: drop-shadow(0 0 8px rgba(0, 214, 235, 0.55)) drop-shadow(0 0 2px rgba(0, 214, 235, 0.4));
+}
+
+/* The footer signs off with the RE mark before the copyright line. */
+.copyright { display: inline-flex; align-items: center; gap: 10px; }
+.copyright-mark { height: 16px; width: auto; flex: none; opacity: 0.75; }
