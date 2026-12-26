@@ -6,8 +6,8 @@
 
 **UI/UX Engineer · Game Developer · Graphic Designer**
 
-A space-themed personal portfolio: case studies, playable browser games, design galleries
-and a few 3D surprises, built with Next.js and shipped as a fully static site.
+A portfolio you can walk through. It opens on a space station with gates to six worlds, or you can
+skip straight to the website: case studies, playable browser games and design galleries. All of it is static.
 
 [![Live site](https://img.shields.io/badge/Live%20site-ruchiraedirisinghe.vercel.app-5ce0ff?style=for-the-badge&logo=vercel&logoColor=white)](https://ruchiraedirisinghe.vercel.app)
 
@@ -26,7 +26,8 @@ and a few 3D surprises, built with Next.js and shipped as a fully static site.
 
 ## Contents
 
-- [A quick tour](#a-quick-tour)
+- [The 3D world](#the-3d-world)
+- [The website](#the-website)
 - [What's inside](#whats-inside)
 - [Built with](#built-with)
 - [Run it locally](#run-it-locally)
@@ -37,7 +38,39 @@ and a few 3D surprises, built with Next.js and shipped as a fully static site.
 
 ---
 
-## A quick tour
+## The 3D world
+
+The address `/` starts aboard Horizon Station and asks one question: the 3D world, or just the website?
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/readme/world-station.webp" alt="Main deck of the station with a black hole behind the windows" /><br /><b>Horizon Station</b>: crew, terminals and six gates.</td>
+    <td width="50%"><img src="docs/readme/world-colombo.webp" alt="Night street in Colombo with the Lotus Tower" /><br /><b>Colombo Ring</b>: the games, in night-time Colombo inside a space colony.</td>
+  </tr>
+  <tr>
+    <td><img src="docs/readme/world-library.webp" alt="Library with floating candles and a stained glass window" /><br /><b>The Library</b>: about me, with moving stairs and spell books.</td>
+    <td><img src="docs/readme/world-ice.webp" alt="Ice arch with projects frozen in blocks" /><br /><b>The Ice Archive</b>: apps and client work kept in ice.</td>
+  </tr>
+</table>
+
+The other three are the Tidal Sea (experience), the Cloud Gallery (graphic design) and the Signal Field (contact).
+
+| Do this | On a computer | On a phone |
+|---|---|---|
+| Walk | <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd>, <kbd>Shift</kbd> to run | Left stick |
+| Look | Drag | Drag |
+| Use or talk | <kbd>E</kbd>, or click it | Tap it |
+| Jump | <kbd>Space</kbd> | Arrow button |
+| Map | <kbd>M</kbd> | Map button |
+
+Quality is picked for the device and adjusts while you play. `/?at=colombo` opens a world directly and
+`/?at=colombo/game-deadshot` a spot in it. Without WebGL the start screen simply offers the website.
+
+---
+
+## The website
+
+The website lives at `/home/`.
 
 <table>
   <tr>
@@ -114,8 +147,8 @@ You'll need **Node.js 20 or newer**.
 
 ```bash
 # 1. Get the code
-git clone https://github.com/ruchira-edirisinghe/My-Web-Revamp.git
-cd My-Web-Revamp
+git clone https://github.com/ruchira-edirisinghe/ruchira-edirisinghe-portfolio.git
+cd ruchira-edirisinghe-portfolio
 
 # 2. Install dependencies
 npm install
@@ -124,12 +157,16 @@ npm install
 npm run dev
 ```
 
-Then open **http://localhost:3000**.
+The website is then at **http://localhost:3000/home/**. For the 3D world, run `npm run dev:world` in a
+second terminal and open **http://localhost:4321**.
 
 | Command | What it does |
 |---|---|
 | `npm run dev` | Starts the development server with hot reload. |
-| `npm run build` | Builds the static site into `out/`. |
+| `npm run dev:world` | Starts the 3D world; the website's pages come from `npm run dev`. |
+| `npm run build` | Builds the website and the 3D world into `out/`. |
+| `npm test` | Checks every built page, link and 3D file. |
+| `npm run test:world` | Walks through all seven worlds in a browser. Serve `out/` first. |
 | `npm run images:check` | Shows what the image optimiser would change, without changing anything. |
 | `npm run images` | Resizes images and creates the small `-card` versions. |
 | `npm run images:webp` | Converts images to WebP and updates every reference to them. |
@@ -143,7 +180,7 @@ Then open **http://localhost:3000**.
 
 ```text
 app/                    One folder per page (Next.js App Router)
-├─ page.tsx             Home  →  /
+├─ home/                Home  →  /home
 ├─ about/ experience/ contact/ links/ coming-soon/
 └─ projects/            Projects hub  →  /projects
    ├─ development/      Development projects + a case study per project  →  /projects/development/<name>
@@ -163,9 +200,17 @@ lib/
 ├─ pause-offscreen.ts   Pauses animations you can't see
 └─ when-idle.ts         Loads heavy 3D scenes when the browser is idle
 
+world/                  The 3D world  →  /
+├─ main.ts, ui.ts       Start screen, map, dialogue and project sheets
+├─ engine/              Player, camera, portals, people, materials, sound
+├─ worlds/              One file per world
+└─ tools/               Prepare the models, the 3D letters and the still images
+
 styles/                 CSS, one file per page
 public/                 Images, audio, models and documents that get deployed
+└─ world/               Models, textures and text (data.json) of the 3D world
 scripts/                The image optimiser and WebP converter
+tests/                  Browser checks for the site and the 3D world
 docs/readme/            The screenshots in this README
 ```
 
