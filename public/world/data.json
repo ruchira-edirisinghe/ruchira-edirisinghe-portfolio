@@ -1,0 +1,4069 @@
+{
+ "projects": {
+  "catalogie": {
+   "slug": "catalogie",
+   "title": "Catalogie",
+   "tagline": "Keep track of everything you watch, play and read, with movies, TV, games and books all in one place, running on a PERN stack that we host ourselves.",
+   "accent": "#f5c451",
+   "cover": "/world/img/projects/catalogie/cover-thumb.webp",
+   "label": "Collaborative · Design & Development",
+   "tags": [
+    "React · Express 5",
+    "PostgreSQL · TS",
+    "Team of 3"
+   ],
+   "facts": [
+    {
+     "label": "Role",
+     "value": "Concept · Design · Engineering"
+    },
+    {
+     "label": "Team",
+     "value": "3 people, collaborative"
+    },
+    {
+     "label": "Type",
+     "value": "Media tracker · Web app + PWA"
+    },
+    {
+     "label": "Stack",
+     "value": "React · Express 5 · PostgreSQL · TypeScript"
+    }
+   ],
+   "shots": [
+    {
+     "src": "/world/img/projects/catalogie/app-dashboard.s.webp",
+     "caption": "Dashboard & profile"
+    },
+    {
+     "src": "/world/img/projects/catalogie/app-discover.s.webp",
+     "caption": "Discover"
+    },
+    {
+     "src": "/world/img/projects/catalogie/app-movies.s.webp",
+     "caption": "Movie watchlist"
+    },
+    {
+     "src": "/world/img/projects/catalogie/app-games.s.webp",
+     "caption": "Games playlist"
+    },
+    {
+     "src": "/world/img/projects/catalogie/app-books.s.webp",
+     "caption": "Reading list"
+    },
+    {
+     "src": "/world/img/projects/catalogie/app-login.s.webp",
+     "caption": "Sign in"
+    }
+   ],
+   "portrait": false,
+   "live": "https://app.catalogie.com/",
+   "href": "/projects/development/catalogie/",
+   "kind": "dev"
+  },
+  "memotack": {
+   "slug": "memotack",
+   "title": "Memotack",
+   "tagline": "Things get told to you. Memotack holds on to them. Catch a task in seconds, then keep it in front of you on your phone and your PC until it’s done.",
+   "accent": "#9b5cff",
+   "cover": "/world/img/projects/memotack/cover-thumb.webp",
+   "label": "Android & Windows Design & Development",
+   "tags": [
+    "Rust · Kotlin",
+    "React · Tauri",
+    "Open Source"
+   ],
+   "facts": [
+    {
+     "label": "Role",
+     "value": "Product · UI design · App engineering"
+    },
+    {
+     "label": "Platform",
+     "value": "Android 8.0+ · Windows 10 and 11"
+    },
+    {
+     "label": "Type",
+     "value": "Tasks, reminders, widgets and sync"
+    },
+    {
+     "label": "Stack",
+     "value": "Rust · Kotlin · React · Tauri"
+    }
+   ],
+   "shots": [
+    {
+     "src": "/world/img/projects/memotack/home.s.webp",
+     "caption": "Home - the task for now, and what’s next"
+    },
+    {
+     "src": "/world/img/projects/memotack/capture.s.webp",
+     "caption": "A new task, with the time read from the text"
+    },
+    {
+     "src": "/world/img/projects/memotack/day.s.webp",
+     "caption": "Tasks by day, each in its own colour"
+    },
+    {
+     "src": "/world/img/projects/memotack/task.s.webp",
+     "caption": "A task with its space, reminder and steps"
+    },
+    {
+     "src": "/world/img/projects/memotack/remind.s.webp",
+     "caption": "Choosing how strongly a reminder insists"
+    },
+    {
+     "src": "/world/img/projects/memotack/sort.s.webp",
+     "caption": "Sorting tasks"
+    }
+   ],
+   "portrait": true,
+   "live": "https://github.com/ruchira-edirisinghe/memotack/releases/latest",
+   "href": "/projects/development/memotack/",
+   "kind": "dev"
+  },
+  "nearly": {
+   "slug": "nearly",
+   "title": "Nearly",
+   "tagline": "A location alarm for Android. Pin your stop, fall asleep on the train or bus, and Nearly wakes you up just before you get there.",
+   "accent": "#5b7cff",
+   "cover": "/world/img/projects/nearly/cover-thumb.webp",
+   "label": "Android Design & Development",
+   "tags": [
+    "Kotlin · Compose",
+    "OpenStreetMap",
+    "Open Source"
+   ],
+   "facts": [
+    {
+     "label": "Role",
+     "value": "Product · UI design · Android engineering"
+    },
+    {
+     "label": "Platform",
+     "value": "Android 8.0+"
+    },
+    {
+     "label": "Type",
+     "value": "Location alarm + alarm clock + widget"
+    },
+    {
+     "label": "Stack",
+     "value": "Kotlin · Jetpack Compose · OpenStreetMap"
+    }
+   ],
+   "shots": [
+    {
+     "src": "/world/img/projects/nearly/home.s.webp",
+     "caption": "Home - Where to next?"
+    },
+    {
+     "src": "/world/img/projects/nearly/plan.s.webp",
+     "caption": "Planning a trip to Mirigama"
+    },
+    {
+     "src": "/world/img/projects/nearly/live-trip.s.webp",
+     "caption": "A live trip - sleep well, we’ll wake you"
+    },
+    {
+     "src": "/world/img/projects/nearly/live-map.s.webp",
+     "caption": "The live map along the railway"
+    },
+    {
+     "src": "/world/img/projects/nearly/alarm.s.webp",
+     "caption": "Wake up! The stop is 1.9 km away"
+    },
+    {
+     "src": "/world/img/projects/nearly/live-trip-light.s.webp",
+     "caption": "The live trip in the light theme"
+    }
+   ],
+   "portrait": true,
+   "live": "https://github.com/ruchira-edirisinghe/Nearly/releases/latest",
+   "href": "/projects/development/nearly/",
+   "kind": "dev"
+  },
+  "sihela": {
+   "slug": "sihela",
+   "title": "සිhela",
+   "tagline": "Type Sinhala the way it sounds. A Singlish keyboard for Android with OTP codes in the keyboard, Singlish shorthand, emoji search, AI writing tools in Sinhala and English, and glass themes.",
+   "accent": "#ff9a4d",
+   "cover": "/world/img/projects/sihela/cover-thumb.webp",
+   "label": "Android Design & Development",
+   "tags": [
+    "Kotlin · IME",
+    "Gemini AI",
+    "Open Source"
+   ],
+   "facts": [
+    {
+     "label": "Role",
+     "value": "Product · UI design · Android engineering"
+    },
+    {
+     "label": "Platform",
+     "value": "Android (installed with ADB)"
+    },
+    {
+     "label": "Type",
+     "value": "Keyboard (IME) + settings app"
+    },
+    {
+     "label": "Stack",
+     "value": "Kotlin · Jetpack Compose · Gemini AI"
+    }
+   ],
+   "shots": [
+    {
+     "src": "/world/img/projects/sihela/intro.s.webp",
+     "caption": "Your Sinhala keyboard for everything"
+    },
+    {
+     "src": "/world/img/projects/sihela/home.s.webp",
+     "caption": "Home - the one step to do next"
+    },
+    {
+     "src": "/world/img/projects/sihela/themes.s.webp",
+     "caption": "Themes and keys"
+    },
+    {
+     "src": "/world/img/projects/sihela/top-bar.s.webp",
+     "caption": "Your top bar - pick the buttons above the keys"
+    },
+    {
+     "src": "/world/img/projects/sihela/otp.s.webp",
+     "caption": "OTP codes - where to look"
+    },
+    {
+     "src": "/world/img/projects/sihela/guide.s.webp",
+     "caption": "Type how it sounds - the Singlish guide"
+    }
+   ],
+   "portrait": true,
+   "live": "https://github.com/ruchira-edirisinghe/sihela-keyboard/releases/latest",
+   "href": "/projects/development/sihela/",
+   "kind": "dev"
+  },
+  "leonida-secrets": {
+   "slug": "leonida-secrets",
+   "title": "Leonida Secrets",
+   "tagline": "A 3D fan map of every GTA VI secret, easter egg, myth and collectible in Leonida, with routes drawn along the roads, a status on every secret and a source on every pin.",
+   "accent": "#ff4fa0",
+   "cover": "/world/img/projects/leonida-secrets/cover-thumb.webp",
+   "label": "Design & Development",
+   "tags": [
+    "three.js · TypeScript",
+    "Open Data",
+    "Netlify"
+   ],
+   "facts": [
+    {
+     "label": "Role",
+     "value": "Concept · Design · Engineering"
+    },
+    {
+     "label": "Type",
+     "value": "Interactive 3D map · web app"
+    },
+    {
+     "label": "Stack",
+     "value": "TypeScript · three.js · Vite"
+    },
+    {
+     "label": "Data",
+     "value": "Open-licensed only (CC BY 4.0)"
+    }
+   ],
+   "shots": [
+    {
+     "src": "/world/img/projects/leonida-secrets/secrets.s.webp",
+     "caption": "The Secrets tab - 179 secrets and myths"
+    },
+    {
+     "src": "/world/img/projects/leonida-secrets/pin.s.webp",
+     "caption": "A pin card - Jet Ski Dog to the rescue"
+    },
+    {
+     "src": "/world/img/projects/leonida-secrets/route.s.webp",
+     "caption": "The Payday Loans route, drawn along the roads"
+    },
+    {
+     "src": "/world/img/projects/leonida-secrets/night.s.webp",
+     "caption": "Leonida after dark"
+    },
+    {
+     "src": "/world/img/projects/leonida-secrets/guide.s.webp",
+     "caption": "The quick guide"
+    }
+   ],
+   "portrait": false,
+   "live": "https://gtavi-leonida-secrets.netlify.app",
+   "href": "/projects/development/leonida-secrets/",
+   "kind": "dev"
+  },
+  "argus": {
+   "slug": "argus",
+   "title": "A.R.G.U.S.",
+   "tagline": "Anti-cheat Request Guard & Unified Signals: a small SDK that lets a game provider’s servers check that every paid request comes from a real, honest game client.",
+   "accent": "#2ed3c6",
+   "cover": "/world/img/projects/argus/cover-thumb.webp",
+   "label": "Development",
+   "tags": [
+    "TypeScript",
+    "React · Unity",
+    "Security"
+   ],
+   "facts": [
+    {
+     "label": "Role",
+     "value": "Design · Engineering"
+    },
+    {
+     "label": "Type",
+     "value": "Client SDK for web games"
+    },
+    {
+     "label": "Clients",
+     "value": "Web · React · Unity WebGL"
+    },
+    {
+     "label": "Stack",
+     "value": "TypeScript · C#"
+    }
+   ],
+   "shots": [
+    {
+     "src": "/world/img/projects/argus/console.s.webp",
+     "caption": "A live SDK session in the Guard Console, with identifiers blurred"
+    }
+   ],
+   "portrait": false,
+   "href": "/projects/development/argus/",
+   "kind": "dev"
+  },
+  "zendr": {
+   "slug": "zendr",
+   "title": "Zendr",
+   "tagline": "A calm home for your terminals and coding agents, built on Herdr and reshaped around the way I work: every session in one list, a drawer that says who needs you, and a code reviewer beside the agent writing the code.",
+   "accent": "#3ddc6e",
+   "cover": "/world/img/projects/zendr/cover-thumb.webp",
+   "label": "Design & Development",
+   "tags": [
+    "Rust · Herdr",
+    "Windows · macOS · Android",
+    "Open Source"
+   ],
+   "facts": [
+    {
+     "label": "Role",
+     "value": "Product · UI design · Engineering"
+    },
+    {
+     "label": "Base",
+     "value": "Herdr (Apache 2.0), customised"
+    },
+    {
+     "label": "Platforms",
+     "value": "Windows x64 + ARM64 · macOS · Android"
+    },
+    {
+     "label": "Stack",
+     "value": "Rust · mods in JS · Kotlin (Android)"
+    }
+   ],
+   "shots": [
+    {
+     "src": "/world/img/projects/zendr/code.s.webp",
+     "caption": "The explorer and code review beside Claude Code"
+    },
+    {
+     "src": "/world/img/projects/zendr/agent.s.webp",
+     "caption": "A Claude Code session in the work area"
+    },
+    {
+     "src": "/world/img/projects/zendr/notifications.s.webp",
+     "caption": "The notifications drawer"
+    },
+    {
+     "src": "/world/img/projects/zendr/graph.s.webp",
+     "caption": "The source control graph"
+    },
+    {
+     "src": "/world/img/projects/zendr/palette.s.webp",
+     "caption": "The command palette"
+    },
+    {
+     "src": "/world/img/projects/zendr/settings.s.webp",
+     "caption": "Settings - appearance"
+    }
+   ],
+   "portrait": false,
+   "live": "https://github.com/ruchira-edirisinghe/zendr/releases/latest",
+   "href": "/projects/development/zendr/",
+   "kind": "dev"
+  },
+  "mergio": {
+   "slug": "mergio",
+   "title": "Mergio",
+   "tagline": "Every live chat in one OBS overlay. YouTube, Twitch, Kick, TikTok and Facebook chat, fifteen game-style alerts, OBS docks, viewer counts and follower goals, from a free app that runs on your own PC. It posts a live card to Discord the moment you go live, runs break screens, polls, Q&A and giveaways across every chat, and an Android app with a Go live button brings the chat to your phone and puts your live picture on WhatsApp status in one tap.",
+   "accent": "#b18cff",
+   "cover": "/world/img/projects/mergio/cover-thumb.webp",
+   "label": "Design & Development",
+   "tags": [
+    "Node.js · WebSockets",
+    "OBS Overlays",
+    "Open Source"
+   ],
+   "facts": [
+    {
+     "label": "Role",
+     "value": "Concept · Design · Engineering"
+    },
+    {
+     "label": "Platform",
+     "value": "Windows · macOS · Linux · Android"
+    },
+    {
+     "label": "Type",
+     "value": "Desktop app, OBS browser sources, Android app"
+    },
+    {
+     "label": "Stack",
+     "value": "Node.js · Vanilla JS · Android · React site"
+    }
+   ],
+   "shots": [
+    {
+     "src": "/world/img/projects/mergio/panel-stream.s.webp",
+     "caption": "New in 1.9 - Stream info, one title for every platform"
+    },
+    {
+     "src": "/world/img/projects/mergio/panel-screens.s.webp",
+     "caption": "New in 1.9 - Break screens with a live preview"
+    },
+    {
+     "src": "/world/img/projects/mergio/panel-polls.s.webp",
+     "caption": "New in 1.9 - A live poll with votes from every platform"
+    },
+    {
+     "src": "/world/img/projects/mergio/panel-style.s.webp",
+     "caption": "Chat style with saved looks and matching packs"
+    },
+    {
+     "src": "/world/img/projects/mergio/panel-home.s.webp",
+     "caption": "Home and setup progress"
+    },
+    {
+     "src": "/world/img/projects/mergio/panel-chats.s.webp",
+     "caption": "Chats - add any channel or link"
+    }
+   ],
+   "portrait": false,
+   "live": "https://mergio-stream-overlay-gamma.vercel.app/",
+   "href": "/projects/development/mergio/",
+   "kind": "dev"
+  },
+  "phurl": {
+   "slug": "phurl",
+   "title": "Project PhURL",
+   "tagline": "A website that uses machine learning to spot phishing links, and also teaches you how to spot them yourself.",
+   "accent": "#8fff00",
+   "cover": "/world/img/projects/phurl/cover-thumb.webp",
+   "label": "UI/UX Designing & Development",
+   "tags": [
+    "UI/UX",
+    "React · Django",
+    "Machine Learning"
+   ],
+   "facts": [
+    {
+     "label": "Role",
+     "value": "UI/UX Engineer · Full-Stack Developer"
+    },
+    {
+     "label": "Context",
+     "value": "Plymouth final-year project · 2023"
+    },
+    {
+     "label": "Scope",
+     "value": "Design, development and ML"
+    },
+    {
+     "label": "Model",
+     "value": "LightGBM · 96.6% accuracy"
+    }
+   ],
+   "shots": [
+    {
+     "src": "/world/img/projects/phurl/home-screen-ui.s.webp",
+     "caption": "Home"
+    },
+    {
+     "src": "/world/img/projects/phurl/classic-url-detection-ui.s.webp",
+     "caption": "Classic detection"
+    },
+    {
+     "src": "/world/img/projects/phurl/advanced-url-detection-ui.s.webp",
+     "caption": "Advanced detection"
+    },
+    {
+     "src": "/world/img/projects/phurl/what-is-phishing-ui.s.webp",
+     "caption": "What is phishing"
+    },
+    {
+     "src": "/world/img/projects/phurl/login-ui.s.webp",
+     "caption": "Login"
+    },
+    {
+     "src": "/world/img/projects/phurl/create-account-ui.s.webp",
+     "caption": "Create account"
+    }
+   ],
+   "portrait": false,
+   "href": "/projects/development/phurl/",
+   "kind": "dev"
+  },
+  "lkr-p2p-rate": {
+   "slug": "lkr-p2p-rate",
+   "title": "LKR P2P Rate",
+   "tagline": "Shows the USDT to LKR P2P rate you can actually get, along with exchange rates for any currency, live on your Android home screen.",
+   "accent": "#3be29a",
+   "cover": "/world/img/projects/lkr-p2p/cover-thumb.webp",
+   "label": "Android Design & Development",
+   "tags": [
+    "Kotlin · Compose",
+    "Glance Widgets",
+    "Open Source"
+   ],
+   "facts": [
+    {
+     "label": "Role",
+     "value": "Product · UI design · Android engineering"
+    },
+    {
+     "label": "Platform",
+     "value": "Android 8.0+ · phones & tablets"
+    },
+    {
+     "label": "Type",
+     "value": "Widgets + companion app"
+    },
+    {
+     "label": "Stack",
+     "value": "Kotlin · Jetpack Compose · Glance"
+    }
+   ],
+   "shots": [
+    {
+     "src": "/world/img/projects/lkr-p2p/app-rate.s.webp",
+     "caption": "P2P tab - sell rate and converter"
+    },
+    {
+     "src": "/world/img/projects/lkr-p2p/app-rate-lkr.s.webp",
+     "caption": "Converter from 100,000 rupees"
+    },
+    {
+     "src": "/world/img/projects/lkr-p2p/app-rate-full.s.webp",
+     "caption": "The whole P2P tab, scrolled"
+    },
+    {
+     "src": "/world/img/projects/lkr-p2p/app-currencies.s.webp",
+     "caption": "Currencies - any pair"
+    },
+    {
+     "src": "/world/img/projects/lkr-p2p/app-ads.s.webp",
+     "caption": "Ads - the live order book"
+    },
+    {
+     "src": "/world/img/projects/lkr-p2p/app-alerts.s.webp",
+     "caption": "Alerts"
+    }
+   ],
+   "portrait": true,
+   "href": "/projects/development/lkr-p2p-rate/",
+   "kind": "dev"
+  },
+  "funxt": {
+   "slug": "funxt",
+   "title": "Fun Extreme Technology",
+   "tagline": "A corporate website for a gaming technology company. It needed to feel fun enough for the gaming world while still looking credible to big enterprise clients.",
+   "accent": "#ff5757",
+   "cover": "/world/img/projects/funxt/cover-thumb.webp",
+   "label": "UI/UX Designing",
+   "tags": [
+    "Figma",
+    "UI/UX",
+    "Web + Mobile"
+   ],
+   "facts": [
+    {
+     "label": "Role",
+     "value": "UI/UX Engineer · Web Designer"
+    },
+    {
+     "label": "Client",
+     "value": "Fun Extreme Technology LLC"
+    },
+    {
+     "label": "Type",
+     "value": "Corporate website · B2B"
+    },
+    {
+     "label": "Tools",
+     "value": "Figma · Design system"
+    }
+   ],
+   "shots": [
+    {
+     "src": "/world/img/projects/funxt/desktop/home.s.webp",
+     "caption": "Home"
+    },
+    {
+     "src": "/world/img/projects/funxt/desktop/solutions.s.webp",
+     "caption": "Solutions"
+    },
+    {
+     "src": "/world/img/projects/funxt/desktop/solutions-_-design-and-development.s.webp",
+     "caption": "Design & Development"
+    },
+    {
+     "src": "/world/img/projects/funxt/desktop/solutions-_-cloud-and-operations.s.webp",
+     "caption": "Cloud & Operations"
+    },
+    {
+     "src": "/world/img/projects/funxt/desktop/solutions-_-security-and-compliance.s.webp",
+     "caption": "Security & Compliance"
+    },
+    {
+     "src": "/world/img/projects/funxt/desktop/solutions-_-innovation-and-planning.s.webp",
+     "caption": "Innovation & Planning"
+    }
+   ],
+   "portrait": true,
+   "live": "https://funextreme-web.vercel.app",
+   "href": "/projects/development/funxt/",
+   "kind": "design"
+  },
+  "747social": {
+   "slug": "747social",
+   "title": "747 Social Casino",
+   "tagline": "A social network and a casino, designed as one premium product that works on both desktop and mobile.",
+   "accent": "#00b377",
+   "cover": "/world/img/projects/social-casino/cover-thumb.webp",
+   "label": "UI/UX Designing",
+   "tags": [
+    "Figma",
+    "UI/UX",
+    "Web + Mobile"
+   ],
+   "facts": [
+    {
+     "label": "Role",
+     "value": "UI/UX Engineer · Product Designer"
+    },
+    {
+     "label": "Type",
+     "value": "Social casino · Web + mobile"
+    },
+    {
+     "label": "Tools",
+     "value": "Figma · Token system"
+    },
+    {
+     "label": "Screens",
+     "value": "90+ high-fidelity"
+    }
+   ],
+   "shots": [
+    {
+     "src": "/world/img/projects/social-casino/desktop/desktop---home.s.webp",
+     "caption": "Home"
+    },
+    {
+     "src": "/world/img/projects/social-casino/desktop/desktop---login.s.webp",
+     "caption": "Login"
+    },
+    {
+     "src": "/world/img/projects/social-casino/desktop/desktop---onboarding-1.s.webp",
+     "caption": "Onboarding"
+    },
+    {
+     "src": "/world/img/projects/social-casino/desktop/desktop---story-and-post-1.s.webp",
+     "caption": "Stories & posts"
+    },
+    {
+     "src": "/world/img/projects/social-casino/desktop/desktop---profile---about-me-photo.s.webp",
+     "caption": "Profile"
+    },
+    {
+     "src": "/world/img/projects/social-casino/desktop/desktop---comments.s.webp",
+     "caption": "Comments"
+    }
+   ],
+   "portrait": true,
+   "href": "/projects/development/747social/",
+   "kind": "design"
+  },
+  "lottogram": {
+   "slug": "lottogram",
+   "title": "Lottogram",
+   "tagline": "A betting and lottery platform where I took a lot of dense data and made it bold, clear and trustworthy on every screen.",
+   "accent": "#ff3b30",
+   "cover": "/world/img/projects/lottogram/cover-thumb.webp",
+   "label": "UI/UX Designing",
+   "tags": [
+    "Figma",
+    "UI/UX",
+    "Web + Mobile"
+   ],
+   "facts": [
+    {
+     "label": "Role",
+     "value": "UI/UX Engineer · Product Designer"
+    },
+    {
+     "label": "Type",
+     "value": "Betting & lottery · Web + mobile"
+    },
+    {
+     "label": "Tools",
+     "value": "Figma · Design system"
+    },
+    {
+     "label": "Screens",
+     "value": "30+ high-fidelity"
+    }
+   ],
+   "shots": [
+    {
+     "src": "/world/img/projects/lottogram/desktop---home---unfolded.s.webp",
+     "caption": "Home"
+    },
+    {
+     "src": "/world/img/projects/lottogram/desktop---games---folded.s.webp",
+     "caption": "Games (sidebar folded)"
+    },
+    {
+     "src": "/world/img/projects/lottogram/desktop---live-events---unfolded.s.webp",
+     "caption": "Live events"
+    },
+    {
+     "src": "/world/img/projects/lottogram/desktop---promotions---unfolded.s.webp",
+     "caption": "Promotions"
+    },
+    {
+     "src": "/world/img/projects/lottogram/desktop---my-profile---my-wallet---unfolded.s.webp",
+     "caption": "My wallet"
+    },
+    {
+     "src": "/world/img/projects/lottogram/desktop---my-profile---my-wallet---bet-history---unfolded.s.webp",
+     "caption": "Bet history"
+    }
+   ],
+   "portrait": true,
+   "href": "/projects/development/lottogram/",
+   "kind": "design"
+  },
+  "flip-wars": {
+   "slug": "flip-wars",
+   "title": "Flip Wars",
+   "tagline": "A gang war settled five coins at a time: call SUN or MOON, flip five war coins and take Coin City back one district at a time.",
+   "accent": "#ffb21e",
+   "cover": "/world/img/projects/flip-wars/cover-thumb.webp",
+   "label": "Game Development · Unity",
+   "tags": [
+    "Unity 6 · C#",
+    "Blender Pipeline",
+    "HMAC Fairness"
+   ],
+   "facts": [
+    {
+     "label": "Engine",
+     "value": "Unity 6 (URP)"
+    },
+    {
+     "label": "Platforms",
+     "value": "WebGL · Windows"
+    },
+    {
+     "label": "Genre",
+     "value": "Coin duel · campaign"
+    },
+    {
+     "label": "Orientation",
+     "value": "Portrait, mobile-first"
+    }
+   ],
+   "shots": [
+    {
+     "src": "/world/img/projects/flip-wars/title.s.webp",
+     "caption": "Title screen - TURF WAR or STREET DUEL"
+    },
+    {
+     "src": "/world/img/projects/flip-wars/pick-gang.s.webp",
+     "caption": "Pick your gang"
+    },
+    {
+     "src": "/world/img/projects/flip-wars/comic.s.webp",
+     "caption": "The opening comic page"
+    },
+    {
+     "src": "/world/img/projects/flip-wars/map.s.webp",
+     "caption": "Coin City - eight districts, one boss each"
+    },
+    {
+     "src": "/world/img/projects/flip-wars/board.s.webp",
+     "caption": "The board: stake chips, then SUN or MOON"
+    },
+    {
+     "src": "/world/img/projects/flip-wars/flip.s.webp",
+     "caption": "A coin in the air"
+    }
+   ],
+   "portrait": true,
+   "play": "https://arcade.747sandbox.com/games/flip-wars",
+   "href": "/projects/development/flip-wars/",
+   "kind": "game"
+  },
+  "deadshot": {
+   "slug": "deadshot",
+   "title": "DEADSHOT",
+   "tagline": "A first-person sniper game of chance: a group leaves a building in a war zone, some of them are hostile, and nothing gives them away. Every shot is a gamble.",
+   "accent": "#f28c1e",
+   "cover": "/world/img/projects/deadshot/cover-thumb.webp",
+   "label": "Game Development · Unity",
+   "tags": [
+    "Unity 6 · C#",
+    "Blender Pipeline",
+    "SHA-256 Fairness"
+   ],
+   "facts": [
+    {
+     "label": "Engine",
+     "value": "Unity 6 (URP)"
+    },
+    {
+     "label": "Platforms",
+     "value": "WebGL · Windows · Android"
+    },
+    {
+     "label": "Genre",
+     "value": "Sniper · game of chance"
+    },
+    {
+     "label": "Orientation",
+     "value": "Landscape, mobile-first"
+    }
+   ],
+   "shots": [
+    {
+     "src": "/world/img/projects/deadshot/intro.s.webp",
+     "caption": "The title sting - every shot is a gamble"
+    },
+    {
+     "src": "/world/img/projects/deadshot/home.s.webp",
+     "caption": "The main menu over the street from the nest"
+    },
+    {
+     "src": "/world/img/projects/deadshot/operations.s.webp",
+     "caption": "The operations board - three missions"
+    },
+    {
+     "src": "/world/img/projects/deadshot/wager.s.webp",
+     "caption": "The wager, with the reward ladder"
+    },
+    {
+     "src": "/world/img/projects/deadshot/briefing.s.webp",
+     "caption": "Mission briefing - 3 in 7 chance of a hostile"
+    },
+    {
+     "src": "/world/img/projects/deadshot/street.s.webp",
+     "caption": "The group leaves the building"
+    }
+   ],
+   "portrait": false,
+   "play": "https://arcade.747sandbox.com/games/deadshot",
+   "href": "/projects/development/deadshot/",
+   "kind": "game"
+  },
+  "dons-verdict": {
+   "slug": "dons-verdict",
+   "title": "The Don’s Verdict",
+   "tagline": "Somebody in the Don’s family has been talking. Five men kneel in his study while a storm beats on the windows, and you choose who to execute.",
+   "accent": "#d9a441",
+   "cover": "/world/img/projects/dons-verdict/cover-thumb.webp",
+   "label": "Game Development · Unity",
+   "tags": [
+    "Unity 6 · C#",
+    "Blender Pipeline",
+    "HMAC Fairness"
+   ],
+   "facts": [
+    {
+     "label": "Engine",
+     "value": "Unity 6 (URP)"
+    },
+    {
+     "label": "Platforms",
+     "value": "WebGL · Windows"
+    },
+    {
+     "label": "Genre",
+     "value": "Mafia story · pick-and-cash-out"
+    },
+    {
+     "label": "Orientation",
+     "value": "Landscape, mobile-first"
+    }
+   ],
+   "shots": [
+    {
+     "src": "/world/img/projects/dons-verdict/menu.s.webp",
+     "caption": "The main menu in the Don’s study"
+    },
+    {
+     "src": "/world/img/projects/dons-verdict/bet.s.webp",
+     "caption": "Choosing a verdict and a stake"
+    },
+    {
+     "src": "/world/img/projects/dons-verdict/study.s.webp",
+     "caption": "The consigliere and the Don open the case"
+    },
+    {
+     "src": "/world/img/projects/dons-verdict/pleas.s.webp",
+     "caption": "Two of the men plead their case"
+    },
+    {
+     "src": "/world/img/projects/dons-verdict/chosen.s.webp",
+     "caption": "A man named - a rat takes it to USD 160"
+    },
+    {
+     "src": "/world/img/projects/dons-verdict/revolver.s.webp",
+     "caption": "The Don takes up his revolver"
+    }
+   ],
+   "portrait": false,
+   "play": "https://arcade.747sandbox.com/games/dons-verdict",
+   "href": "/projects/development/dons-verdict/",
+   "kind": "game"
+  },
+  "pixel-poker": {
+   "slug": "pixel-poker",
+   "title": "Pixel Perfect Poker",
+   "tagline": "My browser Hold’em tournament, rebuilt in Unity 6 at a grand anime casino table: five rivals with faces and habits, a dealer behind the felt and manga panels for every big moment.",
+   "accent": "#ec3f57",
+   "cover": "/world/img/projects/pixel-poker/cover-thumb.webp",
+   "label": "Game Development · Unity",
+   "tags": [
+    "Unity 6 · C#",
+    "Monte Carlo AI",
+    "SHA-256 Fairness"
+   ],
+   "facts": [
+    {
+     "label": "Engine",
+     "value": "Unity 6 (URP)"
+    },
+    {
+     "label": "Platforms",
+     "value": "WebGL · Windows"
+    },
+    {
+     "label": "Genre",
+     "value": "No-Limit Hold’em · Sit & Go"
+    },
+    {
+     "label": "Orientation",
+     "value": "Landscape, mobile-first"
+    }
+   ],
+   "shots": [
+    {
+     "src": "/world/img/projects/pixel-poker/title.s.webp",
+     "caption": "Title screen - the gold logo at the table"
+    },
+    {
+     "src": "/world/img/projects/pixel-poker/table-setup.s.webp",
+     "caption": "Table setup: buy-in, blind speed, prizes and rivals"
+    },
+    {
+     "src": "/world/img/projects/pixel-poker/your-turn.s.webp",
+     "caption": "Your turn, with the odds of winning"
+    },
+    {
+     "src": "/world/img/projects/pixel-poker/raise.s.webp",
+     "caption": "The raise panel"
+    },
+    {
+     "src": "/world/img/projects/pixel-poker/all-in.s.webp",
+     "caption": "ALL IN!! - the cut-in"
+    },
+    {
+     "src": "/world/img/projects/pixel-poker/river-bet.s.webp",
+     "caption": "Viper bets the river"
+    }
+   ],
+   "portrait": false,
+   "play": "https://arcade.747sandbox.com/games/pixel-poker",
+   "href": "/projects/development/pixel-poker/",
+   "kind": "game"
+  },
+  "kana-mutti": {
+   "slug": "kana-mutti",
+   "title": "Blind-Fold Pot Smash",
+   "tagline": "Kana Mutti, the Avurudu blindfold pot game, rebuilt in 3D: a blindfolded striker, a rope of clay pots, coins in most and a bomb in a few.",
+   "accent": "#d63828",
+   "cover": "/world/img/projects/kana-mutti/cover-thumb.webp",
+   "label": "Game Development · Unity",
+   "tags": [
+    "Unity 6 · C#",
+    "Blender Pipeline",
+    "HMAC Fairness"
+   ],
+   "facts": [
+    {
+     "label": "Engine",
+     "value": "Unity 6 (URP)"
+    },
+    {
+     "label": "Platforms",
+     "value": "WebGL · Windows"
+    },
+    {
+     "label": "Genre",
+     "value": "Pot smash · cash-out ladder"
+    },
+    {
+     "label": "Orientation",
+     "value": "Portrait, mobile-first"
+    }
+   ],
+   "shots": [
+    {
+     "src": "/world/img/projects/kana-mutti/title.s.webp",
+     "caption": "Title screen - the plank sign over the yard"
+    },
+    {
+     "src": "/world/img/projects/kana-mutti/place-bet.s.webp",
+     "caption": "Choosing a mode and a stake"
+    },
+    {
+     "src": "/world/img/projects/kana-mutti/smash.s.webp",
+     "caption": "A coin pot breaks, +1.27×"
+    },
+    {
+     "src": "/world/img/projects/kana-mutti/golden-win.s.webp",
+     "caption": "A golden-pot win, with half banked"
+    },
+    {
+     "src": "/world/img/projects/kana-mutti/bomb.s.webp",
+     "caption": "KA-BOOM - a bomb pot goes off"
+    },
+    {
+     "src": "/world/img/projects/kana-mutti/ka-boom.s.webp",
+     "caption": "The round lost to the bomb"
+    }
+   ],
+   "portrait": true,
+   "play": "https://arcade.747sandbox.com/games/kana-mutti",
+   "href": "/projects/development/kana-mutti/",
+   "kind": "game"
+  },
+  "horse-racing": {
+   "slug": "horse-racing",
+   "title": "Derby Kings",
+   "tagline": "Read the race card, back a horse and watch six runners race a 3D course that’s filmed like a live sports broadcast.",
+   "accent": "#f7c331",
+   "cover": "/world/img/projects/horse-racing/cover-thumb.webp",
+   "label": "Game Development · Unity",
+   "tags": [
+    "Unity 6 · C#",
+    "Blender Pipeline",
+    "SignalR Arenas"
+   ],
+   "facts": [
+    {
+     "label": "Engine",
+     "value": "Unity 6 (URP)"
+    },
+    {
+     "label": "Platforms",
+     "value": "Android · WebGL · Windows"
+    },
+    {
+     "label": "Genre",
+     "value": "Horse racing · betting"
+    },
+    {
+     "label": "Orientation",
+     "value": "Portrait, mobile-first"
+    }
+   ],
+   "shots": [
+    {
+     "src": "/world/img/projects/horse-racing/title.s.webp",
+     "caption": "Title screen - the 3D logo over the stalls"
+    },
+    {
+     "src": "/world/img/projects/horse-racing/race-day.s.webp",
+     "caption": "Race day - the next race and the session"
+    },
+    {
+     "src": "/world/img/projects/horse-racing/race-card.s.webp",
+     "caption": "The race card and bet slip"
+    },
+    {
+     "src": "/world/img/projects/horse-racing/the-off.s.webp",
+     "caption": "And they’re off - the chase camera"
+    },
+    {
+     "src": "/world/img/projects/horse-racing/finish.s.webp",
+     "caption": "The finish camera at the line"
+    },
+    {
+     "src": "/world/img/projects/horse-racing/result.s.webp",
+     "caption": "The official result, with distances and prices"
+    }
+   ],
+   "portrait": true,
+   "play": "https://arcade.747sandbox.com/games/derby-kings",
+   "href": "/projects/development/horse-racing/",
+   "kind": "game"
+  },
+  "car-racing": {
+   "slug": "car-racing",
+   "title": "Nitro Nights",
+   "tagline": "A live night race on TV: twelve Blender-built cars, five red lights and a 30-second window to lock in your bet before they go out.",
+   "accent": "#ff8a1f",
+   "cover": "/world/img/projects/car-racing/cover-thumb.webp",
+   "label": "Game Development · Unity",
+   "tags": [
+    "Unity 6 · C#",
+    "Synthesised Audio",
+    "Android · WebGL"
+   ],
+   "facts": [
+    {
+     "label": "Engine",
+     "value": "Unity 6 (URP)"
+    },
+    {
+     "label": "Platforms",
+     "value": "Android · WebGL · Windows"
+    },
+    {
+     "label": "Genre",
+     "value": "Car racing · betting"
+    },
+    {
+     "label": "Orientation",
+     "value": "Portrait, mobile-first"
+    }
+   ],
+   "shots": [
+    {
+     "src": "/world/img/projects/car-racing/title.s.webp",
+     "caption": "Title screen - the 3D logo over the grid"
+    },
+    {
+     "src": "/world/img/projects/car-racing/home.s.webp",
+     "caption": "Home - Quick race, Arenas and the daily bounty"
+    },
+    {
+     "src": "/world/img/projects/car-racing/race-card.s.webp",
+     "caption": "Picking a car on the race card"
+    },
+    {
+     "src": "/world/img/projects/car-racing/start-lights.s.webp",
+     "caption": "Five red lights on the grid"
+    },
+    {
+     "src": "/world/img/projects/car-racing/desert-oval.s.webp",
+     "caption": "Desert Oval in the wet"
+    },
+    {
+     "src": "/world/img/projects/car-racing/final-lap.s.webp",
+     "caption": "Neon City - into the final lap"
+    }
+   ],
+   "portrait": true,
+   "play": "https://arcade.747sandbox.com/games/nitro-nights",
+   "href": "/projects/development/car-racing/",
+   "kind": "game"
+  },
+  "kamba-adeema": {
+   "slug": "kamba-adeema",
+   "title": "Tug of War",
+   "tagline": "Kamba Adeema, the Avurudu tug of war, rebuilt in 3D: two chibi village teams, one rope and a bet on every heave.",
+   "accent": "#ff4b3e",
+   "cover": "/world/img/projects/kamba-adeema/cover-thumb.webp",
+   "label": "Game Development · Unity",
+   "tags": [
+    "Unity 6 · C#",
+    "Rope Physics",
+    "HMAC Fairness"
+   ],
+   "facts": [
+    {
+     "label": "Engine",
+     "value": "Unity 6 (URP)"
+    },
+    {
+     "label": "Platforms",
+     "value": "Android · WebGL · Windows"
+    },
+    {
+     "label": "Genre",
+     "value": "Tug of war · bet per heave"
+    },
+    {
+     "label": "Orientation",
+     "value": "Landscape"
+    }
+   ],
+   "shots": [
+    {
+     "src": "/world/img/projects/kamba-adeema/loading.s.webp",
+     "caption": "Loading - the pahana’s seven wicks"
+    },
+    {
+     "src": "/world/img/projects/kamba-adeema/title.s.webp",
+     "caption": "Title screen over the village arena"
+    },
+    {
+     "src": "/world/img/projects/kamba-adeema/bet-dock.s.webp",
+     "caption": "The bet dock between heaves"
+    },
+    {
+     "src": "/world/img/projects/kamba-adeema/power-bet.s.webp",
+     "caption": "A POWER bet on Uda Pila"
+    },
+    {
+     "src": "/world/img/projects/kamba-adeema/grips.s.webp",
+     "caption": "The grips lighting up one by one"
+    },
+    {
+     "src": "/world/img/projects/kamba-adeema/big-heave.s.webp",
+     "caption": "A big heave, paid at once"
+    }
+   ],
+   "portrait": false,
+   "play": "https://arcade.747sandbox.com/games/tug-of-war",
+   "href": "/projects/development/kamba-adeema/",
+   "kind": "game"
+  },
+  "aether-dynasty": {
+   "slug": "aether-dynasty",
+   "title": "Aether Dynasty",
+   "tagline": "Take on Mount Olympus with up to 46,656 ways to win, in a cascading slot where the gods themselves step in to help.",
+   "accent": "#f7c948",
+   "cover": "/world/img/projects/aether-dynasty/cover-thumb.webp",
+   "label": "Game Development · Unity",
+   "tags": [
+    "Unity 6 · C#",
+    "Blender Pipeline",
+    "Android · WebGL"
+   ],
+   "facts": [
+    {
+     "label": "Engine",
+     "value": "Unity 6 (URP)"
+    },
+    {
+     "label": "Platforms",
+     "value": "Android · WebGL · Windows"
+    },
+    {
+     "label": "Genre",
+     "value": "Cascading ways slot"
+    },
+    {
+     "label": "Orientation",
+     "value": "Portrait, mobile-first"
+    }
+   ],
+   "shots": [
+    {
+     "src": "/world/img/projects/aether-dynasty/home.s.webp",
+     "caption": "Title screen - the three gods on Olympus"
+    },
+    {
+     "src": "/world/img/projects/aether-dynasty/board.s.webp",
+     "caption": "The opening board - six reels, 729 ways"
+    },
+    {
+     "src": "/world/img/projects/aether-dynasty/divine-win.s.webp",
+     "caption": "Divine Win celebration"
+    },
+    {
+     "src": "/world/img/projects/aether-dynasty/zeus-wrath.s.webp",
+     "caption": "Perfect board - Zeus’s Wrath"
+    },
+    {
+     "src": "/world/img/projects/aether-dynasty/autoplay.s.webp",
+     "caption": "Autoplay with stop conditions"
+    },
+    {
+     "src": "/world/img/projects/aether-dynasty/how-to-play.s.webp",
+     "caption": "In-game rules"
+    }
+   ],
+   "portrait": true,
+   "play": "https://arcade.747sandbox.com/games/aether-dynasty",
+   "href": "/projects/development/aether-dynasty/",
+   "kind": "game"
+  },
+  "void-armada": {
+   "slug": "void-armada",
+   "title": "Void Armada",
+   "tagline": "Battleship set among the asteroids. It’s a space marine fleet battle you can play on your phone or in a browser.",
+   "accent": "#ffd23f",
+   "cover": "/world/img/projects/void-armada/cover-thumb.webp",
+   "label": "Game Development · Unity",
+   "tags": [
+    "Unity 6 · C#",
+    "SignalR · WebSocket",
+    "Online Multiplayer"
+   ],
+   "facts": [
+    {
+     "label": "Engine",
+     "value": "Unity 6 (URP)"
+    },
+    {
+     "label": "Platforms",
+     "value": "WebGL · Windows · Android/iOS"
+    },
+    {
+     "label": "Genre",
+     "value": "Turn-based naval strategy"
+    },
+    {
+     "label": "Modes",
+     "value": "vs AI · Play a friend"
+    }
+   ],
+   "shots": [
+    {
+     "src": "/world/img/projects/void-armada/menu.s.webp",
+     "caption": "Main menu"
+    },
+    {
+     "src": "/world/img/projects/void-armada/how-to-play.s.webp",
+     "caption": "How to play - fleet, energy and arsenal"
+    },
+    {
+     "src": "/world/img/projects/void-armada/choose-enemy.s.webp",
+     "caption": "Choose your enemy - Veteran or Warlord"
+    },
+    {
+     "src": "/world/img/projects/void-armada/your-turn.s.webp",
+     "caption": "Your turn - both fleets among the asteroids"
+    },
+    {
+     "src": "/world/img/projects/void-armada/barrage.s.webp",
+     "caption": "Aiming an Orbital Barrage"
+    },
+    {
+     "src": "/world/img/projects/void-armada/fire-again.s.webp",
+     "caption": "Direct hit - fire again"
+    }
+   ],
+   "portrait": false,
+   "play": "https://arcade.747sandbox.com/games/void-armada",
+   "href": "/projects/development/void-armada/",
+   "kind": "game"
+  },
+  "glacier-glide": {
+   "slug": "glacier-glide",
+   "title": "Glacier Glide",
+   "tagline": "Pip’s Downhill Dash is an endless sledding game with blasters, big air jumps and a full shop to spend your coins in.",
+   "accent": "#5fd4ff",
+   "cover": "/world/img/projects/glacier-glide/cover-thumb.webp",
+   "label": "Game Development · Unity",
+   "tags": [
+    "Unity 6 · C#",
+    "Procedural Blender",
+    "Android · WebGL"
+   ],
+   "facts": [
+    {
+     "label": "Engine",
+     "value": "Unity 6 (URP)"
+    },
+    {
+     "label": "Platforms",
+     "value": "Android · Windows · WebGL"
+    },
+    {
+     "label": "Genre",
+     "value": "Endless runner"
+    },
+    {
+     "label": "Release",
+     "value": "Play Store-ready bundle"
+    }
+   ],
+   "shots": [
+    {
+     "src": "/world/img/projects/glacier-glide/get-ready.s.webp",
+     "caption": "Get Ready - difficulty and boosts"
+    },
+    {
+     "src": "/world/img/projects/glacier-glide/coin-run.s.webp",
+     "caption": "Collecting coins down the run"
+    },
+    {
+     "src": "/world/img/projects/glacier-glide/big-air.s.webp",
+     "caption": "BIG AIR off a kicker ramp"
+    },
+    {
+     "src": "/world/img/projects/glacier-glide/double-coins.s.webp",
+     "caption": "Double Coins power-up"
+    },
+    {
+     "src": "/world/img/projects/glacier-glide/wipeout.s.webp",
+     "caption": "Wipeout - the run summary"
+    },
+    {
+     "src": "/world/img/projects/glacier-glide/shop-heroes.s.webp",
+     "caption": "The shop - heroes and perks"
+    }
+   ],
+   "portrait": false,
+   "play": "https://arcade.747sandbox.com/games/glacier-glide",
+   "href": "/projects/development/glacier-glide/",
+   "kind": "game"
+  },
+  "glass-bridge": {
+   "slug": "glass-bridge",
+   "title": "Glass Bridge",
+   "tagline": "One of these two panes will hold. It’s a manga-style crossing game that’s provably fair.",
+   "accent": "#ff3b4e",
+   "cover": "/world/img/projects/glass-bridge/cover-thumb.webp",
+   "label": "Game Development · Unity",
+   "tags": [
+    "Unity 6 · C#",
+    "Custom Shaders",
+    "Commit-Reveal"
+   ],
+   "facts": [
+    {
+     "label": "Engine",
+     "value": "Unity 6 (URP)"
+    },
+    {
+     "label": "Platforms",
+     "value": "Android · WebGL · Windows"
+    },
+    {
+     "label": "Genre",
+     "value": "Cash-out risk game"
+    },
+    {
+     "label": "Style",
+     "value": "Manga, toon-shaded 3D"
+    }
+   ],
+   "shots": [
+    {
+     "src": "/world/img/projects/glass-bridge/title.s.webp",
+     "caption": "Title screen"
+    },
+    {
+     "src": "/world/img/projects/glass-bridge/stake-sheet.s.webp",
+     "caption": "The stake sheet - difficulty, stake and ladder"
+    },
+    {
+     "src": "/world/img/projects/glass-bridge/first-pair.s.webp",
+     "caption": "Pair 1 - left or right?"
+    },
+    {
+     "src": "/world/img/projects/glass-bridge/jump.s.webp",
+     "caption": "Runner 1 jumps"
+    },
+    {
+     "src": "/world/img/projects/glass-bridge/crash.s.webp",
+     "caption": "CRASH - through the glass"
+    },
+    {
+     "src": "/world/img/projects/glass-bridge/relay.s.webp",
+     "caption": "The relay - runner 2 takes over"
+    }
+   ],
+   "portrait": true,
+   "play": "https://arcade.747sandbox.com/games/glass-bridge",
+   "href": "/projects/development/glass-bridge/",
+   "kind": "game"
+  },
+  "tic-tac-toe-showdown": {
+   "slug": "tic-tac-toe-showdown",
+   "title": "Tic-Tac-Toe Showdown",
+   "tagline": "Three in a row, partner! Noughts and crosses played in a Wild West corral at sunset.",
+   "accent": "#ff8a3d",
+   "cover": "/world/img/projects/tic-tac-toe-showdown/cover-thumb.webp",
+   "label": "Game Development · Unity",
+   "tags": [
+    "Unity 6 · C#",
+    "WebSocket · SignalR",
+    "Alpha-Beta AI"
+   ],
+   "facts": [
+    {
+     "label": "Engine",
+     "value": "Unity 6 (URP)"
+    },
+    {
+     "label": "Platforms",
+     "value": "Android · WebGL"
+    },
+    {
+     "label": "Genre",
+     "value": "Board / party game"
+    },
+    {
+     "label": "Modes",
+     "value": "vs AI · Pass & play · Online"
+    }
+   ],
+   "shots": [
+    {
+     "src": "/world/img/projects/tic-tac-toe-showdown/menu.s.webp",
+     "caption": "Main menu - the corral at sunset"
+    },
+    {
+     "src": "/world/img/projects/tic-tac-toe-showdown/setup.s.webp",
+     "caption": "Showdown setup - mode, AI skill, series, timer"
+    },
+    {
+     "src": "/world/img/projects/tic-tac-toe-showdown/classic.s.webp",
+     "caption": "A classic 3×3 match"
+    },
+    {
+     "src": "/world/img/projects/tic-tac-toe-showdown/big-ranch.s.webp",
+     "caption": "Big Ranch 5×5 - a win"
+    },
+    {
+     "src": "/world/img/projects/tic-tac-toe-showdown/tumbleweed.s.webp",
+     "caption": "Tumbleweed mode"
+    },
+    {
+     "src": "/world/img/projects/tic-tac-toe-showdown/online-posse.s.webp",
+     "caption": "Online Posse - rooms and codes"
+    }
+   ],
+   "portrait": true,
+   "play": "https://arcade.747sandbox.com/games/tic-tac-toe",
+   "href": "/projects/development/tic-tac-toe-showdown/",
+   "kind": "game"
+  },
+  "propbet": {
+   "slug": "propbet",
+   "title": "PropBet",
+   "tagline": "A two-seat biplane climbs from an airfield, through the clouds and out into space while the multiplier rises. Cash out before it busts.",
+   "accent": "#f6b73c",
+   "cover": "/world/img/projects/propbet/cover-thumb.webp",
+   "label": "Game Development · Unity",
+   "tags": [
+    "Unity 6 · C#",
+    "Provably Fair",
+    "Shared Table"
+   ],
+   "facts": [
+    {
+     "label": "Engine",
+     "value": "Unity 6 (URP)"
+    },
+    {
+     "label": "Platforms",
+     "value": "Android · WebGL · Windows"
+    },
+    {
+     "label": "Genre",
+     "value": "Crash game · cash-out"
+    },
+    {
+     "label": "Orientation",
+     "value": "Portrait, mobile-first"
+    }
+   ],
+   "shots": [
+    {
+     "src": "/world/img/projects/propbet/home.s.webp",
+     "caption": "Home - the biplane on the airfield"
+    },
+    {
+     "src": "/world/img/projects/propbet/betting.s.webp",
+     "caption": "The countdown, with two bet panels"
+    },
+    {
+     "src": "/world/img/projects/propbet/bail-out.s.webp",
+     "caption": "One panel cashed out, the other still riding"
+    },
+    {
+     "src": "/world/img/projects/propbet/space.s.webp",
+     "caption": "Into space at high multipliers"
+    },
+    {
+     "src": "/world/img/projects/propbet/big-win.s.webp",
+     "caption": "A Super Win celebration"
+    },
+    {
+     "src": "/world/img/projects/propbet/hangar.s.webp",
+     "caption": "The hangar and its liveries"
+    }
+   ],
+   "portrait": true,
+   "play": "https://arcade.747sandbox.com/games/propbet",
+   "href": "/projects/development/propbet/",
+   "kind": "game"
+  },
+  "collapse-factor": {
+   "slug": "collapse-factor",
+   "title": "Collapse Factor",
+   "tagline": "Think Jenga, but as a betting game. It’s drawn to look like an engineering blueprint, and it shows you the risk on a gauge before every move you make.",
+   "accent": "#3fe0ff",
+   "cover": "/world/img/projects/collapse-factor/cover-thumb.webp",
+   "label": "Development + Game Design",
+   "tags": [
+    "Next.js · three.js",
+    "TypeScript",
+    "Provably Fair"
+   ],
+   "facts": [
+    {
+     "label": "Role",
+     "value": "Developer · Game designer"
+    },
+    {
+     "label": "Genre",
+     "value": "Cash-out ladder · 2 markets"
+    },
+    {
+     "label": "Return",
+     "value": "97% at every rung"
+    },
+    {
+     "label": "Stack",
+     "value": "Next.js 15 · React 19 · three.js"
+    }
+   ],
+   "shots": [
+    {
+     "src": "/world/img/projects/collapse-factor/title-screen.s.webp",
+     "caption": "Title plate"
+    },
+    {
+     "src": "/world/img/projects/collapse-factor/claw-pull.s.webp",
+     "caption": "The claw pulls"
+    },
+    {
+     "src": "/world/img/projects/collapse-factor/betting-board.s.webp",
+     "caption": "The gauge & board"
+    },
+    {
+     "src": "/world/img/projects/collapse-factor/cash-out-decision.s.webp",
+     "caption": "Cash out or ride"
+    },
+    {
+     "src": "/world/img/projects/collapse-factor/provably-fair.s.webp",
+     "caption": "Run record"
+    }
+   ],
+   "portrait": false,
+   "play": "https://arcade.747sandbox.com/games/collapse-factor",
+   "href": "/projects/development/collapse-factor/",
+   "kind": "game"
+  },
+  "whack-a-mole": {
+   "slug": "whack-a-mole",
+   "title": "Whack-A-Mole",
+   "tagline": "The classic fairground game turned into a fifteen-second betting round. It’s also the only game of skill in the arcade, and the price is still completely honest.",
+   "accent": "#ffcc33",
+   "cover": "/world/img/projects/whack-a-mole/cover-thumb.webp",
+   "label": "Development + Game Design",
+   "tags": [
+    "Next.js · three.js",
+    "Derived Paytable",
+    "Zero Image Files"
+   ],
+   "facts": [
+    {
+     "label": "Role",
+     "value": "Developer · Game designer"
+    },
+    {
+     "label": "Genre",
+     "value": "Reaction game · 15s rounds"
+    },
+    {
+     "label": "Return",
+     "value": "88-97% ceiling, by speed"
+    },
+    {
+     "label": "Stack",
+     "value": "Next.js 15 · React 19 · three.js"
+    }
+   ],
+   "shots": [
+    {
+     "src": "/world/img/projects/whack-a-mole/title-screen.s.webp",
+     "caption": "Title screen"
+    },
+    {
+     "src": "/world/img/projects/whack-a-mole/game-hub.s.webp",
+     "caption": "Info screen"
+    },
+    {
+     "src": "/world/img/projects/whack-a-mole/how-to-play.s.webp",
+     "caption": "How it works"
+    },
+    {
+     "src": "/world/img/projects/whack-a-mole/betting-board.s.webp",
+     "caption": "Speed & chip"
+    },
+    {
+     "src": "/world/img/projects/whack-a-mole/mole-up.s.webp",
+     "caption": "A standard mole"
+    },
+    {
+     "src": "/world/img/projects/whack-a-mole/frenzy.s.webp",
+     "caption": "The frenzy"
+    }
+   ],
+   "portrait": false,
+   "play": "https://arcade.747sandbox.com/games/whack-a-mole",
+   "href": "/projects/development/whack-a-mole/",
+   "kind": "game"
+  },
+  "lycampus": {
+   "slug": "lycampus",
+   "title": "Lyceum Campus",
+   "tagline": "A redesign of a university’s website, which is its digital front door. Getting to what you need used to take seven clicks, and now it takes three.",
+   "accent": "#5b8fe0",
+   "cover": "/world/img/projects/lyceum/cover-thumb.webp",
+   "label": "UI/UX Designing",
+   "tags": [
+    "Figma",
+    "UI/UX",
+    "Research"
+   ],
+   "facts": [
+    {
+     "label": "Role",
+     "value": "UI/UX Designer · UX Researcher"
+    },
+    {
+     "label": "Timeline",
+     "value": "6 weeks · 2024"
+    },
+    {
+     "label": "Type",
+     "value": "University website redesign"
+    },
+    {
+     "label": "Tools",
+     "value": "Figma · Adobe Illustrator"
+    }
+   ],
+   "shots": [
+    {
+     "src": "/world/img/projects/lyceum/home-1.s.webp",
+     "caption": "Home"
+    },
+    {
+     "src": "/world/img/projects/lyceum/events-1.s.webp",
+     "caption": "Events & news"
+    },
+    {
+     "src": "/world/img/projects/lyceum/inside-event-1.s.webp",
+     "caption": "Event detail"
+    },
+    {
+     "src": "/world/img/projects/lyceum/inside-a-programme-1.s.webp",
+     "caption": "Programme"
+    },
+    {
+     "src": "/world/img/projects/lyceum/student-life-1.s.webp",
+     "caption": "Campus life"
+    },
+    {
+     "src": "/world/img/projects/lyceum/our-story---_-about-us-1.s.webp",
+     "caption": "Our story"
+    }
+   ],
+   "portrait": true,
+   "href": "/projects/development/lycampus/",
+   "kind": "design"
+  },
+  "messaging-system": {
+   "slug": "messaging-system",
+   "title": "Messaging Platform",
+   "tagline": "A dashboard that takes a complicated multi-channel messaging system and turns it into one calm, easy-to-use control centre.",
+   "accent": "#11b157",
+   "cover": "/world/img/projects/msg_platform/cover-thumb.webp",
+   "label": "UI/UX Designing",
+   "tags": [
+    "Figma",
+    "UI/UX",
+    "SaaS"
+   ],
+   "facts": [
+    {
+     "label": "Role",
+     "value": "UI/UX Engineer · Product Designer"
+    },
+    {
+     "label": "Type",
+     "value": "SaaS dashboard · Web app"
+    },
+    {
+     "label": "Tools",
+     "value": "Figma"
+    },
+    {
+     "label": "Screens",
+     "value": "40+ high-fidelity"
+    }
+   ],
+   "shots": [
+    {
+     "src": "/world/img/projects/msg_platform/login.s.webp",
+     "caption": "Login"
+    },
+    {
+     "src": "/world/img/projects/msg_platform/2fa-select.s.webp",
+     "caption": "2FA verification"
+    },
+    {
+     "src": "/world/img/projects/msg_platform/dashboard.s.webp",
+     "caption": "Dashboard"
+    },
+    {
+     "src": "/world/img/projects/msg_platform/services---_-all.s.webp",
+     "caption": "Services"
+    },
+    {
+     "src": "/world/img/projects/msg_platform/services---_-new-service---_-select-service.s.webp",
+     "caption": "New service"
+    },
+    {
+     "src": "/world/img/projects/msg_platform/services---_-onboarding---_-welcome.s.webp",
+     "caption": "Onboarding"
+    }
+   ],
+   "portrait": false,
+   "href": "/projects/development/messaging-system/",
+   "kind": "design"
+  },
+  "kyc": {
+   "slug": "kyc",
+   "title": "KYC Verification",
+   "tagline": "Identity verification redesigned as a calm, guided journey, in both light and dark themes.",
+   "accent": "#8bb7ff",
+   "cover": "/world/img/projects/kyc/cover-thumb.webp",
+   "label": "UI/UX Designing",
+   "tags": [
+    "Figma",
+    "UI/UX",
+    "Fintech"
+   ],
+   "facts": [
+    {
+     "label": "Role",
+     "value": "UI/UX Engineer · Product Designer"
+    },
+    {
+     "label": "Type",
+     "value": "Fintech · multi-step flow"
+    },
+    {
+     "label": "Tools",
+     "value": "Figma"
+    },
+    {
+     "label": "Flow",
+     "value": "4 steps · every state"
+    }
+   ],
+   "shots": [
+    {
+     "src": "/world/img/projects/kyc/dark--home---_-user-consent.s.webp",
+     "caption": "Consent"
+    },
+    {
+     "src": "/world/img/projects/kyc/dark--step-1---proceed.s.webp",
+     "caption": "Step 1 · proceed"
+    },
+    {
+     "src": "/world/img/projects/kyc/dark--step-2---default.s.webp",
+     "caption": "Step 2 · documents"
+    },
+    {
+     "src": "/world/img/projects/kyc/dark--step-2---info-confirm.s.webp",
+     "caption": "Step 2 · confirm info"
+    },
+    {
+     "src": "/world/img/projects/kyc/dark--step-3---scan-face.s.webp",
+     "caption": "Step 3 · face scan"
+    },
+    {
+     "src": "/world/img/projects/kyc/dark--step-3---scan-face-success-step.s.webp",
+     "caption": "Step 3 · success"
+    }
+   ],
+   "portrait": false,
+   "href": "/projects/development/kyc/",
+   "kind": "design"
+  },
+  "agent-system": {
+   "slug": "agent-system",
+   "title": "747 Agent Back-Office",
+   "tagline": "A console for managing agents and players across several levels of an iGaming operation, designed in both dark and light.",
+   "accent": "#a4cafe",
+   "cover": "/world/img/projects/agent/cover-thumb.webp",
+   "label": "UI/UX Designing",
+   "tags": [
+    "Figma",
+    "UI/UX",
+    "Dark + Light"
+   ],
+   "facts": [
+    {
+     "label": "Role",
+     "value": "UI/UX Engineer · Product Designer"
+    },
+    {
+     "label": "Type",
+     "value": "iGaming back-office"
+    },
+    {
+     "label": "Tools",
+     "value": "Figma · Token system"
+    },
+    {
+     "label": "Screens",
+     "value": "60+ high-fidelity"
+    }
+   ],
+   "shots": [
+    {
+     "src": "/world/img/projects/agent/dark/dashboard---dark.s.webp",
+     "caption": "Dashboard"
+    },
+    {
+     "src": "/world/img/projects/agent/dark/agent-tree---dark.s.webp",
+     "caption": "Agent tree"
+    },
+    {
+     "src": "/world/img/projects/agent/dark/players---dark.s.webp",
+     "caption": "Players"
+    },
+    {
+     "src": "/world/img/projects/agent/dark/reports---_-sport-bets---dark.s.webp",
+     "caption": "Reports · sport bets"
+    },
+    {
+     "src": "/world/img/projects/agent/dark/transactions---dark.s.webp",
+     "caption": "Transactions"
+    },
+    {
+     "src": "/world/img/projects/agent/dark/agents---dark.s.webp",
+     "caption": "Agents"
+    }
+   ],
+   "portrait": true,
+   "href": "/projects/development/agent-system/",
+   "kind": "design"
+  },
+  "lms": {
+   "slug": "lms",
+   "title": "ZUSE Corporate LMS",
+   "tagline": "Corporate training redesigned as a premium learning experience built around cards.",
+   "accent": "#3f83f8",
+   "cover": "/world/img/projects/lms/cover-thumb.webp",
+   "label": "UI/UX Designing",
+   "tags": [
+    "Figma",
+    "UI/UX",
+    "EdTech"
+   ],
+   "facts": [
+    {
+     "label": "Role",
+     "value": "Lead UI/UX Designer · UX Researcher"
+    },
+    {
+     "label": "Timeline",
+     "value": "8 weeks · 2024"
+    },
+    {
+     "label": "Type",
+     "value": "Corporate LMS · Web SaaS"
+    },
+    {
+     "label": "Tools",
+     "value": "Figma · Adobe Illustrator"
+    }
+   ],
+   "shots": [
+    {
+     "src": "/world/img/projects/lms/login.s.webp",
+     "caption": "Login"
+    },
+    {
+     "src": "/world/img/projects/lms/home.s.webp",
+     "caption": "Dashboard"
+    },
+    {
+     "src": "/world/img/projects/lms/courses.s.webp",
+     "caption": "Courses"
+    },
+    {
+     "src": "/world/img/projects/lms/course-overview.s.webp",
+     "caption": "Course overview"
+    },
+    {
+     "src": "/world/img/projects/lms/course-view.s.webp",
+     "caption": "Learning player"
+    },
+    {
+     "src": "/world/img/projects/lms/my-profile.s.webp",
+     "caption": "Profile"
+    }
+   ],
+   "portrait": false,
+   "href": "/projects/development/lms/",
+   "kind": "design"
+  },
+  "technosphere": {
+   "slug": "technosphere",
+   "title": "Technosphere",
+   "tagline": "The website for a university tech convention, bringing schedules, speakers, registration and a CTF portal together in one energetic interface.",
+   "accent": "#7b6fff",
+   "cover": "/world/img/projects/technosphere/cover-thumb.webp",
+   "label": "UI/UX Designing & Development + Consulting",
+   "tags": [
+    "Figma",
+    "UI/UX",
+    "Live Website"
+   ],
+   "facts": [
+    {
+     "label": "Role",
+     "value": "UI/UX Engineer · Product Designer"
+    },
+    {
+     "label": "Client",
+     "value": "FOSS Community, NSBM Green University"
+    },
+    {
+     "label": "Timeline",
+     "value": "4 weeks · 2022"
+    },
+    {
+     "label": "Tools",
+     "value": "Figma · Adobe Illustrator"
+    }
+   ],
+   "shots": [
+    {
+     "src": "/world/img/projects/technosphere/landing.s.webp",
+     "caption": "Landing page"
+    },
+    {
+     "src": "/world/img/projects/technosphere/ctf-landing.s.webp",
+     "caption": "CTF competition"
+    },
+    {
+     "src": "/world/img/projects/technosphere/register---physical-attendee.s.webp",
+     "caption": "Register · physical attendee"
+    },
+    {
+     "src": "/world/img/projects/technosphere/register---webinar-attendee.s.webp",
+     "caption": "Register · webinar attendee"
+    },
+    {
+     "src": "/world/img/projects/technosphere/register---success-popup.s.webp",
+     "caption": "Registration success"
+    },
+    {
+     "src": "/world/img/projects/technosphere/profile---physical-attendee.s.webp",
+     "caption": "Profile · physical attendee"
+    }
+   ],
+   "portrait": true,
+   "live": "https://technosphere.fossnsbm.org/",
+   "href": "/projects/development/technosphere/",
+   "kind": "design"
+  },
+  "vebuild": {
+   "slug": "vebuild",
+   "title": "VeBuild",
+   "tagline": "A clean, sleek website for a modern construction company, which I designed twice in two different directions.",
+   "accent": "#01a59e",
+   "cover": "/world/img/projects/vebuild/cover-thumb.webp",
+   "label": "UI/UX Designing",
+   "tags": [
+    "Figma",
+    "UI/UX",
+    "Web"
+   ],
+   "facts": [
+    {
+     "label": "Role",
+     "value": "UI/UX Designer · Product Designer"
+    },
+    {
+     "label": "Type",
+     "value": "Self-initiated UI concept"
+    },
+    {
+     "label": "Platform",
+     "value": "Responsive web"
+    },
+    {
+     "label": "Tools",
+     "value": "Figma"
+    }
+   ],
+   "shots": [
+    {
+     "src": "/world/img/projects/vebuild/home.s.webp",
+     "caption": "Homepage"
+    },
+    {
+     "src": "/world/img/projects/vebuild/projects.s.webp",
+     "caption": "Projects"
+    },
+    {
+     "src": "/world/img/projects/vebuild/our-company.s.webp",
+     "caption": "Our Company"
+    },
+    {
+     "src": "/world/img/projects/vebuild/group-of-companies.s.webp",
+     "caption": "Group of Companies"
+    },
+    {
+     "src": "/world/img/projects/vebuild/certifications.s.webp",
+     "caption": "Certifications"
+    },
+    {
+     "src": "/world/img/projects/vebuild/csr.s.webp",
+     "caption": "CSR"
+    }
+   ],
+   "portrait": true,
+   "href": "/projects/development/vebuild/",
+   "kind": "design"
+  },
+  "dtmhms": {
+   "slug": "dtmhms",
+   "title": "DTM Hall Management System",
+   "tagline": "Turning paper-based venue booking into a clean, visual experience that only takes a few taps.",
+   "accent": "#00b6aa",
+   "cover": "/world/img/projects/dtmhms/cover-thumb.webp",
+   "label": "UI/UX Designing",
+   "tags": [
+    "Figma",
+    "UI/UX",
+    "React.js"
+   ],
+   "facts": [
+    {
+     "label": "Role",
+     "value": "UI/UX Engineer · Product Designer"
+    },
+    {
+     "label": "Team",
+     "value": "DreamTeam"
+    },
+    {
+     "label": "Type",
+     "value": "Booking platform · Design system"
+    },
+    {
+     "label": "Tools",
+     "value": "Figma · React.js · SVG"
+    }
+   ],
+   "shots": [
+    {
+     "src": "/world/img/projects/dtmhms/home.s.webp",
+     "caption": "Home"
+    },
+    {
+     "src": "/world/img/projects/dtmhms/book-your-hall.s.webp",
+     "caption": "Book your hall"
+    },
+    {
+     "src": "/world/img/projects/dtmhms/book-your-hall---_-layout.s.webp",
+     "caption": "Hall layout view"
+    },
+    {
+     "src": "/world/img/projects/dtmhms/book-your-hall---_-calendar-view.s.webp",
+     "caption": "Calendar view"
+    },
+    {
+     "src": "/world/img/projects/dtmhms/about-us.s.webp",
+     "caption": "About us"
+    },
+    {
+     "src": "/world/img/projects/dtmhms/contact-us.s.webp",
+     "caption": "Contact us"
+    }
+   ],
+   "portrait": false,
+   "href": "/projects/development/dtmhms/",
+   "kind": "design"
+  },
+  "ncgws": {
+   "slug": "ncgws",
+   "title": "NCG Warehouse",
+   "tagline": "A website for a logistics company, made as organised as its warehouse floor.",
+   "accent": "#3d8fe0",
+   "cover": "/world/img/projects/ncgws/cover-thumb.webp",
+   "label": "UI/UX Designing",
+   "tags": [
+    "Figma",
+    "UI/UX",
+    "Vue.js"
+   ],
+   "facts": [
+    {
+     "label": "Role",
+     "value": "UI/UX Engineer · Product Designer"
+    },
+    {
+     "label": "Client",
+     "value": "NCG Warehouse Solutions (Lyceum Global)"
+    },
+    {
+     "label": "Type",
+     "value": "Corporate website"
+    },
+    {
+     "label": "Tools",
+     "value": "Figma · Vue.js · SVG"
+    }
+   ],
+   "shots": [
+    {
+     "src": "/world/img/projects/ncgws/home-screen.s.webp",
+     "caption": "Home"
+    },
+    {
+     "src": "/world/img/projects/ncgws/about--_-about-us.s.webp",
+     "caption": "About us"
+    },
+    {
+     "src": "/world/img/projects/ncgws/about--_-our-team.s.webp",
+     "caption": "Our team"
+    },
+    {
+     "src": "/world/img/projects/ncgws/our-operations.s.webp",
+     "caption": "Our operations"
+    },
+    {
+     "src": "/world/img/projects/ncgws/tenders.s.webp",
+     "caption": "Tenders"
+    },
+    {
+     "src": "/world/img/projects/ncgws/join-us.s.webp",
+     "caption": "Join us"
+    }
+   ],
+   "portrait": true,
+   "href": "/projects/development/ncgws/",
+   "kind": "design"
+  },
+  "lyaportal": {
+   "slug": "lyaportal",
+   "title": "LYA Exam Portal",
+   "tagline": "Exam registration and payment turned into a calm, guided journey for students, parents and teachers.",
+   "accent": "#5b8fe0",
+   "cover": "/world/img/projects/lyaportal/cover-thumb.webp",
+   "label": "UI/UX Designing",
+   "tags": [
+    "Figma",
+    "UI/UX",
+    "Web Portal"
+   ],
+   "facts": [
+    {
+     "label": "Role",
+     "value": "UI/UX Engineer · Product Designer"
+    },
+    {
+     "label": "Client",
+     "value": "Lyceum Academy"
+    },
+    {
+     "label": "Type",
+     "value": "Exam registration & payments"
+    },
+    {
+     "label": "Tools",
+     "value": "Figma"
+    }
+   ],
+   "shots": [
+    {
+     "src": "/world/img/projects/lyaportal/login.s.webp",
+     "caption": "Login"
+    },
+    {
+     "src": "/world/img/projects/lyaportal/dashboard-1.s.webp",
+     "caption": "Student dashboard"
+    },
+    {
+     "src": "/world/img/projects/lyaportal/all-exams.s.webp",
+     "caption": "All exams"
+    },
+    {
+     "src": "/world/img/projects/lyaportal/my-exams.s.webp",
+     "caption": "My exams"
+    },
+    {
+     "src": "/world/img/projects/lyaportal/details-confirmation.s.webp",
+     "caption": "Details confirmation"
+    },
+    {
+     "src": "/world/img/projects/lyaportal/dashboard---_-notifications.s.webp",
+     "caption": "Notifications"
+    }
+   ],
+   "portrait": false,
+   "href": "/projects/development/lyaportal/",
+   "kind": "design"
+  }
+ },
+ "games": [
+  "flip-wars",
+  "deadshot",
+  "dons-verdict",
+  "pixel-poker",
+  "kana-mutti",
+  "horse-racing",
+  "car-racing",
+  "kamba-adeema",
+  "aether-dynasty",
+  "void-armada",
+  "glacier-glide",
+  "glass-bridge",
+  "tic-tac-toe-showdown",
+  "propbet",
+  "collapse-factor",
+  "whack-a-mole"
+ ],
+ "own": [
+  "catalogie",
+  "memotack",
+  "nearly",
+  "sihela",
+  "leonida-secrets",
+  "argus",
+  "zendr",
+  "mergio",
+  "phurl",
+  "lkr-p2p-rate"
+ ],
+ "client": [
+  "funxt",
+  "747social",
+  "lottogram",
+  "lycampus",
+  "messaging-system",
+  "kyc",
+  "agent-system",
+  "lms",
+  "technosphere",
+  "vebuild",
+  "dtmhms",
+  "ncgws",
+  "lyaportal"
+ ],
+ "person": {
+  "name": "Ruchira Edirisinghe",
+  "role": "UI/UX Engineer & Game Developer",
+  "email": "ruchira.ed@proton.me",
+  "phone": "+94 77 400 9851",
+  "whatsapp": "https://wa.me/94774009851",
+  "cv": "/docs/Ruchira_Edirisinghe_CV.pdf",
+  "vcf": "/ruchira-edirisinghe.vcf",
+  "country": "Sri Lanka",
+  "alumniOf": "University of Plymouth",
+  "worksFor": [
+   "FunExtreme Technology LLC",
+   "Techwire Lanka"
+  ],
+  "sameAs": [
+   "https://www.linkedin.com/in/ruchiraedirisinghe/",
+   "https://github.com/ruchira-edirisinghe",
+   "https://www.behance.net/ruchiraedirisinghe",
+   "https://www.instagram.com/ruchii_zzz/",
+   "https://www.youtube.com/@zenitrongaming",
+   "https://www.twitch.tv/zenitrongaminglive",
+   "https://www.tiktok.com/@zenitrongaming"
+  ]
+ },
+ "stack": [
+  {
+   "name": "Game development",
+   "c": "#ffc94d",
+   "tools": [
+    {
+     "name": "Unity",
+     "logo": "/world/img/about/stack/unity.svg"
+    },
+    {
+     "name": "Unreal Engine",
+     "logo": "/world/img/about/stack/unreal-engine.svg"
+    },
+    {
+     "name": "C#",
+     "logo": "/world/img/about/stack/csharp.svg"
+    },
+    {
+     "name": "C++",
+     "logo": "/world/img/about/stack/cplusplus.svg"
+    },
+    {
+     "name": "HLSL",
+     "logo": "/world/img/about/stack/microsoft.svg"
+    },
+    {
+     "name": "WebGL",
+     "logo": "/world/img/about/stack/webgl.svg"
+    },
+    {
+     "name": "WebAssembly",
+     "logo": "/world/img/about/stack/webassembly.svg"
+    },
+    {
+     "name": "Three.js",
+     "logo": "/world/img/about/stack/threejs.svg"
+    },
+    {
+     "name": "SignalR",
+     "logo": "/world/img/about/stack/signalr.webp"
+    },
+    {
+     "name": "Wolfram Language",
+     "logo": "/world/img/about/stack/wolfram-language.svg"
+    }
+   ]
+  },
+  {
+   "name": "Web & front end",
+   "c": "#5ce0ff",
+   "tools": [
+    {
+     "name": "TypeScript",
+     "logo": "/world/img/about/stack/typescript.svg"
+    },
+    {
+     "name": "JavaScript",
+     "logo": "/world/img/about/stack/javascript.svg"
+    },
+    {
+     "name": "React",
+     "logo": "/world/img/about/stack/react.svg"
+    },
+    {
+     "name": "Next.js",
+     "logo": "/world/img/about/stack/nextjs.svg"
+    },
+    {
+     "name": "Tailwind CSS",
+     "logo": "/world/img/about/stack/tailwindcss.svg"
+    },
+    {
+     "name": "shadcn/ui",
+     "logo": "/world/img/about/stack/shadcn-ui.svg"
+    },
+    {
+     "name": "GSAP",
+     "logo": "/world/img/about/stack/gsap.svg"
+    },
+    {
+     "name": "Motion",
+     "logo": "/world/img/about/stack/motion.svg"
+    },
+    {
+     "name": "HTML5",
+     "logo": "/world/img/about/stack/html5.svg"
+    },
+    {
+     "name": "CSS",
+     "logo": "/world/img/about/stack/css.svg"
+    }
+   ]
+  },
+  {
+   "name": "Apps & back end",
+   "c": "#ff7ab6",
+   "tools": [
+    {
+     "name": "Node.js",
+     "logo": "/world/img/about/stack/nodejs.svg"
+    },
+    {
+     "name": "Bun",
+     "logo": "/world/img/about/stack/bun.svg"
+    },
+    {
+     "name": "Python",
+     "logo": "/world/img/about/stack/python.svg"
+    },
+    {
+     "name": "Rust",
+     "logo": "/world/img/about/stack/rust.svg"
+    },
+    {
+     "name": "Kotlin",
+     "logo": "/world/img/about/stack/kotlin.svg"
+    },
+    {
+     "name": "Jetpack Compose",
+     "logo": "/world/img/about/stack/jetpack-compose.svg"
+    },
+    {
+     "name": "Android",
+     "logo": "/world/img/about/stack/android.svg"
+    },
+    {
+     "name": "Express",
+     "logo": "/world/img/about/stack/express.svg"
+    },
+    {
+     "name": "Fastify",
+     "logo": "/world/img/about/stack/fastify.svg"
+    },
+    {
+     "name": "TanStack Query",
+     "logo": "/world/img/about/stack/tanstack.svg"
+    }
+   ]
+  },
+  {
+   "name": "Data & DevOps",
+   "c": "#60a5fa",
+   "tools": [
+    {
+     "name": "PostgreSQL",
+     "logo": "/world/img/about/stack/postgresql.svg"
+    },
+    {
+     "name": "Drizzle ORM",
+     "logo": "/world/img/about/stack/drizzle.svg"
+    },
+    {
+     "name": "Redis",
+     "logo": "/world/img/about/stack/redis.svg"
+    },
+    {
+     "name": "Docker",
+     "logo": "/world/img/about/stack/docker.svg"
+    },
+    {
+     "name": "Nginx",
+     "logo": "/world/img/about/stack/nginx.svg"
+    },
+    {
+     "name": "Git",
+     "logo": "/world/img/about/stack/git.svg"
+    },
+    {
+     "name": "Vercel",
+     "logo": "/world/img/about/stack/vercel.svg"
+    },
+    {
+     "name": "Netlify",
+     "logo": "/world/img/about/stack/netlify.svg"
+    },
+    {
+     "name": "Cloudflare",
+     "logo": "/world/img/about/stack/cloudflare.svg"
+    },
+    {
+     "name": "Dokploy",
+     "logo": "/world/img/about/stack/dokploy.svg"
+    }
+   ]
+  },
+  {
+   "name": "Design & 3D",
+   "c": "#bc6fff",
+   "tools": [
+    {
+     "name": "Figma",
+     "logo": "/world/img/about/stack/figma.svg"
+    },
+    {
+     "name": "Sketch",
+     "logo": "/world/img/about/stack/sketch.svg"
+    },
+    {
+     "name": "Photoshop",
+     "logo": "/world/img/about/stack/photoshop.svg"
+    },
+    {
+     "name": "Illustrator",
+     "logo": "/world/img/about/stack/illustrator.svg"
+    },
+    {
+     "name": "Midjourney",
+     "logo": "/world/img/about/stack/midjourney.svg"
+    },
+    {
+     "name": "Blender",
+     "logo": "/world/img/about/stack/blender.svg"
+    },
+    {
+     "name": "Tripo AI",
+     "logo": "/world/img/about/stack/tripo-ai.webp"
+    },
+    {
+     "name": "Meshy AI",
+     "logo": "/world/img/about/stack/meshy-ai.webp"
+    },
+    {
+     "name": "OBS Studio",
+     "logo": "/world/img/about/stack/obs-studio.svg"
+    },
+    {
+     "name": "Lucide",
+     "logo": "/world/img/about/stack/lucide.svg"
+    }
+   ]
+  },
+  {
+   "name": "AI & workflow",
+   "c": "#6dff8a",
+   "tools": [
+    {
+     "name": "Claude",
+     "logo": "/world/img/about/stack/claude.svg"
+    },
+    {
+     "name": "ChatGPT",
+     "logo": "/world/img/about/stack/chatgpt.svg"
+    },
+    {
+     "name": "Gemini",
+     "logo": "/world/img/about/stack/gemini.svg"
+    },
+    {
+     "name": "Cursor",
+     "logo": "/world/img/about/stack/cursor.svg"
+    },
+    {
+     "name": "Higgsfield",
+     "logo": "/world/img/about/stack/higgsfield.webp"
+    },
+    {
+     "name": "MCP",
+     "logo": "/world/img/about/stack/mcp.svg"
+    },
+    {
+     "name": "Vite",
+     "logo": "/world/img/about/stack/vite.svg"
+    },
+    {
+     "name": "Vitest",
+     "logo": "/world/img/about/stack/vitest.svg"
+    },
+    {
+     "name": "Playwright",
+     "logo": "/world/img/about/stack/playwright.svg"
+    },
+    {
+     "name": "Remotion",
+     "logo": "/world/img/about/stack/remotion.svg"
+    }
+   ]
+  }
+ ],
+ "gallery": [
+  {
+   "slug": "logos",
+   "title": "Logo Designs",
+   "blurb": "Logos and brand marks I’ve designed for businesses, events and personal projects, each one built to be simple and memorable.",
+   "accent": "#8cd2ff",
+   "items": [
+    {
+     "t": "Ciao Chat",
+     "s": "A friendly robot mark for Ciao Chat, with the bot’s face drawn as a speech bubble.",
+     "src": "/world/img/artworks/logos/ciao.s.webp",
+     "full": "/world/img/artworks/logos/ciao.webp",
+     "a": 1.5,
+     "href": "/projects/graphic/logos/ciao/"
+    },
+    {
+     "t": "FunExtreme",
+     "s": "Custom branding for a platform built around adventure and recreational activities.",
+     "src": "/world/img/artworks/logos/funextreme.s.webp",
+     "full": "/world/img/artworks/logos/funextreme.webp",
+     "a": 1.5,
+     "href": "/projects/graphic/logos/funextreme/"
+    },
+    {
+     "t": "KoneKza",
+     "s": "Clean, professional branding for a company that provides networking and connectivity solutions.",
+     "src": "/world/img/artworks/logos/konekza.s.webp",
+     "full": "/world/img/artworks/logos/konekza.webp",
+     "a": 1.5,
+     "href": "/projects/graphic/logos/konekza/"
+    },
+    {
+     "t": "SureID",
+     "s": "Branding for an identity verification product, designed to feel secure and trustworthy.",
+     "src": "/world/img/artworks/logos/sureid.s.webp",
+     "full": "/world/img/artworks/logos/sureid.webp",
+     "a": 1.5,
+     "href": "/projects/graphic/logos/sureid/"
+    },
+    {
+     "t": "Akila Physics",
+     "s": "A logo for a physics tuition teacher, used for their classes, marketing and branding.",
+     "src": "/world/img/artworks/logos/akila.s.webp",
+     "full": "/world/img/artworks/logos/akila.webp",
+     "a": 1.5,
+     "href": "/projects/graphic/logos/akila/"
+    },
+    {
+     "t": "Bumpie",
+     "s": "The visual identity for Bumpie, a software platform for maternity status monetization.",
+     "src": "/world/img/artworks/logos/bumpie.s.webp",
+     "full": "/world/img/artworks/logos/bumpie.webp",
+     "a": 1.5,
+     "href": "/projects/graphic/logos/bumpie/"
+    },
+    {
+     "t": "Celeritas",
+     "s": "A logo for an agent management system used by an international courier service.",
+     "src": "/world/img/artworks/logos/celeritas.s.webp",
+     "full": "/world/img/artworks/logos/celeritas.webp",
+     "a": 1.5,
+     "href": "/projects/graphic/logos/celeritas/"
+    },
+    {
+     "t": "Lanka Dairy",
+     "s": "Branding for a company that produces and distributes dairy milk.",
+     "src": "/world/img/artworks/logos/dairy.s.webp",
+     "full": "/world/img/artworks/logos/dairy.webp",
+     "a": 1.5,
+     "href": "/projects/graphic/logos/dairy/"
+    },
+    {
+     "t": "D.N.S.",
+     "s": "A logo for the Networking Department’s community club at my university.",
+     "src": "/world/img/artworks/logos/dns.s.webp",
+     "full": "/world/img/artworks/logos/dns.webp",
+     "a": 1.5,
+     "href": "/projects/graphic/logos/dns/"
+    },
+    {
+     "t": "Electra",
+     "s": "The visual identity for a university software project focused on solar energy.",
+     "src": "/world/img/artworks/logos/electra.s.webp",
+     "full": "/world/img/artworks/logos/electra.webp",
+     "a": 1.5,
+     "href": "/projects/graphic/logos/electra/"
+    },
+    {
+     "t": "Gaming Community",
+     "s": "The official logo for the Gaming Community of NSBM Green University.",
+     "src": "/world/img/artworks/logos/gaming.s.webp",
+     "full": "/world/img/artworks/logos/gaming.webp",
+     "a": 1.5015641293013555,
+     "href": "/projects/graphic/logos/gaming/"
+    },
+    {
+     "t": "Gears & Glam",
+     "s": "A logo for a clothing brand that sells glamorous, modern fashion.",
+     "src": "/world/img/artworks/logos/gears.s.webp",
+     "full": "/world/img/artworks/logos/gears.webp",
+     "a": 1.5,
+     "href": "/projects/graphic/logos/gears/"
+    },
+    {
+     "t": "GEvents",
+     "s": "Branding for a modern startup that handles event planning and logistics.",
+     "src": "/world/img/artworks/logos/gevents.s.webp",
+     "full": "/world/img/artworks/logos/gevents.webp",
+     "a": 1.5,
+     "href": "/projects/graphic/logos/gevents/"
+    },
+    {
+     "t": "Grubit",
+     "s": "A playful, modern identity for a food delivery service.",
+     "src": "/world/img/artworks/logos/grubit.s.webp",
+     "full": "/world/img/artworks/logos/grubit.webp",
+     "a": 1.5,
+     "href": "/projects/graphic/logos/grubit/"
+    },
+    {
+     "t": "HassleFree",
+     "s": "A logo for a courier service that puts fast delivery and good customer support first.",
+     "src": "/world/img/artworks/logos/hassle.s.webp",
+     "full": "/world/img/artworks/logos/hassle.webp",
+     "a": 1.5,
+     "href": "/projects/graphic/logos/hassle/"
+    },
+    {
+     "t": "HealHub",
+     "s": "The identity for a university software project that manages health records.",
+     "src": "/world/img/artworks/logos/heal.s.webp",
+     "full": "/world/img/artworks/logos/heal.webp",
+     "a": 1.5,
+     "href": "/projects/graphic/logos/heal/"
+    },
+    {
+     "t": "HNC",
+     "s": "A logo for a gaming streamer, used across their channels and marketing.",
+     "src": "/world/img/artworks/logos/hnc.s.webp",
+     "full": "/world/img/artworks/logos/hnc.webp",
+     "a": 1.5,
+     "href": "/projects/graphic/logos/hnc/"
+    },
+    {
+     "t": "IMLAN",
+     "s": "Branding for IMLAN, an immersive language learning system I worked on for Pearson.",
+     "src": "/world/img/artworks/logos/imlan.s.webp",
+     "full": "/world/img/artworks/logos/imlan.webp",
+     "a": 1.5,
+     "href": "/projects/graphic/logos/imlan/"
+    },
+    {
+     "t": "OHL",
+     "s": "A modern redesign of the OHL logo, made for the brand’s future promotions.",
+     "src": "/world/img/artworks/logos/ohl.s.webp",
+     "full": "/world/img/artworks/logos/ohl.webp",
+     "a": 1.5,
+     "href": "/projects/graphic/logos/ohl/"
+    },
+    {
+     "t": "PhURL",
+     "s": "The logo for PhURL, my phishing URL detection system that helps keep people safe online.",
+     "src": "/world/img/artworks/logos/phurl.s.webp",
+     "full": "/world/img/artworks/logos/phurl.webp",
+     "a": 1.5,
+     "href": "/projects/graphic/logos/phurl/"
+    },
+    {
+     "t": "TAKG",
+     "s": "The visual identity for TAKG, the tech startup I co-founded.",
+     "src": "/world/img/artworks/logos/takg.s.webp",
+     "full": "/world/img/artworks/logos/takg.webp",
+     "a": 1.5,
+     "href": "/projects/graphic/logos/takg/"
+    },
+    {
+     "t": "WishKids",
+     "s": "A logo for a project that brings water to people affected by drought.",
+     "src": "/world/img/artworks/logos/wish.s.webp",
+     "full": "/world/img/artworks/logos/wish.webp",
+     "a": 1.5,
+     "href": "/projects/graphic/logos/wish/"
+    },
+    {
+     "t": "XUPING",
+     "s": "A logo for Xuping Jewellery, a jewellery brand sold in many countries.",
+     "src": "/world/img/artworks/logos/xuping.s.webp",
+     "full": "/world/img/artworks/logos/xuping.webp",
+     "a": 1.5,
+     "href": "/projects/graphic/logos/xuping/"
+    },
+    {
+     "t": "Yasupi",
+     "s": "Branding for Yasupi Global, a company that imports, exports and distributes goods.",
+     "src": "/world/img/artworks/logos/yasupi.s.webp",
+     "full": "/world/img/artworks/logos/yasupi.webp",
+     "a": 1.5,
+     "href": "/projects/graphic/logos/yasupi/"
+    },
+    {
+     "t": "ZEN",
+     "s": "My own personal brand, which I use for my freelance creative work.",
+     "src": "/world/img/artworks/logos/zen.s.webp",
+     "full": "/world/img/artworks/logos/zen.webp",
+     "a": 1.5,
+     "href": "/projects/graphic/logos/zen/"
+    }
+   ]
+  },
+  {
+   "slug": "artworks",
+   "title": "Digital Artworks",
+   "blurb": "Digital artwork where I experiment with light, shadow and colour, mostly portraits of characters from the films, shows and anime I love.",
+   "accent": "#c39bff",
+   "items": [
+    {
+     "t": "Temporal Bonds",
+     "s": "Loki and his variant Sylvie, painted to show how alike they are and the connection between them.",
+     "src": "/world/img/artworks/loki-sylvie.s.webp",
+     "full": "/world/img/artworks/loki-sylvie.webp",
+     "a": 1.7777777777777777
+    },
+    {
+     "t": "The Copy Ninja",
+     "s": "A detailed portrait of Kakashi Hatake from Naruto, where I focused on depth and realistic textures.",
+     "src": "/world/img/artworks/kakashi.s.webp",
+     "full": "/world/img/artworks/kakashi.webp",
+     "a": 0.7069444444444445
+    },
+    {
+     "t": "The Thunder Kitsune",
+     "s": "A portrait of Kira Yukimura, the thunder kitsune from Teen Wolf.",
+     "src": "/world/img/artworks/kira1.s.webp",
+     "full": "/world/img/artworks/kira1.webp",
+     "a": 1.7777777777777777
+    },
+    {
+     "t": "Edgerunners",
+     "s": "A neon-lit tribute to the two characters at the heart of Cyberpunk: Edgerunners and their story in Night City.",
+     "src": "/world/img/artworks/lucy-david.s.webp",
+     "full": "/world/img/artworks/lucy-david.webp",
+     "a": 1.7777777777777777
+    },
+    {
+     "t": "Friendly Neighborhood",
+     "s": "Spider-Man mid-swing, painted to capture the energy and movement the character is known for.",
+     "src": "/world/img/artworks/spidey.s.webp",
+     "full": "/world/img/artworks/spidey.webp",
+     "a": 1.7777777777777777
+    },
+    {
+     "t": "God of Mischief",
+     "s": "Loki Laufeyson holding the Tesseract, as he appears in Marvel’s Avengers films.",
+     "src": "/world/img/artworks/loki.s.webp",
+     "full": "/world/img/artworks/loki.webp",
+     "a": 1.7777777777777777
+    },
+    {
+     "t": "The Amazing One",
+     "s": "A cinematic portrait of the Peter Parker from The Amazing Spider-Man, one of the variants from across the multiverse.",
+     "src": "/world/img/artworks/andrew.s.webp",
+     "full": "/world/img/artworks/andrew.webp",
+     "a": 1.7888198757763976
+    },
+    {
+     "t": "Water Breathing",
+     "s": "A tribute to the Water Breathing technique from Demon Slayer, painted in my own style.",
+     "src": "/world/img/artworks/demonslayer.s.webp",
+     "full": "/world/img/artworks/demonslayer.webp",
+     "a": 1.7777777777777777
+    },
+    {
+     "t": "Unlikely Connection",
+     "s": "A piece about the kind of close bond that sometimes forms in the most unexpected places.",
+     "src": "/world/img/artworks/otisruby.s.webp",
+     "full": "/world/img/artworks/otisruby.webp",
+     "a": 1.7777777777777777
+    },
+    {
+     "t": "Winged Freedom",
+     "s": "A symbolic piece about the weight of making a choice and the feeling of finally being set free.",
+     "src": "/world/img/artworks/freedom.s.webp",
+     "full": "/world/img/artworks/freedom.webp",
+     "a": 1.7777777777777777
+    },
+    {
+     "t": "The Quiet Grave",
+     "s": "Fan art inspired by Studio Ghibli’s Grave of the Fireflies.",
+     "src": "/world/img/artworks/grave.s.webp",
+     "full": "/world/img/artworks/grave.webp",
+     "a": 1.7777777777777777
+    }
+   ]
+  },
+  {
+   "slug": "event-posters",
+   "title": "Event Posters",
+   "blurb": "Posters I’ve designed for events, made to grab people’s attention and get them curious enough to find out more.",
+   "accent": "#ff8ad8",
+   "items": [
+    {
+     "t": "Annual General Meeting 2022",
+     "s": "A “coming soon” teaser for the ISACA NSBM Student Chapter’s AGM.",
+     "src": "/world/img/artworks/event-posters/agm-2.s.webp",
+     "full": "/world/img/artworks/event-posters/agm-2.webp",
+     "a": 1
+    },
+    {
+     "t": "Linuxify",
+     "s": "The teaser for Linuxify, ISACA’s Linux bootcamp series.",
+     "src": "/world/img/artworks/event-posters/coming-soon-final.s.webp",
+     "full": "/world/img/artworks/event-posters/coming-soon-final.webp",
+     "a": 1
+    },
+    {
+     "t": "Welcome to Linuxify",
+     "s": "Welcoming everyone into the Linuxify bootcamp.",
+     "src": "/world/img/artworks/event-posters/osd-final.s.webp",
+     "full": "/world/img/artworks/event-posters/osd-final.webp",
+     "a": 1
+    },
+    {
+     "t": "HackToNight",
+     "s": "Building up to a night of hacking for Hacktoberfest.",
+     "src": "/world/img/artworks/event-posters/hacktonight.s.webp",
+     "full": "/world/img/artworks/event-posters/hacktonight.webp",
+     "a": 1
+    },
+    {
+     "t": "HackToNight",
+     "s": "The “we’re live” poster for the same night.",
+     "src": "/world/img/artworks/event-posters/happening-now.s.webp",
+     "full": "/world/img/artworks/event-posters/happening-now.webp",
+     "a": 1
+    },
+    {
+     "t": "Mozilla Monthly Meetup",
+     "s": "An online meetup, announced the moment it went live.",
+     "src": "/world/img/artworks/event-posters/live-now-final.s.webp",
+     "full": "/world/img/artworks/event-posters/live-now-final.webp",
+     "a": 1
+    },
+    {
+     "t": "Step into Go",
+     "s": "A beginner’s workshop on the Go programming language.",
+     "src": "/world/img/artworks/event-posters/step-into-go.s.webp",
+     "full": "/world/img/artworks/event-posters/step-into-go.webp",
+     "a": 1
+    },
+    {
+     "t": "Dive into C v3.0",
+     "s": "The third run of a hands-on C programming session.",
+     "src": "/world/img/artworks/event-posters/dive.s.webp",
+     "full": "/world/img/artworks/event-posters/dive.webp",
+     "a": 1
+    },
+    {
+     "t": "Technosphere",
+     "s": "Letting everyone know the tech convention was fully booked.",
+     "src": "/world/img/artworks/event-posters/technosphere---registrations-closed.s.webp",
+     "full": "/world/img/artworks/event-posters/technosphere---registrations-closed.webp",
+     "a": 1
+    },
+    {
+     "t": "Esthétique ’21",
+     "s": "The countdown to a UI/UX hackathon.",
+     "src": "/world/img/artworks/event-posters/esthetique1.s.webp",
+     "full": "/world/img/artworks/event-posters/esthetique1.webp",
+     "a": 1
+    },
+    {
+     "t": "Esthétique ’21",
+     "s": "The poster for the hackathon’s UI/UX workshop.",
+     "src": "/world/img/artworks/event-posters/esthetique2.s.webp",
+     "full": "/world/img/artworks/event-posters/esthetique2.webp",
+     "a": 1
+    }
+   ]
+  },
+  {
+   "slug": "mobile-wallpapers",
+   "title": "Mobile Wallpapers",
+   "blurb": "A set of clean phone wallpapers in high resolution, designed to look especially good on AMOLED screens.",
+   "accent": "#6dffb4",
+   "items": [
+    {
+     "t": "Himiko Toga 01",
+     "src": "/world/img/artworks/mobile-wallpaper/1.s.webp",
+     "full": "/world/img/artworks/mobile-wallpaper/1.webp",
+     "a": 0.46111111111111114
+    },
+    {
+     "t": "Himiko Toga 02",
+     "src": "/world/img/artworks/mobile-wallpaper/2.s.webp",
+     "full": "/world/img/artworks/mobile-wallpaper/2.webp",
+     "a": 0.46111111111111114
+    },
+    {
+     "t": "Himiko Toga 03",
+     "src": "/world/img/artworks/mobile-wallpaper/3.s.webp",
+     "full": "/world/img/artworks/mobile-wallpaper/3.webp",
+     "a": 0.46111111111111114
+    },
+    {
+     "t": "Himiko Toga 04",
+     "src": "/world/img/artworks/mobile-wallpaper/4.s.webp",
+     "full": "/world/img/artworks/mobile-wallpaper/4.webp",
+     "a": 0.46111111111111114
+    },
+    {
+     "t": "Himiko Toga 05",
+     "src": "/world/img/artworks/mobile-wallpaper/5.s.webp",
+     "full": "/world/img/artworks/mobile-wallpaper/5.webp",
+     "a": 0.46111111111111114
+    },
+    {
+     "t": "Akane Kurokawa 01",
+     "src": "/world/img/artworks/mobile-wallpaper/6.s.webp",
+     "full": "/world/img/artworks/mobile-wallpaper/6.webp",
+     "a": 0.46111111111111114
+    },
+    {
+     "t": "Akane Kurokawa 02",
+     "src": "/world/img/artworks/mobile-wallpaper/7.s.webp",
+     "full": "/world/img/artworks/mobile-wallpaper/7.webp",
+     "a": 0.46111111111111114
+    },
+    {
+     "t": "Akane Kurokawa 03",
+     "src": "/world/img/artworks/mobile-wallpaper/8.s.webp",
+     "full": "/world/img/artworks/mobile-wallpaper/8.webp",
+     "a": 0.46111111111111114
+    },
+    {
+     "t": "Akane Kurokawa 04",
+     "src": "/world/img/artworks/mobile-wallpaper/9.s.webp",
+     "full": "/world/img/artworks/mobile-wallpaper/9.webp",
+     "a": 0.46111111111111114
+    },
+    {
+     "t": "Akane Kurokawa 05",
+     "src": "/world/img/artworks/mobile-wallpaper/10.s.webp",
+     "full": "/world/img/artworks/mobile-wallpaper/10.webp",
+     "a": 0.46111111111111114
+    },
+    {
+     "t": "David & Lucy",
+     "s": "David and Lucy sitting together under a sunrise over the planet.",
+     "src": "/world/img/artworks/mobile-wallpaper/11.s.webp",
+     "full": "/world/img/artworks/mobile-wallpaper/11.webp",
+     "a": 0.45
+    },
+    {
+     "t": "Kira Yukimura",
+     "s": "Kira, the thunder kitsune, drawing her sword through a purple storm.",
+     "src": "/world/img/artworks/mobile-wallpaper/12.s.webp",
+     "full": "/world/img/artworks/mobile-wallpaper/12.webp",
+     "a": 0.41944444444444445
+    },
+    {
+     "t": "Kira Yukimura II",
+     "s": "The same scene reimagined in soft, watercolour blues.",
+     "src": "/world/img/artworks/mobile-wallpaper/13.s.webp",
+     "full": "/world/img/artworks/mobile-wallpaper/13.webp",
+     "a": 0.44166666666666665
+    },
+    {
+     "t": "Your Lie in April",
+     "s": "Kōsei and Kaori under falling cherry blossom petals.",
+     "src": "/world/img/artworks/mobile-wallpaper/14.s.webp",
+     "full": "/world/img/artworks/mobile-wallpaper/14.webp",
+     "a": 0.45
+    },
+    {
+     "t": "The Amazing One",
+     "s": "A chibi Spider-Man I designed, glowing with joy in a burst of red rays and floating hearts.",
+     "src": "/world/img/artworks/mobile-wallpaper/15.s.webp",
+     "full": "/world/img/artworks/mobile-wallpaper/15.webp",
+     "a": 0.46111111111111114
+    },
+    {
+     "t": "Friendly Neighborhood",
+     "s": "Gwen and Peter sharing a moment on a moonlit rooftop under a starry night sky.",
+     "src": "/world/img/artworks/mobile-wallpaper/16.s.webp",
+     "full": "/world/img/artworks/mobile-wallpaper/16.webp",
+     "a": 0.46111111111111114
+    },
+    {
+     "t": "Temporal Bonds",
+     "s": "Loki and Sylvie on either side of a rift in time, beneath a sky full of swirling galaxies.",
+     "src": "/world/img/artworks/mobile-wallpaper/17.s.webp",
+     "full": "/world/img/artworks/mobile-wallpaper/17.webp",
+     "a": 0.46111111111111114
+    },
+    {
+     "t": "Water Breathing",
+     "s": "Tanjiro and Nezuko mid-leap across a bold comic-style burst of orange and red.",
+     "src": "/world/img/artworks/mobile-wallpaper/18.s.webp",
+     "full": "/world/img/artworks/mobile-wallpaper/18.webp",
+     "a": 0.46111111111111114
+    }
+   ]
+  },
+  {
+   "slug": "other-stuff",
+   "title": "Other Stuff",
+   "blurb": "Everything that doesn’t fit anywhere else: social posts, T-shirts and printed brand material.",
+   "accent": "#ffb84d",
+   "items": [
+    {
+     "t": "Calling for Volunteers",
+     "s": "A call for volunteers for the Department of Network & Security at NSBM.",
+     "src": "/world/img/artworks/other-stuff/art.s.webp",
+     "full": "/world/img/artworks/other-stuff/art.webp",
+     "a": 1
+    },
+    {
+     "t": "Can You Spot a Phish?",
+     "s": "A phishing awareness post with tips for spotting suspicious emails.",
+     "src": "/world/img/artworks/other-stuff/banner.s.webp",
+     "full": "/world/img/artworks/other-stuff/banner.webp",
+     "a": 1
+    },
+    {
+     "t": "Know the Symptoms",
+     "s": "A pandemic awareness post on the new symptoms and how to stay safe.",
+     "src": "/world/img/artworks/other-stuff/covid.s.webp",
+     "full": "/world/img/artworks/other-stuff/covid.webp",
+     "a": 1
+    },
+    {
+     "t": "Happy Women’s Day",
+     "s": "A Women’s Day post for the ISACA student chapter.",
+     "src": "/world/img/artworks/other-stuff/day.s.webp",
+     "full": "/world/img/artworks/other-stuff/day.webp",
+     "a": 1
+    },
+    {
+     "t": "Pray for India",
+     "s": "A message of support during India’s pandemic crisis.",
+     "src": "/world/img/artworks/other-stuff/india.s.webp",
+     "full": "/world/img/artworks/other-stuff/india.webp",
+     "a": 1
+    },
+    {
+     "t": "FOSS Community",
+     "s": "A T-shirt for the FOSS Community at NSBM.",
+     "src": "/world/img/artworks/other-stuff/fosstshirt.s.webp",
+     "full": "/world/img/artworks/other-stuff/fosstshirt.webp",
+     "a": 1.4984391259105099
+    },
+    {
+     "t": "ISACA Community Day",
+     "s": "A T-shirt for ISACA’s Community Day 2022.",
+     "src": "/world/img/artworks/other-stuff/isaca.s.webp",
+     "full": "/world/img/artworks/other-stuff/isaca.webp",
+     "a": 1.5
+    },
+    {
+     "t": "University of Colombo FOS",
+     "s": "Sample designs in blue and black for the University of Colombo’s Faculty of Science.",
+     "src": "/world/img/artworks/other-stuff/mora-tshirt.s.webp",
+     "full": "/world/img/artworks/other-stuff/mora-tshirt.webp",
+     "a": 1.473899692937564
+    },
+    {
+     "t": "Gears & Glam Billboard",
+     "s": "An outdoor billboard for the Gears & Glam clothing brand.",
+     "src": "/world/img/artworks/other-stuff/billboard.s.webp",
+     "full": "/world/img/artworks/other-stuff/billboard.webp",
+     "a": 1.5286624203821657
+    },
+    {
+     "t": "Gears & Glam Brochure",
+     "s": "A brochure that walks through the brand and its collections.",
+     "src": "/world/img/artworks/other-stuff/brouchure.s.webp",
+     "full": "/world/img/artworks/other-stuff/brouchure.webp",
+     "a": 1.2857142857142858
+    },
+    {
+     "t": "Gears & Glam Business Card",
+     "s": "Business cards to go with the rest of the brand.",
+     "src": "/world/img/artworks/other-stuff/business-card.s.webp",
+     "full": "/world/img/artworks/other-stuff/business-card.webp",
+     "a": 1
+    },
+    {
+     "t": "Fashion+ Magazine",
+     "s": "A cover for a weekly fashion magazine.",
+     "src": "/world/img/artworks/other-stuff/new-magazine.s.webp",
+     "full": "/world/img/artworks/other-stuff/new-magazine.webp",
+     "a": 0.7069444444444445
+    },
+    {
+     "t": "Invitation Card",
+     "s": "An ornate invitation card in black and gold.",
+     "src": "/world/img/artworks/other-stuff/invitationall.s.webp",
+     "full": "/world/img/artworks/other-stuff/invitationall.webp",
+     "a": 0.7333333333333333
+    }
+   ]
+  }
+ ],
+ "about": {
+  "bio": [
+   "I'm a UI/UX engineer and game developer, and I've spent the last four years or so working in the space where design and code meet. Most of my days are split between designing interfaces, building them on the front end and making games, so I get to follow an idea all the way from a rough sketch to something people can actually click, play and enjoy. I care a lot about things looking good, but I care just as much about them working properly and feeling fun to use.",
+   "When I start a project, I try to put myself in the shoes of the people who'll be using it. What are they trying to get done, and what's getting in their way? Once I understand that, the design decisions tend to make themselves. Because I also build what I design, I can take a layout from Figma and turn it into a fast, working site or app, and set up the hosting so it stays that way once it's live.",
+   "I'm always curious about how people use technology, so I keep reading and experimenting with what's new in game development, accessibility and interactive design. Whether I'm putting together a browser game, working alongside developers and designers on a team, or taking a project from the first idea through to launch, I try to keep the code clean, the process efficient and the end result focused on the people using it."
+  ],
+  "chapters": [
+   {
+    "k": "The work",
+    "c": "#5ce0ff"
+   },
+   {
+    "k": "The approach",
+    "c": "#bc6fff"
+   },
+   {
+    "k": "The curiosity",
+    "c": "#6dff8a"
+   }
+  ],
+  "crafts": [
+   {
+    "label": "Design & Strategy",
+    "title": "UI UX Engineering & UX Consulting",
+    "c": "#bc6fff",
+    "text": "I handle the whole design process, starting with research and wireframes and working through to polished interfaces and clickable prototypes you can test with real users. I also work with startups and businesses as a consultant, helping them figure out what their product needs and how to make it easy and enjoyable to use.",
+    "tags": [
+     "Research",
+     "Wireframes",
+     "Prototypes",
+     "Consulting"
+    ]
+   },
+   {
+    "label": "Development",
+    "title": "Vibe Coding and Web Development",
+    "c": "#5ce0ff",
+    "text": "I build front ends with HTML, CSS, JavaScript and React, and lately a lot of my work is done through vibe coding, where I plan the architecture and guide AI tools to write the code with me. Because I come from a design background, I pay close attention to the small things like spacing, animation and how a page feels when you scroll through it.",
+    "tags": [
+     "React",
+     "Next.js",
+     "Animation",
+     "AI pairing"
+    ]
+   },
+   {
+    "label": "Games & Visual Arts",
+    "title": "Game Development & Graphic Designing",
+    "c": "#6dff8a",
+    "text": "I make games, ranging from browser games built with three.js to projects in Unity, and I usually work on the mechanics, the game feel and the artwork myself. On the graphic design side, I create logos, brand identities, posters and artwork, and I enjoy giving each piece its own story and personality.",
+    "tags": [
+     "three.js",
+     "Unity",
+     "Branding",
+     "Posters"
+    ]
+   }
+  ],
+  "voices": [
+   {
+    "name": "Thaanu Perera",
+    "role": "Software Engineer - Eyepax",
+    "img": "/world/img/testimonials/thaanu.webp",
+    "quote": "I had the pleasure of working with Ruchira on several projects, and I can confidently say he’s one of the most talented and dedicated UI/UX designers I’ve encountered. His expertise in both UI/UX design and engineering is truly remarkable, allowing him to craft visually compelling interfaces that are not only user-friendly but also highly functional."
+   },
+   {
+    "name": "Suraji Ekanayake",
+    "role": "UI/UX Designer - Freelance",
+    "img": "/world/img/testimonials/suraji.webp",
+    "quote": "Working with Ruchira on UI/UX design projects has been an incredible experience. He has a great talent for blending the latest trends with user-friendly designs. Whenever we team up, we always create solutions that go above and beyond expectations. His creative vision combined with my design skills results in experiences that truly connect with users. I highly recommend Ruchira for any UI/UX work and his dedication and passion make him a fantastic addition to any team."
+   },
+   {
+    "name": "Sandakelum Senevirathna",
+    "role": "Tech Lead - ZUSE Technologies",
+    "img": "/world/img/testimonials/sandakelum.webp",
+    "quote": "To express my recommendation for this talented man joining the team of employers at Zuse Technologies, I am happy to write this recommendation for Mr. Ruchira Edirisinghe. Throughout the period of cooperation, Ruchira has shown himself as a skilled specialist who has excellent experience in developing effective user-oriented designs that often have even higher performance indicators than stated by the client. This has made him the most vital figure in the design team by balancing creativity with technical competence coupled with his understanding of user’s behavior."
+   },
+   {
+    "name": "Janith Perera",
+    "role": "Software Engineer - Racedata",
+    "img": "/world/img/testimonials/janith.webp",
+    "quote": "I had the pleasure of working with Ruchira at Zuse Technologies, where he handled UI/UX for our LMS projects. His work made a real difference in how students interacted with the platform from intuitive course navigation to features like progress tracking and badge systems for course completion. He has a strong eye for clean, user-friendly design and always delivers with quality and attention to detail. On top of that, he’s incredibly easy to collaborate with, making the whole development process smooth and efficient."
+   },
+   {
+    "name": "Wenupa Mandinu",
+    "role": "Cyber Security Engineer - Freelance",
+    "img": "/world/img/testimonials/wenupa.webp",
+    "quote": "Embarking on projects with Ruchira has been nothing short of a creative adventure in the world of UI/UX design. His ability to seamlessly merge cutting-edge trends with user-centric functionality is truly commendable. With Ruchira's expertise steering the ship, our collaborations have consistently delivered solutions that not only meet but exceed expectations. Together, we harmonize his innovative vision with my UI designing talents, crafting experiences that resonate with audiences on a profound level."
+   },
+   {
+    "name": "Avishka Sooriyapperuma",
+    "role": "Senior DevOps Engineer - LSEG",
+    "img": "/world/img/testimonials/avishka.webp",
+    "quote": "Having collaborated with Ruchira across multiple initiatives, I’ve seen firsthand his exceptional ability to bridge the gap between high-end design and functional engineering. He consistently delivers interfaces that are not only visually striking but also technically robust and intuitive. His deep understanding of user behavior and meticulous attention to detail make him a rare talent in UI/UX engineering and an invaluable asset to any team."
+   },
+   {
+    "name": "Sandev Dulleva",
+    "role": "Software Engineer - ZUSE Technologies",
+    "img": "/world/img/testimonials/sandev-dullewa.webp",
+    "quote": "I had the pleasure of working with Ruchira on a recent web development project, and I was truly impressed by his exceptional UI/UX design skills. Ruchira's ability to create visually appealing and user-friendly interfaces is unparalleled. He has a keen eye for detail, a deep understanding of user behavior, and a knack for turning complex concepts into intuitive designs. Ruchira's collaborative nature and dedication to delivering top-notch designs make him an invaluable asset to any team."
+   },
+   {
+    "name": "Atheeque Hasan",
+    "role": "Senior Data Analyst - AiSCOUT",
+    "img": "/world/img/testimonials/atheeque.webp",
+    "quote": "I had the pleasure of managing Ruchira directly during his time as a developer at TAKG, and I can confidently say that he is one of the most talented and dedicated professionals I have worked with. Ruchira consistently demonstrated exceptional technical skills, creativity, and a strong work ethic. His ability to tackle complex problems and deliver high-quality solutions was truly impressive. He played a pivotal role in UI/UX Development, where his contributions were instrumental in achieving our goals."
+   },
+   {
+    "name": "Ramuthu Senanayake",
+    "role": "Associate Project Manager - Sysco LABS Sri Lanka",
+    "img": "/world/img/testimonials/ramuthu.webp",
+    "quote": "I am pleased to recommend Ruchira for any role pertaining to UI/UX engineering. During our collaboration on website development projects, where I served as the project manager, he consistently demonstrated exceptional skills in crafting user-friendly interfaces. Ruchira possesses a remarkable talent for designing aesthetically pleasing and functional websites. His meticulous attention to detail ensures that every aspect of the user experience is carefully considered."
+   }
+  ],
+  "channels": [
+   {
+    "id": "youtube",
+    "name": "YouTube",
+    "handle": "@zenitrongaming",
+    "href": "https://www.youtube.com/@zenitrongaming",
+    "color": "#ff4040",
+    "stat": "410+",
+    "unit": "subscribers",
+    "kind": "Videos",
+    "cta": "Subscribe"
+   },
+   {
+    "id": "tiktok",
+    "name": "TikTok",
+    "handle": "@zenitrongaming",
+    "href": "https://www.tiktok.com/@zenitrongaming",
+    "color": "#25f4ee",
+    "stat": "1.1K+",
+    "unit": "followers",
+    "kind": "Clips"
+   },
+   {
+    "id": "facebook",
+    "name": "Facebook",
+    "handle": "@zenitrongaming",
+    "href": "https://www.facebook.com/gaming/zenitrongaming",
+    "color": "#4b93ff",
+    "stat": "430+",
+    "unit": "followers",
+    "kind": "Gaming",
+    "live": true
+   },
+   {
+    "id": "twitch",
+    "name": "Twitch",
+    "handle": "@zenitrongaminglive",
+    "href": "https://www.twitch.tv/zenitrongaminglive",
+    "color": "#a970ff",
+    "stat": "19",
+    "unit": "followers",
+    "kind": "Streams",
+    "live": true
+   },
+   {
+    "id": "kick",
+    "name": "Kick",
+    "handle": "@zenitrongaminglive",
+    "href": "https://kick.com/zenitrongaminglive",
+    "color": "#53fc18",
+    "stat": "28",
+    "unit": "followers",
+    "kind": "Streams",
+    "live": true
+   }
+  ]
+ },
+ "contact": {
+  "steps": [
+   {
+    "title": "Discovery & Strategy",
+    "color": "#8cd2ff",
+    "text": "First, I spend time getting to know your goals, the people you’re building for and any limits we need to work within, like budget or deadlines. Together we’ll find the biggest opportunities and agree on a plan, so that every design decision later on has a clear reason behind it."
+   },
+   {
+    "title": "Design & Prototype",
+    "color": "#c39bff",
+    "text": "Next, I turn that plan into detailed designs and clickable prototypes, so you can see and try your product before anything is built. I pay equal attention to how it looks and how it works, making sure people can find their way around easily and that the visuals feel true to your brand."
+   },
+   {
+    "title": "Build & Ship",
+    "color": "#ffb84d",
+    "text": "Then I build it using modern, reliable web technologies, with a focus on speed and accessibility. I keep the code clean and make sure everything works well on phones, tablets and desktops, so the finished product feels as good to use as it looks."
+   },
+   {
+    "title": "Iterate & Grow",
+    "color": "#6dffb4",
+    "text": "Launch day isn’t the end. I stick around to support your product and help it grow, using analytics and feedback from real users to see what’s working and what could be better. That way we can keep improving it over time and stay ahead of the competition."
+   }
+  ],
+  "profiles": [
+   {
+    "id": "linkedin",
+    "name": "LinkedIn",
+    "note": "Professional",
+    "handle": "in/ruchiraedirisinghe",
+    "href": "https://www.linkedin.com/in/ruchiraedirisinghe/",
+    "color": "#3d8bfd",
+    "desc": "Work history and recommendations"
+   },
+   {
+    "id": "github",
+    "name": "GitHub",
+    "note": "Open source",
+    "handle": "@ruchira-edirisinghe",
+    "href": "https://github.com/ruchira-edirisinghe",
+    "color": "#e6edf3",
+    "desc": "Code and technical projects"
+   },
+   {
+    "id": "behance",
+    "name": "Behance",
+    "note": "Case studies",
+    "handle": "ruchiraedirisinghe",
+    "href": "https://www.behance.net/ruchiraedirisinghe",
+    "color": "#4d8dff",
+    "desc": "UI/UX and creative work"
+   },
+   {
+    "id": "instagram",
+    "name": "Instagram",
+    "note": "Day to day",
+    "handle": "@ruchii_zzz",
+    "href": "https://www.instagram.com/ruchii_zzz/",
+    "color": "#ff5c93",
+    "desc": "Process and behind the scenes"
+   }
+  ]
+ },
+ "experience": {
+  "roles": [
+   {
+    "co": "FunExtreme Technology LLC",
+    "role": "UI/UX Engineer & Game Developer",
+    "from": "2025 Aug",
+    "to": "Present",
+    "place": "Dubai, United Arab Emirates",
+    "logo": "/world/img/experience/funextreme.webp",
+    "c": "#ffb454",
+    "tags": [
+     "Full time"
+    ],
+    "desc": "Here I design and build the gamified interfaces for <strong>747.LIVE</strong>, and I also develop games for the platform. A lot of the job is working through tricky UX problems and debugging on the front end, then turning ordinary screens into something players actually enjoy coming back to. The games I build are there to keep people engaged and give them more reasons to stick around."
+   },
+   {
+    "co": "Trex Labs",
+    "role": "UI/UX Consultant",
+    "from": "2025 Dec",
+    "to": "2026 Nov",
+    "place": "Nugegoda, Sri Lanka",
+    "logo": "/world/img/experience/trexlabs.webp",
+    "c": "#8cd2ff",
+    "tags": [
+     "Part time"
+    ],
+    "desc": "For a year I worked part time with Trex Labs as their UI/UX consultant. I led the design work and advised both the design and development teams on the designs: how each screen should look and behave, and how to build it so that what shipped stayed true to the design."
+   },
+   {
+    "co": "Techwire Lanka",
+    "role": "UI/UX Engineer",
+    "from": "2025 Aug",
+    "to": "Present",
+    "place": "Colombo, Sri Lanka",
+    "logo": "/world/img/experience/techwire-mark.svg",
+    "c": "#ff6b6b",
+    "tags": [
+     "Full time"
+    ],
+    "desc": "At Techwire Lanka I design and build the interfaces for the company’s software products, from early user flows and wireframes through to polished screens and a shared design system. I work closely with the developers to bring those designs to life in the front end, so what ships stays true to the design and feels clear, consistent and easy to use."
+   },
+   {
+    "co": "Ruach Holdings",
+    "role": "Contract UI/UX Engineer",
+    "from": "2024 Sept",
+    "to": "2024 Nov",
+    "place": "Colombo, Sri Lanka",
+    "logo": "/world/img/experience/ruach.webp",
+    "c": "#c39bff",
+    "tags": [
+     "Contract"
+    ],
+    "desc": "On this contract I collaborated on InsiderHub, a social media platform built for a Sri Lankan audience. Working with the design team, I helped work out how the app should flow and designed interfaces that felt familiar and easy for local users, while supporting what the platform was trying to do."
+   },
+   {
+    "co": "ZUSE Technologies",
+    "role": "UI/UX Engineer",
+    "from": "2023 Nov",
+    "to": "2024 Aug",
+    "place": "Colombo, Sri Lanka",
+    "logo": "/world/img/experience/zuse.webp",
+    "c": "#5ce0c6",
+    "tags": [
+     "Full time"
+    ],
+    "desc": "I joined ZUSE as an <strong>Associate UI UX Engineer</strong>, where I designed interfaces and helped the developers build them, with the goal of making our products easier and nicer to use. I also made educational games and worked on the Lyceum Learning Management System (LMS), which students used for their courses."
+   },
+   {
+    "co": "TransPerfect",
+    "role": "Freelance UI/UX Designer",
+    "from": "2023 Aug",
+    "to": "2024 Nov",
+    "place": "New York, United States",
+    "logo": "/world/img/experience/tp.webp",
+    "c": "#6fa8ff",
+    "tags": [
+     "Freelance"
+    ],
+    "desc": "I worked with TransPerfect on a <strong>freelance contract basis</strong>, designing user interfaces for their client projects. Each job came with its own set of requirements, so my focus was on understanding what the client really wanted and delivering screens that looked good and were easy to use."
+   },
+   {
+    "co": "Freelance Upon Reservation",
+    "role": "Freelance UI/UX Designer",
+    "from": "2022 Aug",
+    "to": "Present",
+    "place": "Remote, Global",
+    "logo": "/world/img/experience/design.webp",
+    "c": "#ff7eb6",
+    "tags": [
+     "Freelance"
+    ],
+    "desc": "Alongside my full-time roles, I take on freelance UI/UX work when I have the time. I’ve worked with clients from different parts of the world on websites, apps and other products, always trying to make them useful, smooth to use and enjoyable on whatever device people happen to be on."
+   },
+   {
+    "co": "Pearson",
+    "role": "AR/VR Game Developer",
+    "from": "2022 Jul",
+    "to": "2023 Jun",
+    "place": "London, United Kingdom",
+    "logo": "/world/img/experience/pearson.webp",
+    "c": "#4be38a",
+    "tags": [
+     "Internship",
+     "1st place award"
+    ],
+    "desc": "During my internship I worked on AR/VR learning apps for children, where kids could learn through play in an immersive world. Our team won <strong>1st place</strong> in an Inter-Company Global Gaming Solutions Competition with <em>MetaLingo</em>, an immersive platform for learning new languages."
+   },
+   {
+    "co": "TAKG Solutions",
+    "role": "Co-Founder & UX/UI Designer",
+    "from": "2021 Oct",
+    "to": "Present",
+    "place": "Colombo, Sri Lanka",
+    "logo": "/world/img/experience/takg.webp",
+    "c": "#ffd76a",
+    "tags": [
+     "Founder"
+    ],
+    "desc": "I co-founded TAKG Solutions as a small tech startup. We take on client projects, come up with ideas of our own and look for smart places to invest. We also run sessions to teach younger people about the technology that’s shaping things today, which is a part of the work I really enjoy."
+   },
+   {
+    "co": "Zen Creatives",
+    "role": "Graphic Design and UX/UI Dev",
+    "from": "2021 Jan",
+    "to": "Present",
+    "place": "Colombo, Sri Lanka",
+    "logo": "/world/img/experience/zencreatives.webp",
+    "c": "#ff8a6a",
+    "tags": [
+     "Founder"
+    ],
+    "desc": "I started Zen Creatives so I could use both sides of my skill set, as a graphic designer and as a developer. I freelance here in my spare time, helping clients with logos, posters, social media designs and other graphics, and I always try to give them a little more than they asked for."
+   }
+  ],
+  "certs": [
+   {
+    "name": "Google UX Design Professional",
+    "by": "Google (Coursera)",
+    "year": "2025",
+    "logo": "/world/img/experience/google.webp",
+    "cat": "Design",
+    "url": "https://www.coursera.org/account/accomplishments/specialization/6LH3NKVNFF16"
+   },
+   {
+    "name": "Introduction to Cybersecurity",
+    "by": "Cisco",
+    "year": "2025",
+    "logo": "/world/img/experience/cisco.webp",
+    "cat": "Security",
+    "url": "https://www.credly.com/badges/2ad42d53-f0b2-4c63-b40d-1b67ad04bd4a/linked_in_profile"
+   },
+   {
+    "name": "Figma Essentials Training",
+    "by": "LinkedIn Learning",
+    "year": "2023",
+    "logo": "/world/img/experience/linkedin.webp",
+    "cat": "Design",
+    "url": "https://www.linkedin.com/learning/certificates/34fb036cbc7e615f42fe35b8db5b8072fb1a89ff2d0b7a2c14d05fd0137fac35"
+   },
+   {
+    "name": "Understanding AR & VR: Introduction",
+    "by": "LinkedIn Learning",
+    "year": "2023",
+    "logo": "/world/img/experience/linkedin.webp",
+    "cat": "Games & XR",
+    "url": "https://www.linkedin.com/learning/certificates/a65374f3ba4a8c4488a531b49c896966f59f259eca15b9bf799e840e5753d159"
+   },
+   {
+    "name": "Inclusive Learning Experience Explorer",
+    "by": "Pearson",
+    "year": "2022",
+    "logo": "/world/img/experience/pearsonlogo.webp",
+    "cat": "Design",
+    "url": "https://www.credly.com/badges/ac96f8ee-cbd7-43e9-93f6-fecc6ff6fc4c/linked_in_profile"
+   },
+   {
+    "name": "Google HashCode '22",
+    "by": "Google · Participation",
+    "year": "2022",
+    "logo": "/world/img/experience/google.webp",
+    "cat": "Development",
+    "url": "https://drive.google.com/file/d/1xqaOJL7ldvpigKS5mFawXI8p6upKOXDx/view"
+   },
+   {
+    "name": "Learning REST APIs",
+    "by": "LinkedIn Learning",
+    "year": "2022",
+    "logo": "/world/img/experience/linkedin.webp",
+    "cat": "Development",
+    "url": "https://www.linkedin.com/learning/certificates/ac9f1b8addd94d7a37f865a96d8edbf74256dadcbc0e0e004bd57af95d81f745"
+   },
+   {
+    "name": "React: Ecosystems",
+    "by": "LinkedIn Learning",
+    "year": "2022",
+    "logo": "/world/img/experience/linkedin.webp",
+    "cat": "Development",
+    "url": "https://www.linkedin.com/learning/certificates/6da4458c8005e94b28522dda8b54c0507a4ff311e8067cce7c488b7ab7b3eb7a"
+   },
+   {
+    "name": "Learning React.js: Fundamentals",
+    "by": "LinkedIn Learning",
+    "year": "2022",
+    "logo": "/world/img/experience/linkedin.webp",
+    "cat": "Development",
+    "url": "https://www.linkedin.com/learning/certificates/d72a2bf610edcf37b8d41b6e906ef67de0643a3ed8c84935a5baf3bd25e9abcd"
+   },
+   {
+    "name": "Learning Cryptography and Network Security",
+    "by": "LinkedIn Learning",
+    "year": "2022",
+    "logo": "/world/img/experience/linkedin.webp",
+    "cat": "Security",
+    "url": "https://www.linkedin.com/learning/certificates/efc13988a2fa0a57f44b43a5d09eb4ead4ae26a26a8c1986a88169f50e6e4a68"
+   },
+   {
+    "name": "Lean Technology Strategy: Purposeful Organizations",
+    "by": "LinkedIn Learning",
+    "year": "2022",
+    "logo": "/world/img/experience/linkedin.webp",
+    "cat": "Growth",
+    "url": "https://www.linkedin.com/learning/certificates/f3a9322a6c5a1f94fea36dd2dee44bd37e08d24968ec1b2b6d2677cb105f0c2b"
+   },
+   {
+    "name": "Learning Kali Linux",
+    "by": "LinkedIn Learning",
+    "year": "2022",
+    "logo": "/world/img/experience/linkedin.webp",
+    "cat": "Security",
+    "url": "https://www.linkedin.com/learning/certificates/89fa5201a3930f6ac3f9d28ff4cd8f0a26573749c3781cf61e110873a492460d"
+   },
+   {
+    "name": "What Is Scrum?",
+    "by": "LinkedIn Learning",
+    "year": "2022",
+    "logo": "/world/img/experience/linkedin.webp",
+    "cat": "Growth",
+    "url": "https://www.linkedin.com/learning/certificates/a02b019e1e5930657dc9fe16401b3344f313614e6cd390666c41106f7b20b691"
+   },
+   {
+    "name": "Java Object-Oriented Programming",
+    "by": "LinkedIn Learning",
+    "year": "2022",
+    "logo": "/world/img/experience/linkedin.webp",
+    "cat": "Development",
+    "url": "https://www.linkedin.com/learning/certificates/cb108aafc3d72421303ae43aefd472c64f9905bbf61507ba8f7555d52eb56d0a"
+   },
+   {
+    "name": "Python for Students",
+    "by": "LinkedIn Learning",
+    "year": "2022",
+    "logo": "/world/img/experience/linkedin.webp",
+    "cat": "Development",
+    "url": "https://www.linkedin.com/learning/certificates/9306d45b7688e623491527589436fc914f7a4d8bf1acbdaed605da5740d0b30e"
+   },
+   {
+    "name": "Learning Java",
+    "by": "LinkedIn Learning",
+    "year": "2022",
+    "logo": "/world/img/experience/linkedin.webp",
+    "cat": "Development",
+    "url": "https://www.linkedin.com/learning/certificates/93c3f765e7578dbecbd42170d428133d9d26560fd2d0b112e0fd7e6aa9fd69b3"
+   },
+   {
+    "name": "How to Motivate Yourself to Do What's Most Important",
+    "by": "LinkedIn Learning",
+    "year": "2021",
+    "logo": "/world/img/experience/linkedin.webp",
+    "cat": "Growth",
+    "url": "https://www.linkedin.com/learning/certificates/27d41f2902289069e7e6e05626de0389472c03530a5d4b525a74d12e76e8d2da"
+   },
+   {
+    "name": "AI Accountability Essential Training",
+    "by": "LinkedIn Learning",
+    "year": "2021",
+    "logo": "/world/img/experience/linkedin.webp",
+    "cat": "Growth",
+    "url": "https://www.linkedin.com/learning/certificates/3d9d12b84dd447be5f3c772647f3896f95779f11440553b04b05af1d6d48e8e6"
+   },
+   {
+    "name": "IoT Foundations: Fundamentals",
+    "by": "LinkedIn Learning",
+    "year": "2021",
+    "logo": "/world/img/experience/linkedin.webp",
+    "cat": "Development",
+    "url": "https://www.linkedin.com/learning/certificates/32b3b9a19fe23eb94efb7aa8d9254eff65ad21223c434ac45323841c7c154f0a"
+   },
+   {
+    "name": "Game Design Foundations: 3",
+    "by": "LinkedIn Learning",
+    "year": "2021",
+    "logo": "/world/img/experience/linkedin.webp",
+    "cat": "Games & XR",
+    "url": "https://www.linkedin.com/learning/certificates/9c42ef7038741bf6d25fc38ef099f4031b961bdf3637cce50e0ab6c70f5802f6"
+   },
+   {
+    "name": "Game Design Foundations: 2",
+    "by": "LinkedIn Learning",
+    "year": "2021",
+    "logo": "/world/img/experience/linkedin.webp",
+    "cat": "Games & XR",
+    "url": "https://www.linkedin.com/learning/certificates/2d872e221ad68c46dd89d7a1523c7bfdc1988ec27e1384dc0fa9280b11126bfb"
+   },
+   {
+    "name": "Game Design Foundations: 1",
+    "by": "LinkedIn Learning",
+    "year": "2021",
+    "logo": "/world/img/experience/linkedin.webp",
+    "cat": "Games & XR",
+    "url": "https://www.linkedin.com/learning/certificates/8c2a0a18d567a7d9bf4590eb38f29099848ac53d43ccf6881997725cf2bf90b8"
+   }
+  ],
+  "skills": [
+   {
+    "title": "Design",
+    "note": "UI/UX architecture",
+    "c": "#8cd2ff",
+    "items": [
+     [
+      "UI/UX Design",
+      95
+     ],
+     [
+      "Figma",
+      92
+     ],
+     [
+      "Prototyping",
+      90
+     ],
+     [
+      "Design Systems",
+      90
+     ],
+     [
+      "Wireframing",
+      88
+     ],
+     [
+      "UX Research",
+      85
+     ]
+    ]
+   },
+   {
+    "title": "Games",
+    "note": "Indie game development",
+    "c": "#4be38a",
+    "items": [
+     [
+      "Real-time Rendering",
+      90
+     ],
+     [
+      "C# Scripting",
+      88
+     ],
+     [
+      "Unity",
+      85
+     ],
+     [
+      "Indie Games",
+      85
+     ],
+     [
+      "AR/VR",
+      82
+     ],
+     [
+      "Optimization",
+      80
+     ]
+    ]
+   },
+   {
+    "title": "Build",
+    "note": "Modern frontend engineering",
+    "c": "#c39bff",
+    "items": [
+     [
+      "Vibe Coding",
+      98
+     ],
+     [
+      "Game Development",
+      95
+     ],
+     [
+      "Graphic Design",
+      93
+     ],
+     [
+      "Frontend Development",
+      92
+     ],
+     [
+      "UI/UX Engineering",
+      90
+     ],
+     [
+      "React",
+      88
+     ],
+     [
+      "Visual Coding",
+      88
+     ],
+     [
+      "Product Design",
+      85
+     ]
+    ]
+   }
+  ],
+  "edu": [
+   {
+    "years": "2020 - 2023",
+    "level": "Undergraduate",
+    "title": "BSc. (Hons) Computer Security",
+    "school": "University of Plymouth",
+    "place": "NSBM Green University, Sri Lanka",
+    "logo": "/world/img/experience/ply.webp",
+    "c": "#8cd2ff",
+    "desc": "I graduated with a Second Class Honours degree in Computer Security from the University of Plymouth, which I studied for at NSBM Green University. It was a demanding course, and finishing it with a good result took a lot of steady effort."
+   },
+   {
+    "years": "2012 - 2020",
+    "level": "Secondary",
+    "title": "O/L & A/L",
+    "school": "Wayamba Royal College",
+    "place": "Kurunegala, Sri Lanka",
+    "logo": "/world/img/experience/wrc.webp",
+    "c": "#c39bff",
+    "desc": "I sat both my Ordinary Level (O/L) and Advanced Level (A/L) examinations at Wayamba Royal College in Kurunegala. Besides my studies, I was involved in a lot of clubs and activities there, and I did well on both fronts."
+   },
+   {
+    "years": "2006 - 2011",
+    "level": "Primary",
+    "title": "Foundation Studies",
+    "school": "Wickramashila National School",
+    "place": "Giriulla, Sri Lanka",
+    "logo": "/world/img/experience/wickra.webp",
+    "c": "#4be38a",
+    "desc": "This is where I did my primary education. Alongside my schoolwork I took part in all sorts of activities, did well in my studies and picked up the steady study habits that helped me later on."
+   }
+  ],
+  "vol": [
+   {
+    "era": "University",
+    "place": "NSBM Green University",
+    "items": [
+     {
+      "role": "Editor in Chief",
+      "org": "ISACA NSBM Student Group",
+      "logo": "/world/img/experience/isaca.webp",
+      "years": "2022 - 2023",
+      "c": "#8cd2ff"
+     },
+     {
+      "role": "Associate Vice President",
+      "org": "Department of Network and Security",
+      "logo": "/world/img/experience/dns.webp",
+      "years": "2022 - 2023",
+      "c": "#c39bff"
+     },
+     {
+      "role": "Coordinator of Volunteers",
+      "org": "FOSS Community of NSBM",
+      "logo": "/world/img/experience/foss.webp",
+      "years": "2022 - 2023",
+      "c": "#4be38a"
+     },
+     {
+      "role": "Community Coordinator",
+      "org": "FOSS Community of NSBM",
+      "logo": "/world/img/experience/foss.webp",
+      "years": "2021 - 2023",
+      "c": "#4be38a"
+     },
+     {
+      "role": "Volunteer",
+      "org": "FOSS Community of NSBM",
+      "logo": "/world/img/experience/foss.webp",
+      "years": "2020 - 2023",
+      "c": "#4be38a"
+     }
+    ]
+   },
+   {
+    "era": "School",
+    "place": "Wayamba Royal College",
+    "items": [
+     {
+      "role": "Director of Club Service",
+      "org": "Interact Club of WRC",
+      "logo": "/world/img/experience/int-blue.webp",
+      "years": "2019 - 2020",
+      "c": "#6fa8ff"
+     },
+     {
+      "role": "Senior Prefect",
+      "org": "Wayamba Royal College",
+      "logo": "/world/img/experience/wrc-round.webp",
+      "years": "2018 - 2020",
+      "c": "#ffd76a"
+     },
+     {
+      "role": "Official Photographer",
+      "org": "Interact Club of WRC",
+      "logo": "/world/img/experience/int.webp",
+      "years": "2018 - 2020",
+      "c": "#6fa8ff"
+     },
+     {
+      "role": "Assistant Director of Community Service",
+      "org": "Interact Club of WRC",
+      "logo": "/world/img/experience/int-blue.webp",
+      "years": "2018 - 2019",
+      "c": "#6fa8ff"
+     },
+     {
+      "role": "Official Photographer",
+      "org": "Royalists Photographic Society",
+      "logo": "/world/img/experience/rps.webp",
+      "years": "2017 - 2020",
+      "c": "#ff8a6a"
+     }
+    ]
+   }
+  ]
+ },
+ "github": {
+  "totals": {
+   "contributions": 6285,
+   "repos": 63,
+   "stars": 20,
+   "prs": 754,
+   "issues": 225,
+   "views": 394,
+   "followers": 16,
+   "contributed": 12
+  },
+  "updated": "2026-12-13"
+ }
+}

@@ -32,6 +32,10 @@ next-env.d.ts.bak
 .vscode/*
 !.vscode/extensions.json
 
-# claude memory (stored in ~/.claude/ - local only)
+# local notes
 /memory/
 dev.log
+
+# 3D world tooling
+/.cache/
+/.shots/

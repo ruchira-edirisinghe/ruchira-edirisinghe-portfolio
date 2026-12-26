@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Ruchira Edirisinghe - 3D World</title>
+    <meta name="description" content="Step aboard Horizon Station and walk through six worlds of games, apps and design by Ruchira Edirisinghe, a UI/UX engineer and game developer from Sri Lanka. Or open the website." />
+    <link rel="canonical" href="%SITE%/" />
+    <meta name="theme-color" content="#08090d" />
+    <meta name="color-scheme" content="dark" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Ruchira Edirisinghe" />
+    <meta property="og:title" content="Ruchira Edirisinghe - 3D World" />
+    <meta property="og:description" content="A space station with gates to six worlds, holding every game, app and design I have made." />
+    <meta property="og:url" content="%SITE%/" />
+    <meta property="og:image" content="%SITE%/world/og.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="/Images/favicon/favicon.ico" sizes="48x48" />
+    <link rel="icon" href="/Images/favicon/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/Images/favicon/apple-touch-icon.png" />
+    <link rel="manifest" href="/Images/favicon/site.webmanifest" />
+    <link rel="preload" as="image" href="/world/still/start.webp" />
+    <link rel="stylesheet" href="./fonts.css" />
+    <link rel="stylesheet" href="./world.css" />
+  </head>
+  <body>
+    <canvas id="world" tabindex="-1" aria-label="3D world"></canvas>
+    <div id="hud"></div>
+    <main id="gate">
+      <h1><img src="/Images/logo.svg" alt="Ruchira Edirisinghe" width="1034" height="237" /><span>UI/UX Engineer &amp; Game Developer</span></h1>
+      <div class="g-pick">
+        <p class="g-ask">How would you like to look around?</p>
+        <div class="g-two">
+          <button class="g-go" data-start="play" disabled><b>Enter the 3D world</b><span>Walk a space station, meet its crew and step through gates to six worlds.</span><i class="g-load" aria-hidden="true"></i></button>
+          <a class="g-site" href="/home/"><b>Just the website</b><span>Every project and page, the usual way.</span></a>
+        </div>
+        <p class="g-more"><button data-start="tour" disabled>Take the one-minute tour</button><button data-start="quiet" disabled>Enter without sound</button><span id="gate-status" role="status"></span></p>
+      </div>
+      <noscript><p>The 3D world needs JavaScript. <a href="/home/">The website</a> has the same work.</p></noscript>
+    </main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

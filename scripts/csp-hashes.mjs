@@ -42,7 +42,9 @@ for await (const file of pages(OUT)) {
     if (type && DATA_TYPES.test(type)) continue;
     hashes.add(`'sha256-${createHash('sha256').update(body, 'utf8').digest('base64')}'`);
   }
-  const policy = `script-src 'self' ${[...hashes].join(' ')}`.trim();
+  // The 3D world unpacks its models with a small WebAssembly decoder.
+  const wasm = path.relative(OUT, file) === 'index.html' ? " 'wasm-unsafe-eval'" : '';
+  const policy = `script-src 'self'${wasm} ${[...hashes].join(' ')}`.trim();
   const meta = `<meta http-equiv="Content-Security-Policy" ${MARK} content="${policy}"/>`;
   // Straight after the charset, so it's in force before the first script.
   const at = html.search(/<meta charSet="utf-8"\/?>/i);

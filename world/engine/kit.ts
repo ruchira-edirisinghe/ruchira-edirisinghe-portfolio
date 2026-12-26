@@ -1,0 +1,193 @@
+import * as T from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { surface } from './assets';
+
+export const rnd = (seed: number) => () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+export const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+export const smooth = (a: number, b: number, v: number) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
+export const TAU = Math.PI * 2;
+
+export const NOISE = /* glsl */`
+float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float h31(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
+float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
+float vn3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h31(i),h31(i+vec3(1,0,0)),f.x),mix(h31(i+vec3(0,1,0)),h31(i+vec3(1,1,0)),f.x),f.y),mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x),mix(h31(i+vec3(0,1,1)),h31(i+vec3(1,1,1)),f.x),f.y),f.z);}
+float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*vn(p);p=p*2.03+17.7;a*=.5;}return s;}
+float fbm3(vec3 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*vn3(p);p=p*2.03+17.7;a*=.5;}return s;}
+`;
+
+/** Adds shader code to a standard material without losing its lighting. */
+export function patch(m: T.Material, key: string, fn: (s: any) => void) {
+  const prev = m.onBeforeCompile, pk = m.customProgramCacheKey?.bind(m);
+  const had = Object.prototype.hasOwnProperty.call(m, 'customProgramCacheKey');
+  m.onBeforeCompile = (s, r) => { prev?.call(m, s, r); fn(s); };
+  m.customProgramCacheKey = () => (had ? pk() : '') + '|' + key;
+  return m;
+}
+const worldPos = (s: any) => {
+  if (s.vertexShader.includes('vWp;')) return;
+  s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp;')
+    .replace('#include <project_vertex>', `#include <project_vertex>
+    vec4 wpp=vec4(transformed,1.);
+    #ifdef USE_INSTANCING
+    wpp=instanceMatrix*wpp;
+    #endif
+    vWp=(modelMatrix*wpp).xyz;`);
+  s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp;\n' + NOISE);
+};
+/** Large soft stains, so tiled photographs never look tiled. */
+export const grime = <M extends T.Material>(m: M, amount = 0.35, scale = 0.12) => patch(m, 'grime', (s) => {
+  worldPos(s); s.uniforms.gK = { value: new T.Vector2(amount, scale) };
+  s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec2 gK;').replace('#include <map_fragment>', `#include <map_fragment>
+  float gA=fbm(vWp.xz*gK.y+vWp.y*gK.y*1.7);
+  diffuseColor.rgb*=mix(1.,.45+gA*1.15,gK.x);`)
+    .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+  roughnessFactor=clamp(roughnessFactor*(1.+(gA-.5)*gK.x*1.4),.04,1.);`);
+}) as M;
+export { worldPos };
+
+export const std = (p: T.MeshStandardMaterialParameters) => new T.MeshStandardMaterial({ roughness: 0.6, metalness: 0, ...p });
+export const pbr = (id: string, tile = 2, p: T.MeshStandardMaterialParameters = {}, g = 0.35) => grime(new T.MeshStandardMaterial({ ...surface(id, tile), roughness: 1, metalness: 0, ...p }), g);
+/** A light: brighter than white, so the bloom picks it up. */
+export const glow = (c: T.ColorRepresentation, k = 3) => new T.MeshBasicMaterial({ color: new T.Color(c).multiplyScalar(k), toneMapped: false });
+
+const M4 = new T.Matrix4(), Q = new T.Quaternion(), EU = new T.Euler(), V = new T.Vector3(), S = new T.Vector3();
+export const mat4 = (x: number, y: number, z: number, ry = 0, rx = 0, rz = 0, s: number | [number, number, number] = 1) => {
+  EU.set(rx, ry, rz, 'YXZ'); Q.setFromEuler(EU);
+  typeof s === 'number' ? S.setScalar(s) : S.set(...s);
+  return M4.compose(V.set(x, y, z), Q, S).clone();
+};
+
+/** Gives a box texture coordinates in metres, so bricks keep their size. */
+export function boxGeo(w: number, h: number, d: number, bevel = 0) {
+  const g = new T.BoxGeometry(w, h, d), uv = g.attributes.uv as T.BufferAttribute;
+  const dims = [[d, h], [d, h], [w, d], [w, d], [w, h], [w, h]];
+  for (let f = 0; f < 6; f++) for (let i = 0; i < 4; i++) { const n = f * 4 + i; uv.setXY(n, uv.getX(n) * dims[f][0], uv.getY(n) * dims[f][1]); }
+  void bevel;
+  return g;
+}
+export function scaleUV(g: T.BufferGeometry, u: number, v: number) {
+  const a = g.attributes.uv as T.BufferAttribute; if (!a) return g;
+  for (let i = 0; i < a.count; i++) a.setXY(i, a.getX(i) * u, a.getY(i) * v);
+  return g;
+}
+
+/** Collects pieces and merges them by material: a whole building in a few draw calls. */
+export class Kit {
+  parts = new Map<T.Material, T.BufferGeometry[]>();
+  constructor(public root: T.Object3D) {}
+  add(m: T.Material, g: T.BufferGeometry, at: T.Matrix4) {
+    let q = g.index ? g : g;
+    if (!q.index) { q = q.clone(); q.setIndex([...Array(q.attributes.position.count).keys()]); } else q = q.clone();
+    for (const k of Object.keys(q.attributes)) if (!['position', 'normal', 'uv'].includes(k)) q.deleteAttribute(k);
+    if (!q.attributes.uv) q.setAttribute('uv', new T.BufferAttribute(new Float32Array(q.attributes.position.count * 2), 2));
+    q.morphAttributes = {};
+    q.applyMatrix4(at);
+    (this.parts.get(m) ?? this.parts.set(m, []).get(m)!).push(q);
+    return this;
+  }
+  /** Box standing on y. */
+  box(m: T.Material, w: number, h: number, d: number, x: number, y: number, z: number, ry = 0, rx = 0, rz = 0) { return this.add(m, boxGeo(w, h, d), mat4(x, y + h / 2, z, ry, rx, rz)); }
+  cyl(m: T.Material, rt: number, rb: number, h: number, x: number, y: number, z: number, seg = 20, open = false) {
+    return this.add(m, scaleUV(new T.CylinderGeometry(rt, rb, h, seg, 1, open), TAU * Math.max(rt, rb), h), mat4(x, y + h / 2, z));
+  }
+  geo(m: T.Material, g: T.BufferGeometry, x = 0, y = 0, z = 0, ry = 0, rx = 0, rz = 0, s: number | [number, number, number] = 1) { return this.add(m, g, mat4(x, y, z, ry, rx, rz, s)); }
+  lathe(m: T.Material, pts: [number, number][], x: number, y: number, z: number, seg = 32) {
+    return this.add(m, scaleUV(new T.LatheGeometry(pts.map((p) => new T.Vector2(p[0], p[1])), seg), 8, 8), mat4(x, y, z));
+  }
+  tube(m: T.Material, pts: [number, number, number][], r: number, seg = 24, rs = 6) {
+    return this.add(m, scaleUV(new T.TubeGeometry(new T.CatmullRomCurve3(pts.map((p) => new T.Vector3(...p))), seg, r, rs), 6, 1), mat4(0, 0, 0));
+  }
+  flush(cast = true, receive = true) {
+    const out: T.Mesh[] = [];
+    for (const [m, gs] of this.parts) {
+      const g = mergeGeometries(gs, false); if (!g) { console.warn('merge failed', m.name); continue; }
+      const mesh = new T.Mesh(g, m);
+      const lit = !(m as any).isMeshBasicMaterial && !(m as any).transparent;
+      mesh.castShadow = cast && lit; mesh.receiveShadow = receive && lit;
+      this.root.add(mesh); out.push(mesh); gs.forEach((q) => q.dispose());
+    }
+    this.parts.clear();
+    return out;
+  }
+}
+
+/* ---- surfaces drawn in code ---- */
+const cv = (w: number, h = w) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')!] as const; };
+export const canvasTex = (c: HTMLCanvasElement, srgb = true, repeat = false) => {
+  const t = new T.CanvasTexture(c); t.colorSpace = srgb ? T.SRGBColorSpace : T.NoColorSpace; t.anisotropy = 8;
+  if (repeat) t.wrapS = t.wrapT = T.RepeatWrapping;
+  return t;
+};
+/** Height map to normal map. */
+function normalFrom(c: HTMLCanvasElement, k = 2) {
+  const w = c.width, h = c.height, s = c.getContext('2d')!.getImageData(0, 0, w, h).data, [o, x] = cv(w, h), im = x.createImageData(w, h);
+  const H = (i: number, j: number) => s[(((j + h) % h) * w + ((i + w) % w)) * 4] / 255;
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+    const dx = (H(i - 1, j) - H(i + 1, j)) * k, dy = (H(i, j + 1) - H(i, j - 1)) * k, l = Math.hypot(dx, dy, 1), n = (j * w + i) * 4;
+    im.data[n] = (dx / l * .5 + .5) * 255; im.data[n + 1] = (dy / l * .5 + .5) * 255; im.data[n + 2] = (1 / l * .5 + .5) * 255; im.data[n + 3] = 255;
+  }
+  x.putImageData(im, 0, 0); return o;
+}
+/** Spacecraft panelling: plates, seams, bolts, scratches and stencils. */
+export function panels(opts: { base?: string; tile?: number; seed?: number; metal?: number; rough?: number; plates?: number; marks?: boolean } = {}) {
+  const { base = '#8d939c', tile = 4, seed = 1, metal = 0.55, rough = 0.5, plates = 5, marks = true } = opts, n = 1024, r = rnd(seed);
+  const [c, x] = cv(n), [hc, hx] = cv(n), [rc, rx] = cv(n);
+  x.fillStyle = base; x.fillRect(0, 0, n, n); hx.fillStyle = '#999'; hx.fillRect(0, 0, n, n); rx.fillStyle = `rgb(255,${rough * 255},${metal * 255})`; rx.fillRect(0, 0, n, n);
+  const split = (X: number, Y: number, W: number, H: number, d: number) => {
+    if (d > 0 && (W > 150 || H > 150) && (d > plates - 2 || r() > .22)) {
+      const t = [.25, .5, .5, .75, .33][Math.floor(r() * 5)];
+      if (W > H) { split(X, Y, W * t, H, d - 1); split(X + W * t, Y, W * (1 - t), H, d - 1); } else { split(X, Y, W, H * t, d - 1); split(X, Y + H * t, W, H * (1 - t), d - 1); }
+      return;
+    }
+    const v = (r() - .5) * .2; x.fillStyle = v > 0 ? `rgba(255,255,255,${v})` : `rgba(0,0,0,${-v * 1.6})`; x.fillRect(X, Y, W, H);
+    const lift = 150 + r() * 60; hx.fillStyle = `rgb(${lift},${lift},${lift})`; hx.fillRect(X + 3, Y + 3, W - 6, H - 6);
+    hx.strokeStyle = '#222'; hx.lineWidth = 5; hx.strokeRect(X, Y, W, H); x.strokeStyle = 'rgba(0,0,0,.55)'; x.lineWidth = 3; x.strokeRect(X, Y, W, H);
+    x.strokeStyle = 'rgba(255,255,255,.12)'; x.lineWidth = 1.5; x.strokeRect(X + 4, Y + 4, W - 8, H - 8);
+    const rr = rough + (r() - .5) * .3; rx.fillStyle = `rgb(255,${clamp(rr) * 255},${metal * 255})`; rx.fillRect(X + 3, Y + 3, W - 6, H - 6);
+    if (W > 90 && H > 90) for (const [a, b] of [[14, 14], [W - 14, 14], [14, H - 14], [W - 14, H - 14]]) { hx.fillStyle = '#eee'; hx.beginPath(); hx.arc(X + a, Y + b, 4, 0, 7); hx.fill(); x.fillStyle = 'rgba(0,0,0,.35)'; x.beginPath(); x.arc(X + a, Y + b, 4, 0, 7); x.fill(); }
+    if (r() > .74 && W > 120 && H > 90) { for (let i = 0; i < 7; i++) { hx.fillStyle = '#333'; hx.fillRect(X + W * .2, Y + H * .3 + i * 11, W * .6, 5); x.fillStyle = 'rgba(0,0,0,.4)'; x.fillRect(X + W * .2, Y + H * .3 + i * 11, W * .6, 5); } } else if (marks && r() > .82 && W > 100) {
+      x.save(); x.translate(X + 26, Y + H - 26); x.fillStyle = r() > .5 ? 'rgba(255,170,60,.75)' : 'rgba(20,24,30,.6)'; x.font = '700 22px Montserrat,sans-serif'; x.fillText(['RE-04', 'BAY 7', 'O2', 'LOCK', '25-A', 'AIR'][Math.floor(r() * 6)], 0, 0); x.restore();
+    }
+  };
+  split(0, 0, n, n, plates + 2);
+  for (let i = 0; i < 260; i++) { const a = r() * n, b = r() * n, l = r() * 60, t = r() * 6.3; x.strokeStyle = `rgba(${r() > .5 ? '255,255,255' : '0,0,0'},${r() * .12})`; x.lineWidth = r() * 1.6; x.beginPath(); x.moveTo(a, b); x.lineTo(a + Math.cos(t) * l, b + Math.sin(t) * l); x.stroke(); }
+  for (let i = 0; i < 40; i++) { const a = r() * n, b = r() * n, R = 40 + r() * 140, g = x.createRadialGradient(a, b, 0, a, b, R); g.addColorStop(0, `rgba(20,16,12,${r() * .22})`); g.addColorStop(1, 'rgba(20,16,12,0)'); x.fillStyle = g; x.fillRect(a - R, b - R, R * 2, R * 2); }
+  const fit = (t: T.Texture) => { t.repeat.setScalar(1 / tile); return t; }, a = fit(canvasTex(rc, false, true));
+  return { map: fit(canvasTex(c, true, true)), normalMap: fit(canvasTex(normalFrom(hc, 2.4), false, true)), roughnessMap: a, metalnessMap: a, roughness: 1, metalness: 1 };
+}
+
+/** Text on a transparent canvas. Lines may set their own size, colour and font. */
+export interface Line { t: string; s?: number; c?: string; f?: string; w?: number; gap?: number }
+export function textCanvas(lines: (string | Line)[], o: { w?: number; h?: number; bg?: string; align?: CanvasTextAlign; pad?: number; color?: string; radius?: number; border?: string; glow?: string } = {}) {
+  const { w = 1024, h = 512, align = 'center', pad = 48, color = '#fff' } = o, [c, x] = cv(w, h);
+  if (o.bg) { x.fillStyle = o.bg; x.beginPath(); x.roundRect(0, 0, w, h, o.radius ?? 0); x.fill(); }
+  if (o.border) { x.strokeStyle = o.border; x.lineWidth = 8; x.beginPath(); x.roundRect(12, 12, w - 24, h - 24, o.radius ?? 8); x.stroke(); }
+  const L = lines.map((l) => (typeof l === 'string' ? { t: l } : l)) as Line[];
+  const rows: { t: string; l: Line; s: number }[] = [];
+  for (const l of L) {
+    let s = l.s ?? 64; const font = () => { x.font = `${l.w ?? 600} ${s}px ${l.f ?? 'Montserrat'}, 'Gemunu', sans-serif`; };
+    font();
+    if (l.s && l.f) while (x.measureText(l.t).width > w - pad * 2 && s > 12) { s -= 2; font(); }
+    let cur = '';
+    for (const word of l.t.split(' ')) { const n = cur ? cur + ' ' + word : word; if (x.measureText(n).width > w - pad * 2 && cur) { rows.push({ t: cur, l, s }); cur = word; } else cur = n; }
+    rows.push({ t: cur, l, s });
+  }
+  const H = rows.reduce((a, r) => a + r.s * 1.25 + (r.l.gap ?? 0), 0);
+  let y = (h - H) / 2; x.textAlign = align; x.textBaseline = 'middle';
+  for (const r of rows) {
+    x.font = `${r.l.w ?? 600} ${r.s}px ${r.l.f ?? 'Montserrat'}, 'Gemunu', sans-serif`; x.fillStyle = r.l.c ?? color;
+    if (o.glow) { x.shadowColor = o.glow; x.shadowBlur = r.s * .5; }
+    x.fillText(r.t, align === 'center' ? w / 2 : align === 'left' ? pad : w - pad, y + r.s * .62); y += r.s * 1.25 + (r.l.gap ?? 0);
+  }
+  return c;
+}
+/** A lit sign: a plate with words that glow. */
+export function signMesh(lines: (string | Line)[], wM: number, hM: number, o: Parameters<typeof textCanvas>[1] & { k?: number; both?: boolean } = {}) {
+  const w = Math.min(2048, Math.max(1024, Math.round(wM * 220))), h = Math.round(w * hM / wM);
+  const t = canvasTex(textCanvas(lines, { w, h, ...o }));
+  const m = new T.MeshBasicMaterial({ map: t, transparent: !o.bg || !!o.radius, toneMapped: false, side: o.both ? T.DoubleSide : T.FrontSide, depthWrite: !!o.bg });
+  m.color.setScalar(o.k ?? 1.6);
+  return new T.Mesh(new T.PlaneGeometry(wM, hM), m);
+}

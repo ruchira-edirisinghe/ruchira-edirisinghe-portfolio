@@ -1,0 +1,31 @@
+// Checks the built site: run `npm run build` first, then `npm test`.
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+
+const root = 'out', bad = [], walk = (d) => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(d, e.name)) : [join(d, e.name)]));
+const pages = walk(root).filter((f) => f.endsWith('.html') && !/google\w+\.html$/.test(f)), home = join(root, 'index.html');
+const say = (p, m) => bad.push(`${p.slice(root.length).replace(/\\/g, '/')}: ${m}`);
+const text = (u) => u.replace(/&amp;/g, '&'), file = (u) => { const p = join(root, decodeURIComponent(u)); return u.endsWith('/') ? join(p, 'index.html') : p; };
+
+for (const p of pages) {
+  const h = readFileSync(p, 'utf8');
+  if (!/<title>[^<]+/.test(h)) say(p, 'no title');
+  if (!/http-equiv="Content-Security-Policy"/.test(h)) say(p, 'its scripts are not pinned');
+  const urls = [...h.matchAll(/\s(?:href|src)="(\/[^"/][^"]*|\/)"/g)].map((m) => text(m[1]));
+  for (const u of new Set(urls)) { const path = u.split(/[?#]/)[0]; if (!existsSync(file(path))) say(p, `dead link ${u}`); }
+  if (p === home) { if (!h.includes('id="gate"') || !h.includes('href="/home/"')) say(p, 'the start screen is missing'); }
+  else { if (/world\/code\//.test(h)) say(p, 'loads the 3D world'); if (/<a [^>]*href="\/"/.test(h)) say(p, 'a home link leads to the 3D world instead of /home/'); }
+}
+for (const f of ['home/index.html', '404.html', 'sitemap.xml', 'robots.txt', '_headers', 'world/data.json', 'world/letters.json', 'world/og.jpg']) if (!existsSync(join(root, f))) bad.push(`${f} is missing`);
+const map = readFileSync(join(root, 'sitemap.xml'), 'utf8'); for (const [, u] of map.matchAll(/<loc>https?:\/\/[^/]+([^<]*)/g)) if (!existsSync(file(u))) bad.push(`the sitemap lists ${u}`);
+if (!/\/home\/<\/loc>/.test(map)) bad.push('the sitemap has no /home/');
+
+// everything the 3D world points at
+const data = readFileSync('public/world/data.json', 'utf8'), refs = new Set([...data.matchAll(/"(\/[^"\s]+)"/g)].map((m) => m[1]));
+const src = walk('world').filter((f) => f.endsWith('.ts')).map((f) => readFileSync(f, 'utf8')).join('\n');
+for (const [, u] of src.matchAll(/href: '(\/[^']*)'/g)) refs.add(u); for (const [, u] of src.matchAll(/["'(](\/(?:Images|docs|world\/(?:img|fonts))\/[^"')]+)/g)) refs.add(u);
+for (const u of refs) if (!existsSync(file(u.split('#')[0]))) bad.push(`the 3D world points at ${u}`);
+for (const re of [/w\.put\('(\w+)'/g, /model: '(\w+)'/g, /spawnModel\('(\w+)'/g]) for (const [, m] of src.matchAll(re)) if (!existsSync(`public/world/m/${m}.glb`)) bad.push(`missing model ${m}`);
+for (const [, t] of src.matchAll(/(?:pbr|surface)\('(\w+)'/g)) if (!existsSync(`public/world/t/${t}_d.webp`)) bad.push(`missing texture ${t}`);
+console.log(`${pages.length} pages checked, 3D world ${(walk(join(root, 'world')).reduce((a, f) => a + statSync(f).size, 0) / 1048576).toFixed(1)} MB in all`);
+if (bad.length) { console.error([...new Set(bad)].slice(0, 60).join('\n') + `\n${bad.length} problems`); process.exit(1); } console.log('All good');

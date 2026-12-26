@@ -1,0 +1,96 @@
+import * as T from 'three';
+import { Kit, clamp, signMesh, glow, std, panels, type Line } from './kit';
+import { Actor, type ActorSpec } from './actors';
+import { spawnModel, surface, texture } from './assets';
+import { Mirror } from './water';
+import { wormhole } from './portal';
+import { bakeSky, starField, type SkySpec } from './sky';
+import type { Mood } from './audio';
+import type { Game } from './game';
+
+export interface Item { id: string; name: string; verb: string; at: T.Vector3; r: number; run: () => void; actor?: Actor; portal?: string; stop?: boolean; hidden?: boolean; top?: number }
+export type Col = { x: number; z: number; r: number; h?: number } | { x: number; z: number; w: number; d: number; ry?: number; h?: number };
+export interface Shot { from: [number, number, number]; to: [number, number, number]; look: [number, number, number]; look2?: [number, number, number] }
+
+/** Everything one dimension owns: its scenery, people, colliders and things to do. */
+export class World {
+  root = new T.Group(); kit = new Kit(this.root); actors: Actor[] = []; items: Item[] = []; cols: Col[] = []; tick: ((dt: number, t: number) => void)[] = [];
+  mirror?: Mirror; ground: (x: number, z: number) => number = () => 0; bound: (p: T.Vector3) => void = () => {};
+  spawn = { x: 0, z: 0, yaw: Math.PI }; cam = { dist: 4.8, h: 1.5, pitch: .12, fov: 58 }; shots: Shot[] = []; mood: Mood = { root: 55, chord: [0, 7, 12] };
+  sun?: T.DirectionalLight; fog?: T.FogExp2; env = 1; exposure = 1; sat = 0; bloom = 1; hard = 1; gravity = 1; bg?: T.Texture; envTex?: T.Texture; far = 1600; arrivals: Record<string, { x: number; z: number; yaw: number }> = {}; loads: Promise<unknown>[] = []; sky?: T.WebGLRenderTarget;
+  constructor(public g: Game, public id: string) {}
+
+  setSky(s: SkySpec, stars = 0, w = 2048) {
+    this.sky = bakeSky(this.g.r, s, w); this.bg = this.sky.texture; const pm = new T.PMREMGenerator(this.g.r); this.envTex = pm.fromEquirectangular(this.sky.texture).texture; pm.dispose();
+    if (stars) this.root.add(starField(stars));
+  }
+  /** Lights the scene from a small stand-in room instead of the sky, for interiors. */
+  setEnv(fill: (s: T.Scene) => void, blur = .03) { const s = new T.Scene(); fill(s); const pm = new T.PMREMGenerator(this.g.r); this.envTex = pm.fromScene(s, Math.min(blur, .038)).texture; pm.dispose(); }
+  setSun(color: string, k: number, dir: [number, number, number], amb = 0, ambC = '#ffffff') {
+    const l = (this.sun = new T.DirectionalLight(color, k)); l.userData.dir = new T.Vector3(...dir).normalize(); l.castShadow = true; const S = this.g.q.shadow; l.shadow.mapSize.set(S, S); const c = l.shadow.camera, e = 34; c.left = c.bottom = -e; c.right = c.top = e; c.near = 1; c.far = 160; l.shadow.bias = -.0004; l.shadow.normalBias = .05; l.shadow.radius = 3;
+    this.root.add(l, l.target); if (amb) this.root.add(new T.AmbientLight(ambC, amb));
+  }
+  hemi(top: string, low: string, k: number) { this.root.add(new T.HemisphereLight(top, low, k)); }
+  point(c: string, k: number, x: number, y: number, z: number, dist = 14) { const l = new T.PointLight(c, k, dist, 2); l.position.set(x, y, z); this.root.add(l); return l; }
+  spot(c: string, k: number, p: [number, number, number], to: [number, number, number], a = .5, dist = 40, shadow = false) { const l = new T.SpotLight(c, k, dist, a, .7, 2); l.position.set(...p); l.target.position.set(...to); if (shadow) { l.castShadow = true; l.shadow.mapSize.set(1024, 1024); l.shadow.bias = -.0005; } this.root.add(l, l.target); return l; }
+  mirrorAt(y = 0) { return (this.mirror = new Mirror(y)); }
+
+  box(x: number, z: number, w: number, d: number, ry = 0, h = 99) { this.cols.push({ x, z, w, d, ry, h }); }
+  circle(x: number, z: number, r: number, h = 99) { this.cols.push({ x, z, r, h }); }
+
+  /** Places a model; returns its group at once and fills it when loaded. */
+  put(name: string, x: number, y: number, z: number, h?: number, ry = 0, o: { by?: 'y' | 'max'; col?: number; each?: (m: any) => void; cast?: boolean } = {}) {
+    const g = new T.Group(); g.position.set(x, y, z); g.rotation.y = ry; this.root.add(g); if (o.col) this.circle(x, z, o.col, y + (h ?? 2));
+    this.loads.push(spawnModel(name, h, o.by).then(({ root, clips }) => { root.traverse((m: any) => { if (m.isMesh) { if (o.cast === false) m.castShadow = false; o.each?.(m); } }); g.add(root); if (clips.length) { const mx = new T.AnimationMixer(root); mx.clipAction(clips.find((c) => /idle|swim|flying/i.test(c.name)) ?? clips[0]).play(); this.tick.push((dt) => mx.update(dt)); } g.userData.ready = true; }));
+    return g;
+  }
+  actor(s: ActorSpec) { const a = new Actor(s); this.actors.push(a); this.root.add(a.root); a.onGround = s.bob ? undefined : (x, z) => this.ground(x, z); this.loads.push(a.load()); return a; }
+  /** Someone to talk to. `say` may be lines, or a function for something special. */
+  person(id: string, name: string, role: string, s: ActorSpec, say: string[] | (() => void), more?: { label: string; run: () => void }[], verb = 'Talk') {
+    const a = this.actor(s);
+    this.items.push({ id, name, verb, at: a.root.position, r: 2.6, actor: a, top: (s.h ?? 1.75) + .35, run: () => { if (typeof say === 'function') return say(); this.g.ui.talk(name, role, say, more, a); } });
+    return a;
+  }
+  item(id: string, name: string, verb: string, x: number, z: number, run: () => void, o: { y?: number; r?: number; stop?: boolean; top?: number } = {}) { const i: Item = { id, name, verb, at: new T.Vector3(x, o.y ?? this.ground(x, z), z), r: o.r ?? 2.6, run, stop: o.stop, top: o.top ?? 1.9 }; this.items.push(i); return i; }
+
+  /** An image as a lit screen. */
+  screen(url: string, w: number, h: number, k = 1.25, fit: 'cover' | 'contain' = 'cover') {
+    const m = new T.MeshBasicMaterial({ color: new T.Color(k, k, k), toneMapped: false }), t = texture(url, true, (q) => {
+      const im = q.image as HTMLImageElement, a = im.width / im.height, b = w / h, c = q.clone(); c.needsUpdate = true;
+      if (fit === 'cover') { if (a > b) { c.repeat.x = b / a; c.offset.x = (1 - c.repeat.x) / 2; } else { c.repeat.y = a / b; c.offset.y = 1 - c.repeat.y; } } else mesh.scale.set(a > b ? 1 : a / b, a > b ? b / a : 1, 1);
+      m.map = c; m.needsUpdate = true; }); void t;
+    const mesh = new T.Mesh(new T.PlaneGeometry(w, h), m); return mesh;
+  }
+  sign(lines: (string | Line)[], w: number, h: number, x: number, y: number, z: number, ry = 0, o: Parameters<typeof signMesh>[3] = {}) { const m = signMesh(lines, w, h, o); m.position.set(x, y, z); m.rotation.y = ry; this.root.add(m); return m; }
+
+  /** A gate to another dimension: frame, wormhole, name and the crossing itself. */
+  portal(to: string, x: number, z: number, ry = 0, o: { r?: number; frame?: 'steel' | 'stone' | 'none'; y?: number; label?: boolean } = {}) {
+    const d = this.g.def(to), r = o.r ?? 1.65, y = o.y ?? this.ground(x, z), g = new T.Group(); g.position.set(x, y, z); g.rotation.y = ry; this.root.add(g);
+    const hole = wormhole(`/world/still/${to}.webp`, d.tint, r * .94); hole.position.y = r + .5; g.add(hole); const k = new Kit(g), cy = r + .5;
+    if (o.frame !== 'none') {
+      const steel = o.frame === 'stone' ? std({ ...surface('medieval_blocks_02', 2.4), color: '#b9b2a6' }) : std({ ...panels({ base: '#4a5058', tile: 3, seed: 9, metal: .85, rough: .38 }) }), lit = glow(d.tint, 2.6), N = 14;
+      for (let i = 0; i < N; i++) { const a = i / N * Math.PI * 2, R = r * 1.22; k.box(steel, r * .47, r * .3, .62, Math.sin(a) * R, cy + Math.cos(a) * R - r * .15, 0, 0, 0, -a); if (i % 2) k.box(lit, r * .2, .05, .66, Math.sin(a) * (R + .02), cy + Math.cos(a) * (R + .02) - .025, 0, 0, 0, -a); }
+      k.geo(lit, new T.TorusGeometry(r * 1.05, .022, 8, 64), 0, cy, .28); k.geo(lit, new T.TorusGeometry(r * 1.05, .022, 8, 64), 0, cy, -.28);
+      k.box(steel, r * 2, .34, 1.5, 0, 0, 0); k.box(steel, r * 2.6, .16, 2.2, 0, 0, 0);
+    }
+    k.flush(); const l = new T.PointLight(d.tint, 16, 9, 2); l.position.set(0, cy, 1.2); g.add(l);
+    if (o.label !== false) { const s = signMesh([{ t: d.name, s: 112, f: 'Unbounded', w: 700 }, { t: d.page, s: 64, c: d.tint, w: 700 }], 3.4, .86, { k: 1.5 }); s.position.set(0, cy + r * 1.5 + .45, 0); g.add(s); }
+    this.items.push({ id: 'gate-' + to, name: d.name, verb: 'Enter', at: g.position, r: 3, portal: to, top: cy + .2, run: () => this.g.travel(to) });
+    const gate = { x, z, ry }; this.arrivals[to] = { x: x + Math.sin(ry) * 3.4, z: z + Math.cos(ry) * 3.4, yaw: ry };
+    this.tick.push((dt) => { const p = this.g.player.pos, q = Math.hypot(p.x - gate.x, p.z - gate.z); const u = (hole.material as T.ShaderMaterial).uniforms.near; u.value += ((q < 4 ? 1 : 0) - u.value) * clamp(dt * 4); if (q < 1.05 && Math.abs(p.y - y) < 2 && this.g.mode === 'play') this.g.travel(to); });
+    return g;
+  }
+  async done() { await Promise.all(this.loads); this.kit.flush(); }
+  collide(p: T.Vector3, rad = .34) {
+    for (const c of this.cols) {
+      if (c.h !== undefined && p.y > c.h - .15) continue;
+      if ('r' in c) { const dx = p.x - c.x, dz = p.z - c.z, d = Math.hypot(dx, dz), m = c.r + rad; if (d < m && d > 1e-4) { p.x = c.x + dx / d * m; p.z = c.z + dz / d * m; } }
+      else { const a = c.ry ?? 0, s = Math.sin(a), q = Math.cos(a), dx = p.x - c.x, dz = p.z - c.z, lx = dx * q - dz * s, lz = dx * s + dz * q, hx = c.w / 2 + rad, hz = c.d / 2 + rad; if (Math.abs(lx) < hx && Math.abs(lz) < hz) { const ox = hx - Math.abs(lx), oz = hz - Math.abs(lz); let nx = lx, nz = lz; if (ox < oz) nx = Math.sign(lx || 1) * hx; else nz = Math.sign(lz || 1) * hz; p.x = c.x + nx * q + nz * s; p.z = c.z - nx * s + nz * q; } }
+    }
+    this.bound(p);
+  }
+  blocked(p: T.Vector3) {
+    for (const c of this.cols) { if (c.h !== undefined && p.y > c.h) continue; if ('r' in c) { if (c.r > .6 && Math.hypot(p.x - c.x, p.z - c.z) < c.r) return true; } else { const a = c.ry ?? 0, s = Math.sin(a), q = Math.cos(a), dx = p.x - c.x, dz = p.z - c.z; if (Math.abs(dx * q - dz * s) < c.w / 2 && Math.abs(dx * s + dz * q) < c.d / 2) return true; } }
+    return false;
+  }
+}
