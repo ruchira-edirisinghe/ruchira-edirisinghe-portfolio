@@ -1,0 +1,14 @@
+import { defineConfig } from 'vite';
+
+const site = (process.env.NEXT_PUBLIC_SITE_URL || 'https://ruchiraedirisinghe.vercel.app').replace(/\/+$/, '');
+
+// The 3D world is one page, kept apart from the website: it is built after the
+// website and placed at the root of out/. While developing, everything that is
+// not the 3D page comes from the website's own dev server.
+export default defineConfig({
+  root: import.meta.dirname,
+  publicDir: '../public',
+  build: { outDir: '../out', emptyOutDir: false, copyPublicDir: false, assetsDir: 'world/code', chunkSizeWarningLimit: 900, target: 'es2022' },
+  server: { port: 4321, strictPort: true, proxy: { '^/(home|about|experience|projects|contact|links|coming-soon|errors|_next)(/|$)': 'http://localhost:3000' } },
+  plugins: [{ name: 'site-url', transformIndexHtml: (html) => html.replaceAll('%SITE%', site) }],
+});
