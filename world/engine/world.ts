@@ -59,7 +59,7 @@ export class World {
   }
   actor(s: ActorSpec) { const a = new Actor(s); this.actors.push(a); this.root.add(a.root); a.onGround = s.bob ? undefined : (x, z) => this.ground(x, z); this.loads.push(a.load()); return a; }
   /** Someone to talk to. `say` may be lines, or a function for something special. */
-  person(id: string, name: string, role: string, s: ActorSpec, say: string[] | (() => void), more?: { label: string; run: () => void }[], verb = 'Talk', voice?: Voice) {
+  person(id: string, name: string, role: string, s: ActorSpec, say: string[] | (() => void), more?: { label: string; run: () => void }[], verb = 'Talk to', voice?: Voice) {
     const a = this.actor(s);
     this.items.push({ id, name, verb, at: a.root.position, r: 2.6, actor: a, top: (s.h ?? 1.75) + .35, run: () => { if (typeof say === 'function') return say(); this.g.ui.talk(name, role, say, more, a, voice ?? voiceOf(name, s.model, s.h)); } });
     return a;
