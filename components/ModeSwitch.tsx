@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { Box, Globe } from 'lucide-react';
+import { BASE } from '@/lib/base';
 import '@/styles/mode-switch.css';
 
 /** The world of the 3D site that holds the same things as a page. */
@@ -40,7 +41,7 @@ export default function ModeSwitch() {
         <Globe aria-hidden="true" />
         <span>Website</span>
       </button>
-      <a href={`/?go=1&at=${worldFor(path)}`} aria-label="3D world">
+      <a href={`${BASE}/?go=1&at=${worldFor(path)}`} aria-label="3D world">
         <Box aria-hidden="true" />
         <span>3D world</span>
       </a>

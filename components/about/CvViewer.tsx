@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { PDFDocumentProxy } from 'pdfjs-dist/legacy/build/pdf.mjs';
+import { BASE } from '@/lib/base';
 import { lockScroll, unlockScroll } from '@/lib/scroll-lock';
 import { prefersReducedMotion } from '@/lib/scripts/_util';
 import '@/styles/cv-viewer.css';
@@ -51,7 +52,7 @@ function toLink(url: string, rect: number[], vp: { width: number; height: number
     if (u.protocol === 'mailto:') { label = `Email ${u.pathname}`; newTab = false; }
     else if (u.protocol === 'tel:') { label = `Call ${decodeURIComponent(u.pathname)}`; newTab = false; }
     else if (!/^https?:$/.test(u.protocol)) return null;
-    else if (SITE_HOSTS.includes(u.hostname)) { href = u.pathname + u.search + u.hash; label = `Open ${href}`; newTab = false; }
+    else if (SITE_HOSTS.includes(u.hostname)) { href = BASE + u.pathname + u.search + u.hash; label = `Open ${u.pathname + u.search + u.hash}`; newTab = false; }
     else label = `Open ${u.hostname.replace(/^www\./, '')}${u.pathname.replace(/\/$/, '')}`;
   } catch { return null; }
   const [x1, y1] = vp.convertToViewportPoint(rect[0], rect[1]);

@@ -11,6 +11,7 @@ import SkipLink from '@/components/SkipLink';
 import PersonJsonLd from '@/components/PersonJsonLd';
 import Seasons from '@/components/Seasons';
 import { SEASON_GATE } from '@/lib/season';
+import { BASE } from '@/lib/base';
 import { SITE_URL } from '@/lib/site';
 
 // Union of every Google-Fonts family used across the original site, loaded once
@@ -57,7 +58,7 @@ export const metadata: Metadata = {
   description:
     'The portfolio of Ruchira Edirisinghe, a UI/UX engineer and game developer. See his product design, web and mobile UI/UX work, development projects and games.',
   applicationName: 'Ruchira Edirisinghe',
-  authors: [{ name: 'Ruchira Edirisinghe', url: '/' }],
+  authors: [{ name: 'Ruchira Edirisinghe', url: `${BASE}/` }],
   creator: 'Ruchira Edirisinghe',
   // './' resolves against each route's own path, so every page names itself
   // (on whatever domain SITE_URL points at) as the one URL to index.

@@ -12,6 +12,8 @@
    light part (code, fonts) is fetched.
    ════════════════════════════════════════ */
 
+import { BASE } from '../base';
+
 /** The pages the navigation leads to. */
 export const MAIN_ROUTES = ['/home/', '/about/', '/experience/', '/projects/', '/projects/development/', '/projects/graphic/', '/contact/', '/links/'];
 
@@ -50,7 +52,7 @@ const decode = (src: string) => {
 
 /** The images a page loads eagerly (its first screen), read from its static HTML. */
 async function pageImages(route: string) {
-  const html = await fetch(route).then((r) => (r.ok ? r.text() : ''));
+  const html = await fetch(BASE + route).then((r) => (r.ok ? r.text() : ''));
   const doc = new DOMParser().parseFromString(html, 'text/html');
   return Array.from(doc.querySelectorAll('img'))
     .filter((img) => img.getAttribute('loading') !== 'lazy')
@@ -71,7 +73,7 @@ export function warmSite(routes: string[]): Promise<void> {
     // Statically exported pages only: in development every route would have
     // to be compiled on the spot just to be read.
     if (process.env.NODE_ENV === 'production') {
-      jobs.push(Promise.all(routes.filter((r) => r !== here).map((r) =>
+      jobs.push(Promise.all(routes.filter((r) => BASE + r !== here).map((r) =>
         pageImages(r).then((srcs) => Promise.all(srcs.map(decode))).catch(() => {}))));
     }
   }

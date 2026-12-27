@@ -180,6 +180,11 @@ second terminal and open **http://localhost:4321**.
 > **Tip:** `npm run build` rewrites the `.next` folder. Stop `npm run dev` before you build,
 > or the running dev server will break.
 
+**Publishing:** every push to `main` is built and published to GitHub Pages by
+`.github/workflows/pages.yml`: **https://ruchiraedirisinghe.is-a.dev/ruchira-edirisinghe-portfolio/**.
+To build for a folder yourself, set `NEXT_PUBLIC_BASE_PATH` (for example `/my-folder`) and
+`NEXT_PUBLIC_SITE_URL` before `npm run build`.
+
 ---
 
 ## How the project is organised
