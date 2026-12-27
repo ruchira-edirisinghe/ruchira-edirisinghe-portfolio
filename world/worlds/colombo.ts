@@ -12,7 +12,7 @@ import { bench, lanternString, ctb, oruwa, palmParts, tuk } from './props';
    sea and Galle Face, east (+x) is the city, north (-z) is the Lotus Tower. */
 const RC = 430, SI = 'Gemunu';
 export default async function build(w: World, g: Game) {
-  const { kit: k, root } = w, D = g.ui.data, r = rnd(77); w.mood = { root: 58.27, chord: [0, 3, 7, 10], bright: 1.3, noise: { k: .06, f: 480, lfo: .12 }, bells: .6 }; w.hard = .7; w.far = 2600; w.sat = .1; w.exposure = 1.1; w.bloom = 1.05;
+  const { kit: k, root } = w, D = g.ui.data, r = rnd(77); w.mood = { music: 'colombo', step: 'stone', wet: .14, beds: [{ n: 'crickets', k: .16 }, { n: 'traffic', k: .3 }] }; w.far = 2600; w.sat = .1; w.exposure = 1.1; w.bloom = 1.05;
   w.setSky({ top: '#070716', mid: '#1b1230', low: '#0a0a18', nebula: ['#2a1a55', '#6a2f5e'], amount: .5, band: .7, seed: 11 }, 3500);
   w.setEnv((s) => { const p = (c: string, i: number, x: number, y: number, z: number, a: number, b: number, d: number) => { const m = new T.Mesh(new T.BoxGeometry(a, b, d), new T.MeshBasicMaterial({ color: new T.Color(c).multiplyScalar(i) })); m.position.set(x, y, z); s.add(m); }; s.background = new T.Color('#1a1630'); p('#ff9a55', 3.2, 10, 1.5, 0, .3, 3, 22); p('#ff5fa8', 3, 9, 4, -5, .3, 1.4, 6); p('#52d0ff', 2.6, 9, 4, 5, .3, 1.2, 6); p('#7d7cff', .9, 0, 9, 0, 9, .2, 24); p('#ffb469', 1.4, 0, 7, -12, 8, .5, .3); p('#2b4a70', 1, -10, 1, 0, .3, 5, 24); p('#0a0a10', 1, 0, -4, 0, 30, .1, 30); }, .05); w.env = .9;
   w.fog = new T.FogExp2('#2e1d48', .0014); w.hemi('#a9a4f0', '#6b4436', 1.7); w.setSun('#b9c4ff', 2.3, [-.45, 1, .35]); w.spawn = { x: 4.5, z: 37, yaw: Math.PI }; w.cam = { dist: 5, h: 1.6, pitch: .04, fov: 62 };

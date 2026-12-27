@@ -1,3 +1,4 @@
 @font-face { font-family: 'Montserrat'; src: url('/world/fonts/montserrat.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
-@font-face { font-family: 'Unbounded'; src: url('/world/fonts/unbounded.woff2') format('woff2'); font-weight: 200 900; font-display: swap; }
+@font-face { font-family: 'Epic Pro'; src: url('/world/fonts/epicpro.woff2') format('woff2'); font-display: swap; }
 @font-face { font-family: 'Gemunu'; src: url('/world/fonts/gemunu-sinhala.woff2') format('woff2'); font-weight: 800; font-display: swap; unicode-range: U+0D80-0DFF, U+200C-200D; }
+@font-face { font-family: 'Burgundia'; src: url('/world/fonts/burgundia.woff2') format('woff2'); font-display: swap; }

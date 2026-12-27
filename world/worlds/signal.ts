@@ -9,7 +9,7 @@ import { burst } from './library';
 
 /* A red plain just after sunset. Sixteen dishes wait for something to say. */
 export default async function build(w: World, g: Game) {
-  const { kit: k, root } = w, D = g.ui.data, P = D.person, r = rnd(12); w.mood = { root: 55, chord: [0, 7, 10, 14], bright: .9, noise: { k: .07, f: 340, lfo: .05 }, bells: .55 }; w.exposure = 1.08; w.hard = .5; w.far = 1900; w.sat = .03;
+  const { kit: k, root } = w, D = g.ui.data, P = D.person, r = rnd(12); w.mood = { music: 'signal', step: 'sand', wet: .16, beds: [{ n: 'gale', k: .4 }, { n: 'wind', k: .3 }] }; w.exposure = 1.08; w.far = 1900; w.sat = .03;
   w.setSky({ top: '#070a1c', mid: '#7a3b45', low: '#2a1418', nebula: ['#4a3a7a', '#c07a5a'], amount: .75, band: .32, seed: 8, sun: { dir: [-.55, .015, -1], color: '#ff9a5a', size: .0012, k: 2.6 } }, 7000); w.env = 1; w.fog = new T.FogExp2('#7a3f42', .0062); w.setSun('#ff9e6a', 3.2, [-.62, .26, -1]); w.hemi('#8a90d8', '#7a3626', .95); w.spawn = { x: 0, z: 25, yaw: Math.PI }; w.cam = { dist: 5.2, h: 1.6, pitch: .04, fov: 60 };
   w.shots = [{ from: [-7, 2.6, 27], to: [5, 4.4, 17], look: [0, 6, -20] }, { from: [24, 10, 4], to: [14, 7, -10], look: [-10, 5, -40] }];
   const hill = (x: number, z: number) => { const d = Math.hypot(x, z - 2); return smooth(30, 90, d) * 7 * (.5 + .5 * Math.sin(x * .05 + 1) * Math.cos(z * .04)) + smooth(12, 30, d) * (Math.sin(x * .31) * Math.cos(z * .27) * .35 + .1); }; w.ground = hill; w.bound = (p) => { const d = Math.hypot(p.x, p.z - 2); if (d > 40) { p.x *= 40 / d; p.z = 2 + (p.z - 2) * 40 / d; } };

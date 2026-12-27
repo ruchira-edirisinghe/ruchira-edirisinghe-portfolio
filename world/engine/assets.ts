@@ -25,9 +25,10 @@ const track = <V>(p: Promise<V>): Promise<V> => {
 /** Resolves when everything asked for so far has arrived. */
 export const settled = async () => { while (waiting.length) await Promise.all(waiting.splice(0)); pending = done = 0; };
 
+const tidy = (g: GLTF) => { for (const c of g.animations) c.tracks = c.tracks.filter((t) => !/Nub\.|Footsteps\.|\.scale$/.test(t.name)); return g; };
 export const model = (name: string) => {
   let p = models.get(name);
-  if (!p) { p = track(gltf.loadAsync(`/world/m/${name}.glb`)); models.set(name, p); }
+  if (!p) { p = track(gltf.loadAsync(`/world/m/${name}.glb`).then(tidy)); models.set(name, p); }
   return p;
 };
 
@@ -99,4 +100,20 @@ export function dispose(root: T.Object3D) {
   });
   // Anything still wanted is uploaded again the next time it is drawn.
   textures.forEach((t) => t.dispose());
+}
+
+/** Plant and rock scans come as a row of variants: this cuts the row into single pieces standing on their own origin. */
+const cut = new Map<string, Promise<{ geo: T.BufferGeometry; mat: T.Material; h: number }[][]>>();
+export function pieces(name: string) {
+  let p = cut.get(name); if (p) return p;
+  p = model(name).then((g) => {
+    const out: { geo: T.BufferGeometry; mat: T.Material; h: number }[][] = []; if (!g) return out; g.scene.updateMatrixWorld(true); const all: { geo: T.BufferGeometry; mat: T.Material; lo: number[]; hi: number[] }[] = [];
+    g.scene.traverse((m: any) => { if (!m.isMesh) return; const q = (m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone()) as T.BufferGeometry; for (const k of Object.keys(q.attributes)) { const a = q.attributes[k] as any; if (!['position', 'normal', 'uv'].includes(k)) { q.deleteAttribute(k); continue; } const f = new Float32Array(a.count * a.itemSize); for (let i = 0; i < a.count; i++) for (let c = 0; c < a.itemSize; c++) f[i * a.itemSize + c] = a.getComponent(i, c); q.setAttribute(k, new T.BufferAttribute(f, a.itemSize)); } q.applyMatrix4(m.matrixWorld); const x = q.attributes.position, lo: number[] = [], hi: number[] = []; for (let i = 0; i < x.count; i += 3) { const a = x.getX(i), b = x.getX(i + 1), c = x.getX(i + 2); lo.push(Math.min(a, b, c)); hi.push(Math.max(a, b, c)); } all.push({ geo: q, mat: m.material, lo, hi }); });
+    const n = 700, min = Math.min(...all.map((a) => a.lo.reduce((x, y) => Math.min(x, y), 1e9))), max = Math.max(...all.map((a) => a.hi.reduce((x, y) => Math.max(x, y), -1e9))), full = new Uint8Array(n + 1), at = (v: number) => Math.floor((v - min) / (max - min) * n); for (const a of all) for (let i = 0; i < a.lo.length; i++) for (let j = at(a.lo[i]); j <= at(a.hi[i]); j++) full[j] = 1;
+    const runs: [number, number][] = []; for (let i = 0; i <= n; i++) if (full[i]) { const s = i; while (i <= n && full[i]) i++; if (i - s > 6) runs.push([min + (s - .5) / n * (max - min), min + (i + .5) / n * (max - min)]); }
+    for (const [a, b] of runs) {
+      const set: { geo: T.BufferGeometry; mat: T.Material; h: number }[] = [], bx = new T.Box3(); for (const s of all) { const keep: number[] = []; for (let i = 0; i < s.lo.length; i++) if (s.lo[i] >= a && s.hi[i] <= b) keep.push(i); if (!keep.length) continue; const q = new T.BufferGeometry(); for (const k of Object.keys(s.geo.attributes)) { const src = s.geo.attributes[k] as T.BufferAttribute, z = src.itemSize * 3, f = new Float32Array(keep.length * z); keep.forEach((t, j) => f.set((src.array as Float32Array).subarray(t * z, t * z + z), j * z)); q.setAttribute(k, new T.BufferAttribute(f, src.itemSize)); } q.computeBoundingBox(); bx.union(q.boundingBox!); set.push({ geo: q, mat: s.mat, h: 0 }); }
+      const c = bx.getCenter(new T.Vector3()); for (const s of set) { s.geo.translate(-c.x, -bx.min.y, -c.z); s.h = bx.max.y - bx.min.y; } if (set.length) out.push(set);
+    } return out;
+  }); cut.set(name, p); return p;
 }

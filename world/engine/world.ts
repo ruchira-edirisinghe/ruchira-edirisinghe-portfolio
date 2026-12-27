@@ -1,25 +1,36 @@
 import * as T from 'three';
 import { Kit, clamp, signMesh, glow, std, panels, type Line } from './kit';
-import { Actor, type ActorSpec } from './actors';
+import { Actor, WOMEN, type ActorSpec } from './actors';
 import { spawnModel, surface, texture } from './assets';
 import { Mirror } from './water';
 import { wormhole } from './portal';
-import { bakeSky, starField, type SkySpec } from './sky';
-import type { Mood } from './audio';
+import { bakeSky, hdrSky, starField, type Hdr, type SkySpec } from './sky';
+import { Physics, type Shape } from './physics';
+import { rich } from './materials';
+import type { Air, Look } from './post';
+import type { Mood, Step, Voice } from './audio';
 import type { Game } from './game';
 
 export interface Item { id: string; name: string; verb: string; at: T.Vector3; r: number; run: () => void; actor?: Actor; portal?: string; stop?: boolean; hidden?: boolean; top?: number }
 export type Col = { x: number; z: number; r: number; h?: number } | { x: number; z: number; w: number; d: number; ry?: number; h?: number };
 export interface Shot { from: [number, number, number]; to: [number, number, number]; look: [number, number, number]; look2?: [number, number, number] }
 
+/** Everybody's own voice, always the same for the same name. */
+const voiceOf = (name: string, model: string, h = 1.7): Voice => { let k = 7; for (const c of name) k = (k * 31 + c.charCodeAt(0)) % 997; const r = k / 997, she = WOMEN.has(model), child = model === 'pupil' || model === 'boy' || h < 1.45; return { f: child ? 270 + r * 50 : she ? 182 + r * 48 : 96 + r * 42, size: child ? .74 : she ? .87 : .98 + r * .1, rate: .92 + ((k * 7) % 100) / 100 * .26 }; };
+
+/** The drawn map: simple shapes in metres, `r` is how far from `at` it reaches. */
+export interface Plan { r: number; at?: [number, number]; sea?: string; land?: string; shapes: { d?: string; c?: [number, number, number]; box?: [number, number, number, number, number?]; line?: [number, number][]; w?: number; fill?: string; t?: string; at?: [number, number]; size?: number }[] }
+
 /** Everything one dimension owns: its scenery, people, colliders and things to do. */
 export class World {
   root = new T.Group(); kit = new Kit(this.root); actors: Actor[] = []; items: Item[] = []; cols: Col[] = []; tick: ((dt: number, t: number) => void)[] = [];
   mirror?: Mirror; ground: (x: number, z: number) => number = () => 0; bound: (p: T.Vector3) => void = () => {};
-  spawn = { x: 0, z: 0, yaw: Math.PI }; cam = { dist: 4.8, h: 1.5, pitch: .12, fov: 58 }; shots: Shot[] = []; mood: Mood = { root: 55, chord: [0, 7, 12] };
-  sun?: T.DirectionalLight; fog?: T.FogExp2; env = 1; exposure = 1; sat = 0; bloom = 1; hard = 1; gravity = 1; bg?: T.Texture; envTex?: T.Texture; far = 1600; arrivals: Record<string, { x: number; z: number; yaw: number }> = {}; loads: Promise<unknown>[] = []; sky?: T.WebGLRenderTarget;
-  constructor(public g: Game, public id: string) {}
+  spawn = { x: 0, z: 0, yaw: Math.PI }; cam = { dist: 4.8, h: 1.5, pitch: .12, fov: 58 }; shots: Shot[] = []; gate?: { x: number; z: number; yaw: number }; mood: Mood = { music: 'station' }; air?: Air; tone: Look = {}; phys!: Physics; stepOn: (x: number, z: number) => Step | undefined = () => undefined; plan: Plan = { r: 22, shapes: [] };
+  sun?: T.DirectionalLight; fog?: T.FogExp2; env = 1; exposure = 1; sat = 0; bloom = 1; gravity = 1; bg?: T.Texture; envTex?: T.Texture; far = 1600; arrivals: Record<string, { x: number; z: number; yaw: number }> = {}; loads: Promise<unknown>[] = []; sky?: T.WebGLRenderTarget;
+  constructor(public g: Game, public id: string) { this.phys = new Physics(this); }
 
+  /** A photographed sky that also lights the world. */
+  async hdr(name: string, o: Hdr & { light?: boolean } = {}) { this.sky = await hdrSky(this.g.r, name, o); this.bg = this.sky.texture; if (o.light !== false) { const pm = new T.PMREMGenerator(this.g.r); this.envTex = pm.fromEquirectangular(this.sky.texture).texture; pm.dispose(); } }
   setSky(s: SkySpec, stars = 0, w = 2048) {
     this.sky = bakeSky(this.g.r, s, w); this.bg = this.sky.texture; const pm = new T.PMREMGenerator(this.g.r); this.envTex = pm.fromEquirectangular(this.sky.texture).texture; pm.dispose();
     if (stars) this.root.add(starField(stars));
@@ -39,16 +50,16 @@ export class World {
   circle(x: number, z: number, r: number, h = 99) { this.cols.push({ x, z, r, h }); }
 
   /** Places a model; returns its group at once and fills it when loaded. */
-  put(name: string, x: number, y: number, z: number, h?: number, ry = 0, o: { by?: 'y' | 'max'; col?: number; each?: (m: any) => void; cast?: boolean } = {}) {
+  put(name: string, x: number, y: number, z: number, h?: number, ry = 0, o: { by?: 'y' | 'max'; col?: number; each?: (m: any) => void; cast?: boolean; sss?: string } = {}) {
     const g = new T.Group(); g.position.set(x, y, z); g.rotation.y = ry; this.root.add(g); if (o.col) this.circle(x, z, o.col, y + (h ?? 2));
-    this.loads.push(spawnModel(name, h, o.by).then(({ root, clips }) => { root.traverse((m: any) => { if (m.isMesh) { if (o.cast === false) m.castShadow = false; o.each?.(m); } }); g.add(root); if (clips.length) { const mx = new T.AnimationMixer(root); mx.clipAction(clips.find((c) => /idle|swim|flying/i.test(c.name)) ?? clips[0]).play(); this.tick.push((dt) => mx.update(dt)); } g.userData.ready = true; }));
+    this.loads.push(spawnModel(name, h, o.by).then(({ root, clips }) => { root.traverse((m: any) => { if (m.isMesh) { for (const x of [m.material].flat()) if (x.isMeshStandardMaterial) rich(x, { own: true, scale: .5, bump: .12, stain: .18, rough: .2, ...(o.sss ? { sss: o.sss, glow: .5 } : {}) }); if (o.cast === false) m.castShadow = false; o.each?.(m); } }); g.add(root); if (clips.length) { const mx = new T.AnimationMixer(root); mx.clipAction(clips.find((c) => /idle|swim|flying/i.test(c.name)) ?? clips[0]).play(); this.tick.push((dt) => mx.update(dt)); } g.userData.ready = true; }));
     return g;
   }
   actor(s: ActorSpec) { const a = new Actor(s); this.actors.push(a); this.root.add(a.root); a.onGround = s.bob ? undefined : (x, z) => this.ground(x, z); this.loads.push(a.load()); return a; }
   /** Someone to talk to. `say` may be lines, or a function for something special. */
-  person(id: string, name: string, role: string, s: ActorSpec, say: string[] | (() => void), more?: { label: string; run: () => void }[], verb = 'Talk') {
+  person(id: string, name: string, role: string, s: ActorSpec, say: string[] | (() => void), more?: { label: string; run: () => void }[], verb = 'Talk', voice?: Voice) {
     const a = this.actor(s);
-    this.items.push({ id, name, verb, at: a.root.position, r: 2.6, actor: a, top: (s.h ?? 1.75) + .35, run: () => { if (typeof say === 'function') return say(); this.g.ui.talk(name, role, say, more, a); } });
+    this.items.push({ id, name, verb, at: a.root.position, r: 2.6, actor: a, top: (s.h ?? 1.75) + .35, run: () => { if (typeof say === 'function') return say(); this.g.ui.talk(name, role, say, more, a, voice ?? voiceOf(name, s.model, s.h)); } });
     return a;
   }
   item(id: string, name: string, verb: string, x: number, z: number, run: () => void, o: { y?: number; r?: number; stop?: boolean; top?: number } = {}) { const i: Item = { id, name, verb, at: new T.Vector3(x, o.y ?? this.ground(x, z), z), r: o.r ?? 2.6, run, stop: o.stop, top: o.top ?? 1.9 }; this.items.push(i); return i; }
@@ -74,16 +85,22 @@ export class World {
       k.box(steel, r * 2, .34, 1.5, 0, 0, 0); k.box(steel, r * 2.6, .16, 2.2, 0, 0, 0);
     }
     k.flush(); const l = new T.PointLight(d.tint, 16, 9, 2); l.position.set(0, cy, 1.2); g.add(l);
-    if (o.label !== false) { const s = signMesh([{ t: d.name, s: 112, f: 'Unbounded', w: 700 }, { t: d.page, s: 64, c: d.tint, w: 700 }], 3.4, .86, { k: 1.5 }); s.position.set(0, cy + r * 1.5 + .45, 0); g.add(s); }
+    if (o.label !== false) { const s = signMesh([{ t: d.name, s: 112, f: 'Epic Pro', w: 400 }, { t: d.page, s: 64, c: d.tint, w: 700 }], 3.4, .86, { k: 1.5 }); s.position.set(0, cy + r * 1.5 + .45, 0); g.add(s); }
     this.items.push({ id: 'gate-' + to, name: d.name, verb: 'Enter', at: g.position, r: 3, portal: to, top: cy + .2, run: () => this.g.travel(to) });
     const gate = { x, z, ry }; this.arrivals[to] = { x: x + Math.sin(ry) * 3.4, z: z + Math.cos(ry) * 3.4, yaw: ry };
     this.tick.push((dt) => { const p = this.g.player.pos, q = Math.hypot(p.x - gate.x, p.z - gate.z); const u = (hole.material as T.ShaderMaterial).uniforms.near; u.value += ((q < 4 ? 1 : 0) - u.value) * clamp(dt * 4); if (q < 1.05 && Math.abs(p.y - y) < 2 && this.g.mode === 'play') this.g.travel(to); });
     return g;
   }
-  async done() { await Promise.all(this.loads); this.kit.flush(); }
+  /** Something loose that can be pushed, kicked and thrown. */
+  toy(o: T.Object3D, shape: Shape, opt: { mass?: number; bounce?: number; sound?: string; float?: number } = {}) { this.phys.add(o, shape, opt); return o; }
+  async done() { await Promise.all(this.loads); this.kit.flush(); await this.phys.start(); }
+  /** The height underfoot: the ground, or the top of anything low enough to step or jump onto. */
+  floor(x: number, z: number, y: number) {
+    let h = this.ground(x, z); for (const c of this.cols) { if (c.h === undefined || c.h > y + .42 || c.h <= h || c.h > 90) continue; if ('r' in c) { if (Math.hypot(x - c.x, z - c.z) < c.r + .12) h = c.h; } else { const a = c.ry ?? 0, s = Math.sin(a), q = Math.cos(a), dx = x - c.x, dz = z - c.z; if (Math.abs(dx * q - dz * s) < c.w / 2 + .12 && Math.abs(dx * s + dz * q) < c.d / 2 + .12) h = c.h; } } return h;
+  }
   collide(p: T.Vector3, rad = .34) {
     for (const c of this.cols) {
-      if (c.h !== undefined && p.y > c.h - .15) continue;
+      if (c.h !== undefined && p.y > c.h - .43) continue;
       if ('r' in c) { const dx = p.x - c.x, dz = p.z - c.z, d = Math.hypot(dx, dz), m = c.r + rad; if (d < m && d > 1e-4) { p.x = c.x + dx / d * m; p.z = c.z + dz / d * m; } }
       else { const a = c.ry ?? 0, s = Math.sin(a), q = Math.cos(a), dx = p.x - c.x, dz = p.z - c.z, lx = dx * q - dz * s, lz = dx * s + dz * q, hx = c.w / 2 + rad, hz = c.d / 2 + rad; if (Math.abs(lx) < hx && Math.abs(lz) < hz) { const ox = hx - Math.abs(lx), oz = hz - Math.abs(lz); let nx = lx, nz = lz; if (ox < oz) nx = Math.sign(lx || 1) * hx; else nz = Math.sign(lz || 1) * hz; p.x = c.x + nx * q + nz * s; p.z = c.z - nx * s + nz * q; } }
     }
