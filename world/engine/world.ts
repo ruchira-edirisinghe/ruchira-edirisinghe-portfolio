@@ -18,14 +18,16 @@ export interface Shot { from: [number, number, number]; to: [number, number, num
 /** Everybody's own voice, always the same for the same name. */
 const voiceOf = (name: string, model: string, h = 1.7): Voice => { let k = 7; for (const c of name) k = (k * 31 + c.charCodeAt(0)) % 997; const r = k / 997, she = WOMEN.has(model), child = model === 'pupil' || model === 'boy' || h < 1.45; return { f: child ? 270 + r * 50 : she ? 182 + r * 48 : 96 + r * 42, size: child ? .74 : she ? .87 : .98 + r * .1, rate: .92 + ((k * 7) % 100) / 100 * .26 }; };
 
-/** The drawn map: simple shapes in metres, `r` is how far from `at` it reaches. */
-export interface Plan { r: number; at?: [number, number]; sea?: string; land?: string; shapes: { d?: string; c?: [number, number, number]; box?: [number, number, number, number, number?]; line?: [number, number][]; w?: number; fill?: string; t?: string; at?: [number, number]; size?: number }[] }
+/** One shape on the drawn map, in metres. */
+export type Mark = { c: [number, number, number] } | { box: [number, number, number, number, number?]; rx?: number } | { line: [number, number][]; w?: number } | { d: string };
+/** The drawn map: land, the paths over it, water in it, things that stand on it and trees. `r` is how far from `at` it reaches. */
+export interface Plan { r: number; at?: [number, number]; land: Mark[]; path?: Mark[]; water?: Mark[]; mark?: Mark[]; tree?: [number, number, number][] }
 
 /** Everything one dimension owns: its scenery, people, colliders and things to do. */
 export class World {
   root = new T.Group(); kit = new Kit(this.root); actors: Actor[] = []; items: Item[] = []; cols: Col[] = []; tick: ((dt: number, t: number) => void)[] = [];
   mirror?: Mirror; ground: (x: number, z: number) => number = () => 0; bound: (p: T.Vector3) => void = () => {};
-  spawn = { x: 0, z: 0, yaw: Math.PI }; cam = { dist: 4.8, h: 1.5, pitch: .12, fov: 58 }; shots: Shot[] = []; gate?: { x: number; z: number; yaw: number }; mood: Mood = { music: 'station' }; air?: Air; tone: Look = {}; phys!: Physics; stepOn: (x: number, z: number) => Step | undefined = () => undefined; plan: Plan = { r: 22, shapes: [] };
+  spawn = { x: 0, z: 0, yaw: Math.PI }; cam = { dist: 4.8, h: 1.5, pitch: .12, fov: 58 }; shots: Shot[] = []; gate?: { x: number; z: number; yaw: number }; mood: Mood = { music: 'station' }; air?: Air; tone: Look = {}; phys!: Physics; stepOn: (x: number, z: number) => Step | undefined = () => undefined; plan: Plan = { r: 22, land: [] }; /** Where the camera starts on arrival: how far behind, above and beside. */ crane: [number, number, number] = [20, 11, 5];
   sun?: T.DirectionalLight; fog?: T.FogExp2; env = 1; exposure = 1; sat = 0; bloom = 1; gravity = 1; bg?: T.Texture; envTex?: T.Texture; far = 1600; arrivals: Record<string, { x: number; z: number; yaw: number }> = {}; loads: Promise<unknown>[] = []; sky?: T.WebGLRenderTarget;
   constructor(public g: Game, public id: string) { this.phys = new Physics(this); }
 
@@ -87,7 +89,7 @@ export class World {
     k.flush(); const l = new T.PointLight(d.tint, 16, 9, 2); l.position.set(0, cy, 1.2); g.add(l);
     if (o.label !== false) { const s = signMesh([{ t: d.name, s: 112, f: 'Epic Pro', w: 400 }, { t: d.page, s: 64, c: d.tint, w: 700 }], 3.4, .86, { k: 1.5 }); s.position.set(0, cy + r * 1.5 + .45, 0); g.add(s); }
     this.items.push({ id: 'gate-' + to, name: d.name, verb: 'Enter', at: g.position, r: 3, portal: to, top: cy + .2, run: () => this.g.travel(to) });
-    const gate = { x, z, ry }; this.arrivals[to] = { x: x + Math.sin(ry) * 3.4, z: z + Math.cos(ry) * 3.4, yaw: ry };
+    const gate = { x, z, ry }; this.arrivals[to] = { x: x + Math.sin(ry) * 5.2, z: z + Math.cos(ry) * 5.2, yaw: ry };
     this.tick.push((dt) => { const p = this.g.player.pos, q = Math.hypot(p.x - gate.x, p.z - gate.z); const u = (hole.material as T.ShaderMaterial).uniforms.near; u.value += ((q < 4 ? 1 : 0) - u.value) * clamp(dt * 4); if (q < 1.05 && Math.abs(p.y - y) < 2 && this.g.mode === 'play') this.g.travel(to); });
     return g;
   }
