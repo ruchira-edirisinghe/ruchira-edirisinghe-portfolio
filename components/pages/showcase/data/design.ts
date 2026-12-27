@@ -66,7 +66,7 @@ export const DESIGN: DesignStudy[] = [
       ],
     },
     system: {
-      summary: 'A single bold red gradient (#FF5757 → #CD0505) stands out against plenty of white space and two blue-ash greys. Every neutral colour has documented opacity steps from 8% to 80%, so the same colours work on bright sections and on dark charcoal bands.',
+      summary: 'A single bold red gradient (#FF5757 to #CD0505) stands out against plenty of white space and two blue-ash greys. Every neutral colour has documented opacity steps from 8% to 80%, so the same colours work on bright sections and on dark charcoal bands.',
       colors: [
         { hex: '#FF5757', name: 'Red - light' }, { hex: '#CD0505', name: 'Red - deep' },
         { hex: '#7B7B94', name: 'Blue-ash' }, { hex: '#A9A9B9', name: 'Blue-ash light' },
@@ -269,7 +269,7 @@ export const DESIGN: DesignStudy[] = [
     interactions: [
       { icon: 'ArrowLeftRight', title: 'Foldable desktop sidebar', text: 'Experienced users can fold the navigation away to make more room for odds and history, or open it up when they’re browsing.' },
       { icon: 'Wallet', title: 'Wallet & loyalty', text: 'Your balance, bonuses, loyalty points and bet and BetBuilder history all live together in one wallet that’s built to feel trustworthy, and it works the same way on both devices.' },
-      { icon: 'Smartphone', title: 'Desktop ↔ mobile parity', text: 'Because both layouts share the same components, a bet you start on your desktop and finish on your phone never feels unfamiliar.' },
+      { icon: 'Smartphone', title: 'Desktop and mobile parity', text: 'Because both layouts share the same components, a bet you start on your desktop and finish on your phone never feels unfamiliar.' },
     ],
     outcome: {
       metrics: [{ value: '30+', label: 'Screens designed' }, { value: '2', label: 'Layouts on one system' }, { value: '9', label: 'Product areas' }],
@@ -711,7 +711,7 @@ export const DESIGN: DesignStudy[] = [
       { icon: 'ChartNoAxesColumnIncreasing', title: 'Four-step onboarding', text: 'Account, personal details, verification and confirmation, each on its own simple, easy-to-follow screen.' },
     ],
     outcome: {
-      metrics: [{ value: '3 clicks', label: 'To course discovery (down from 8)' }, { value: '98%', label: 'Onboarding completion (up from 42%)' }, { value: '12 → 5', label: 'Menu items to dashboard categories' }],
+      metrics: [{ value: '3 clicks', label: 'To course discovery (down from 8)' }, { value: '98%', label: 'Onboarding completion (up from 42%)' }, { value: '12 to 5', label: 'Menu items to dashboard categories' }],
       quote: 'Professional doesn’t have to mean boring. Treating learners like premium customers boosted engagement across every age group.',
       summary: 'A complete LMS redesign covering login, the dashboard, the course catalogue, course overviews, the learning player, profiles and a four-step onboarding.',
       challenge: 'Cutting down an old navigation with 15 links without hiding anything that managers and admins rely on.',
