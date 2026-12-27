@@ -38,7 +38,7 @@ export class LoadingProgressManager {
   private settleTimer: ReturnType<typeof setTimeout> | undefined;
 
   /** Wait on real work. Ignored once the load is complete (it's no longer critical). */
-  add(name: string, work: Promise<unknown>, weight = 1) {
+  add(name: string, work: Promise<unknown>, weight = 1, timeout = TASK_TIMEOUT) {
     if (this.done) return;
     const task: Task = { name, weight, settled: false, failed: false };
     this.tasks.push(task);
@@ -50,7 +50,7 @@ export class LoadingProgressManager {
       if (failed && process.env.NODE_ENV !== 'production') console.warn(`[loader] ${name} failed or timed out`);
       this.update();
     };
-    const timer = setTimeout(() => settle(true), TASK_TIMEOUT);
+    const timer = setTimeout(() => settle(true), timeout);
     work.then(() => settle(false), () => settle(true));
     this.update();
   }
