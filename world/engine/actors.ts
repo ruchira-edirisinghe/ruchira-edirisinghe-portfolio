@@ -27,7 +27,7 @@ export class Actor {
       const fix = (x: any) => { let q = seen.get(x); if (q) return q; q = x.clone(); const c = this.s.colors?.[x.name] ?? this.s.colors?.['*']; if (c) q.color.set(c); if (q.isMeshStandardMaterial) { const skin = /head|skin|body/i.test(x.name) && !!human; if (human) { q.metalness = 0; q.roughness = Math.max(.52, q.roughness ?? .7); } rich(q, { own: true, scale: human ? .22 : .5, bump: human ? .12 : .2, stain: human ? .08 : .15, rough: .25, ...(skin && /head/i.test(x.name) ? { sss: SKIN, glow: .35 } : {}) }); q.envMapIntensity = 1.1; } seen.set(x, q); return q; };
       m.material = Array.isArray(m.material) ? m.material.map(fix) : fix(m.material); this.s.each?.(m); for (const x of [m.material].flat()) if (/pistol/.test(x.name)) m.visible = false;
     });
-    const all = [...clips, ...(mv?.animations ?? [])]; if (all.length) { this.mixer = new T.AnimationMixer(root); for (const c of all) this.acts[c.name] ??= this.mixer.clipAction(c); this.play(this.s.idle ?? (this.acts.Idle ? 'Idle' : all[0].name)); this.mixer.update(Math.random() * 6); }
+    const all = [...clips, ...(mv?.animations ?? [])]; if (all.length) { this.mixer = new T.AnimationMixer(root); const names = new Set<string>(); root.traverse((o) => names.add(o.name)); for (const c of all) this.acts[c.name] ??= this.mixer.clipAction(c.tracks.every((t) => names.has(t.name.slice(0, t.name.lastIndexOf('.')))) ? c : new T.AnimationClip(c.name, c.duration, c.tracks.filter((t) => names.has(t.name.slice(0, t.name.lastIndexOf('.')))))); this.play(this.s.idle ?? (this.acts.Idle ? 'Idle' : all[0].name)); this.mixer.update(Math.random() * 6); }
     this.pet = !all.length; this.ready = true; this.yes(this); return this;
   }
   play(n: string, fade = .25, once = false) {

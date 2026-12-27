@@ -38,5 +38,7 @@ export class Physics {
   }
   /** Sends whatever is near `p` flying, as a kick, a click or a spell does. */
   push(p: T.Vector3, dir: T.Vector3, k: number, r = 1.2) { let n = 0; for (const t of this.toys) { if (!t.b) continue; const c = t.b.translation(), d = Math.hypot(c.x - p.x, c.y - p.y, c.z - p.z) - t.r; if (d > r) continue; const f = k * t.mass * (1 - Math.max(0, d) / r * .6); t.b.applyImpulse({ x: dir.x * f, y: dir.y * f, z: dir.z * f }, true); t.b.applyTorqueImpulse({ x: dir.z * f * .05, y: (Math.random() - .5) * f * .05, z: -dir.x * f * .05 }, true); n++; } return n; }
+  /** Sets one thing down somewhere, at rest. */
+  put(o: T.Object3D, x: number, y: number, z: number) { const t = this.toys.find((q) => q.o === o); if (t?.b) { t.b.setTranslation({ x, y, z }, true); t.b.setLinvel({ x: 0, y: 0, z: 0 }, true); t.b.setAngvel({ x: 0, y: 0, z: 0 }, true); } else o.position.set(x, y, z); }
   dispose() { this.w?.free(); this.w = undefined; this.toys = []; void this.from; }
 }
