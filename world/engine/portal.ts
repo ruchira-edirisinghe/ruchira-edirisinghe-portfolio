@@ -12,7 +12,7 @@ export function wormhole(img: string, tint: string, r = 1.7) {
     fragmentShader: `varying vec3 vN,vW;uniform sampler2D i;uniform float t,near;uniform vec3 c;${NOISE}
     void main(){vec2 n=vN.xy;float r=clamp(length(n),0.,1.);float a=atan(n.y,n.x);vec3 v=normalize(vW-cameraPosition);
       float sw=.35*pow(r,4.)*sin(t*.4)+.12*pow(r,3.);float ca=cos(sw),sa=sin(sw);vec2 q=mat2(ca,-sa,sa,ca)*n;
-      vec2 uv=vec2(.5)+q*(.30+.42*pow(r,5.))+vec2(atan(v.x,-v.z)*.06,-v.y*.12);uv=abs(mod(uv+1.,2.)-1.);uv=1.-abs(1.-uv);
+      vec2 uv=vec2(.5)+q*(.30+.42*pow(r,5.))+vec2(v.x*.08,-v.y*.12);uv=abs(mod(uv+1.,2.)-1.);uv=1.-abs(1.-uv);
       vec3 col=texture2D(i,uv).rgb*1.35;
       float st=pow(vn(vec2(a*14.+t*.3,r*3.-t*.5)),3.)*smoothstep(.72,.97,r);float rim=smoothstep(.86,.985,r);
       col=mix(col,c*(.35+st*5.),rim*.75);col+=c*pow(r,9.)*1.5+c*near*.12;float e=smoothstep(1.,.965,r);gl_FragColor=vec4(col,e);
