@@ -12,7 +12,7 @@ import { oruwa } from './props';
    first, and far away one wave the size of a mountain keeps coming. */
 const strip = (h: string) => h.replace(/<[^>]+>/g, '').replace(/&rsquo;/g, "'").replace(/&amp;/g, '&');
 export default async function build(w: World, g: Game) {
-  const { kit: k, root } = w, D = g.ui.data, E = D.experience, r = rnd(9); w.mood = { root: 61.7, chord: [0, 7, 14, 17], bright: 1.1, noise: { k: .12, f: 620, lfo: .09 }, bells: .35 }; w.exposure = 1.0; w.hard = .1; w.far = 2400; w.sat = .02;
+  const { kit: k, root } = w, D = g.ui.data, E = D.experience, r = rnd(9); w.mood = { music: 'sea', step: 'wet', wet: .16, beds: [{ n: 'waves', k: .5 }, { n: 'gale', k: .4 }] }; w.exposure = 1.0; w.far = 2400; w.sat = .02;
   w.setSky({ top: '#1d4a5c', mid: '#8fb9b4', low: '#1a3a44', sun: { dir: [.35, .16, -1], color: '#ffdca8', size: .0012, k: 4 }, clouds: .85, seed: 14 }, 0); w.env = .8; w.fog = new T.FogExp2('#7fa9a8', .0042); w.setSun('#ffe2b8', 3.6, [.5, .42, -1], 0); w.hemi('#c6e4e4', '#2c4a4c', .7); w.spawn = { x: 0, z: 26, yaw: Math.PI }; w.cam = { dist: 5.2, h: 1.6, pitch: .06, fov: 60 };
   w.shots = [{ from: [-6, 3, 30], to: [4, 5, 14], look: [0, 4, -30] }, { from: [-20, 9, -20], to: [-10, 6, -44], look: [6, 3, -60] }];
   w.ground = () => -.34; w.bound = (p) => { p.x = clamp(p.x, -34, 34); p.z = clamp(p.z, -92, 36); };

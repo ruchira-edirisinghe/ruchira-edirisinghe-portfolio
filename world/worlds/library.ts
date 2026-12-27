@@ -10,7 +10,7 @@ import { books } from './props';
    stairs drift, and the end wall is one tall window of coloured glass. */
 const W2 = 13, L2 = 34, H = 17;
 export default async function build(w: World, g: Game) {
-  const { kit: k, root } = w, D = g.ui.data, r = rnd(41), A = D.about; w.mood = { root: 65.4, chord: [0, 3, 7, 14], bright: .9, noise: { k: .02, f: 260 }, bells: .9 }; w.sat = -.06; w.exposure = 1.12; w.bloom = 1.1;
+  const { kit: k, root } = w, D = g.ui.data, r = rnd(41), A = D.about; w.mood = { music: 'library', step: 'wood', wet: .5, beds: [{ n: 'fire', k: .7, at: [0, 1, -14], r: 4 }] }; w.sat = -.06; w.exposure = 1.12; w.bloom = 1.1;
   w.setSky({ top: '#0a0820', mid: '#2a1748', low: '#0a0712', nebula: ['#5a2a90', '#c06ad0'], amount: .8, band: .55, seed: 31 }, 5200);
   w.setEnv((s) => { const p = (c: string, i: number, x: number, y: number, z: number, a: number, b: number, d: number) => { const m = new T.Mesh(new T.BoxGeometry(a, b, d), new T.MeshBasicMaterial({ color: new T.Color(c).multiplyScalar(i) })); m.position.set(x, y, z); s.add(m); }; s.background = new T.Color('#1a1018'); p('#ffab5a', 2.6, 0, 5, 0, 5, .3, 18); p('#a070ff', 2, 0, 5, -12, 8, 8, .3); p('#ff9a50', 1.6, -8, 2, 0, .3, 1, 16); p('#ff9a50', 1.6, 8, 2, 0, .3, 1, 16); p('#8a6cff', .7, 0, 10, 0, 16, .2, 24); p('#140c08', 1, 0, -4, 0, 24, .1, 30); }); w.env = .9;
   w.fog = new T.FogExp2('#1c1028', .009); w.hemi('#b9a0ff', '#6b3f1f', .9); w.setSun('#b8a4ff', 2.6, [.1, .62, -1]); w.spawn = { x: 0, z: 27, yaw: Math.PI }; w.cam = { dist: 5, h: 1.6, pitch: .05, fov: 60 };

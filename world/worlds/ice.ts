@@ -9,7 +9,7 @@ import { texture } from '../engine/assets';
 /* A frozen lake between hanging glaciers. My own apps are kept on the left
    shore, client work on the right, each one sealed in its own block of ice. */
 export default async function build(w: World, g: Game) {
-  const { kit: k, root } = w, D = g.ui.data, r = rnd(23); w.mood = { root: 73.4, chord: [0, 7, 11, 14], bright: 1.2, noise: { k: .09, f: 900, lfo: .07 }, bells: .8 }; w.exposure = 1.02; w.hard = .35; w.far = 1800; w.sat = .04;
+  const { kit: k, root } = w, D = g.ui.data, r = rnd(23); w.mood = { music: 'ice', step: 'snow', wet: .3, beds: [{ n: 'wind', k: .5 }, { n: 'gale', k: .2 }] }; w.exposure = 1.02; w.far = 1800; w.sat = .04;
   w.setSky({ top: '#071225', mid: '#29486e', low: '#122238', nebula: ['#0f5a5a', '#2a8a6a'], amount: .35, band: .6, seed: 52, sun: { dir: [-.7, .1, -.75], color: '#ffb98a', size: .0008, k: 2.4 } }, 4200); w.env = .95; w.fog = new T.FogExp2('#3a587c', .0085); w.setSun('#ffd0a8', 2.7, [-.7, .42, -.62]); w.hemi('#9cc4ff', '#35506e', 1.05); w.spawn = { x: 0, z: 27, yaw: Math.PI }; w.cam = { dist: 5.2, h: 1.6, pitch: .06, fov: 60 };
   w.shots = [{ from: [5, 3.2, 29], to: [-4, 5, 12], look: [0, 5, -20] }, { from: [-17, 6, 6], to: [-9, 4, -10], look: [-14, 2, -14] }];
   const hill = (x: number, z: number) => { const e = Math.hypot(x * .92, (z + 6) * .62); return smooth(9.5, 14, e) * 1.1 + smooth(22, 46, e) * 13 + smooth(8, 16, e) * (Math.sin(x * .5 + 1) * Math.cos(z * .37) * .35 + Math.sin(x * .19 - z * .23) * .5); }; w.ground = hill; w.bound = (p) => { const e = Math.hypot(p.x / 27, (p.z + 6) / 42); if (e > 1) { p.x /= e; p.z = (p.z + 6) / e - 6; } };
