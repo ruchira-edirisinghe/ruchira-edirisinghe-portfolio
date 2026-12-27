@@ -1,3 +1,4 @@
+import { resolve } from 'node:path';
 import { defineConfig } from 'vite';
 
 const site = (process.env.NEXT_PUBLIC_SITE_URL || 'https://ruchiraedirisinghe.vercel.app').replace(/\/+$/, '');
@@ -8,7 +9,8 @@ const site = (process.env.NEXT_PUBLIC_SITE_URL || 'https://ruchiraedirisinghe.ve
 export default defineConfig({
   root: import.meta.dirname,
   publicDir: '../public',
+  resolve: { alias: { '@': resolve(import.meta.dirname, '..') } },
   build: { outDir: '../out', emptyOutDir: false, copyPublicDir: false, assetsDir: 'world/code', chunkSizeWarningLimit: 900, target: 'es2022' },
-  server: { port: 4321, strictPort: true, proxy: { '^/(home|about|experience|projects|contact|links|coming-soon|errors|_next)(/|$)': 'http://localhost:3000' } },
+  server: { port: 4321, strictPort: true, fs: { allow: ['..'] }, proxy: { '^/(home|about|experience|projects|contact|links|coming-soon|errors|_next)(/|$)': 'http://localhost:3000' } },
   plugins: [{ name: 'site-url', transformIndexHtml: (html) => html.replaceAll('%SITE%', site) }],
 });

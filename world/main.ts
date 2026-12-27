@@ -1,18 +1,56 @@
+import '../styles/cosmic.css';
+import '../styles/mode-switch.css';
 import type { Data, UI } from './ui';
-/** The start screen. The page itself is plain HTML; the 3D code only loads from here. */
-const gate = document.getElementById('gate')!, status = document.getElementById('gate-status')!, q = new URLSearchParams(location.search);
-const fail = (why: string) => { document.documentElement.classList.add('no3d'); status.textContent = why; };
+import type { Game } from './engine/game';
+
+/**
+ * The start: the website's liquid intro plays while the world really loads, then
+ * drains away onto the astronaut, who waves and asks which way you want to go.
+ */
+const html = document.documentElement, $ = <E extends HTMLElement>(s: string) => document.querySelector<E>(s)!, gate = $('#gate'), status = $('#gate-status'), say = $('.g-say'), q = new URLSearchParams(location.search);
+const fail = (why: string) => { html.classList.add('no3d'); status.textContent = why; };
 const hasGL = () => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; } };
+const wait = (ms: number) => new Promise((f) => setTimeout(f, ms));
+
+let step = (_: number) => {}; const marks: { at: number; go: () => void }[] = [];
+const part = (at: number) => new Promise<void>((go) => marks.push({ at, go }));
+step = (f) => { for (const m of marks) if (f >= m.at) m.go(); };
+
+/** Resolves when the intro starts to drain (or at once without it). */
+async function intro(world: Promise<unknown>) {
+  if (!html.classList.contains('intro')) return world;
+  const [{ runIntro }, { whenRevealed }] = await Promise.all([import('../lib/cosmic/intro'), import('../lib/cosmic/controller')]), parts = [.1, .25, .4, .55, .7, .8].map((n) => ({ name: 'world ' + n, work: Promise.race([part(n), world.catch(() => {})]), weight: 2 }));
+  runIntro($('#cosmic'), { warm: false, watchdog: 60000, tasks: [...parts, { name: 'the world', work: world, weight: 4 }] }); await new Promise<void>((f) => whenRevealed(f));
+}
+
+/** Floods the screen with the website's page transition, then goes there. */
+async function leave(g: Game | null, href: string) {
+  try { sessionStorage.setItem('re-intro', '1'); } catch { /* private window */ } g?.sound.stop(); const { PageTransitions } = await import('../lib/cosmic/transition'); html.classList.add('leaving'); new PageTransitions($('#leave'), (h) => location.assign(h)).go(href); setTimeout(() => location.assign(href), 2600);
+}
+addEventListener('pageshow', (e) => { if (e.persisted) location.reload(); });
 
 async function boot() {
-  if (!hasGL()) return fail('This browser cannot show the 3D world, but the website has everything.');
-  const data: Promise<Data> = fetch('/world/data.json').then((r) => r.json());
-  const [{ Game }, { UI }] = await Promise.all([import('./engine/game'), import('./ui'), document.fonts.load('700 20px Unbounded'), document.fonts.load('600 20px Montserrat'), document.fonts.load("800 20px Gemunu", 'ක')]);
-  const g = new Game(document.getElementById('world') as HTMLCanvasElement, (q.get('q') as any) || undefined), ui: UI = new UI(g); g.ui = ui; ui.data = await data; (window as any).__g = g;
-  const at = q.get('at') ?? '', [w, stop] = at.split('/'), first = g.def(w) ? w : 'station';
-  await g.open(first); g.mode = 'gate'; requestAnimationFrame(g.loop); document.documentElement.classList.add('ready'); status.textContent = '';
-  const start = (how: 'play' | 'tour') => { gate.classList.add('gone'); document.body.classList.add('playing'); setTimeout(() => (gate.hidden = true), 700); g.view.snap = false; g.mode = 'play'; g.canvas.focus(); if (stop) g.goto(stop); if (how === 'tour') ui.tour(); };
-  document.querySelectorAll<HTMLButtonElement>('[data-start]').forEach((b) => { b.disabled = false; b.onclick = () => { if (b.dataset.start !== 'quiet') ui.sound(true); start(b.dataset.start === 'tour' ? 'tour' : 'play'); }; });
-  if (q.has('go')) start('play');
+  if (!hasGL()) { html.classList.remove('intro'); return fail('This browser cannot show the 3D world, but the website has everything.'); }
+  let g!: Game, ui!: UI; const at = q.get('at') ?? '', [w, stop] = at.split('/');
+  const world = (async () => {
+    const data: Promise<Data> = fetch('/world/data.json').then((r) => r.json());
+    const [{ Game }, { UI }] = await Promise.all([import('./engine/game'), import('./ui'), document.fonts.load('20px "Epic Pro"'), document.fonts.load('20px Burgundia'), document.fonts.load('600 20px Montserrat'), document.fonts.load("800 20px Gemunu", 'ක')]);
+    g = new Game($<HTMLCanvasElement>('#world'), (q.get('q') as any) || undefined); ui = new UI(g); g.ui = ui; ui.onLoad = step; ui.leave = (h) => leave(g, h); ui.data = await data; (window as any).__g = g;
+    await g.open(g.def(w) ? w : 'station'); g.mode = 'gate'; requestAnimationFrame(g.loop); html.classList.add('ready'); status.textContent = '';
+  })();
+  world.catch(() => html.classList.remove('intro')); await Promise.all([intro(world), world]);
+
+  const me = g.player.actor!, bubble = (t: string, voice = false) => { say.hidden = !t; say.textContent = t; if (t) { say.classList.remove('pop'); void say.offsetWidth; say.classList.add('pop'); } if (t && voice) g.sound.say(t, { f: 172, size: .95 }); }, HI = 'Hi! Which way shall we go?';
+  const head = () => { if (g.mode !== 'gate') return; const h = me.bones.Head; if (h) { const v = h.getWorldPosition(g.player.pos.clone()); v.y += .34; v.project(g.cam); say.style.transform = `translate(${(v.x * .5 + .5) * innerWidth}px,${(.5 - v.y * .5) * innerHeight}px)`; } requestAnimationFrame(head); };
+  let gone = false; const start = (how: 'play' | 'tour') => { gone = true; bubble(''); gate.classList.add('gone'); document.body.classList.add('playing'); setTimeout(() => (gate.hidden = true), 700); g.view.snap = false; g.view.settle = 1.8; g.turnRound = 1; g.view.pitch = g.w.cam.pitch; g.view.dist = g.w.cam.dist; g.mode = 'play'; g.canvas.focus(); if (stop) g.goto(stop); if (how === 'tour') ui.tour(); };
+  document.querySelectorAll<HTMLElement>('[data-start]').forEach((b) => { (b as HTMLButtonElement).disabled = false; const how = b.dataset.start!; const hi = how === 'site' ? 'Good choice. It is all there too.' : how === 'about' ? 'I had a lot of help.' : how === 'tour' ? 'Sit back, I will show you round.' : how === 'quiet' ? 'Shh. Quietly, then.' : 'Yes! I will walk with you.';
+    b.onpointerenter = () => { if (!gone) bubble(hi); }; b.onfocus = () => { if (!gone && b.matches(':focus-visible')) bubble(hi); }; b.onpointerleave = b.onblur = () => { if (!gone) bubble(HI); };
+    b.onclick = async (e) => {
+      if (how === 'site' && ((e as MouseEvent).ctrlKey || (e as MouseEvent).metaKey)) return; e.preventDefault(); if (gone) return; if (how === 'about') { ui.about(); return; } gone = true; if (how !== 'quiet') ui.sound(true); const r = b.getBoundingClientRect(); ui.burst((e as MouseEvent).clientX || r.left + r.width / 2, (e as MouseEvent).clientY || r.top + r.height / 2, true);
+      gate.classList.add('chosen'); me.gesture('Wave', 2.6); g.sound.hit('confirm'); setTimeout(() => bubble(how === 'site' ? 'See you there!' : 'Let us go!', true), 120); await wait(g.reduce ? 300 : 1500); if (how === 'site') leave(g, (b as HTMLAnchorElement).href); else start(how === 'tour' ? 'tour' : 'play');
+    }; });
+  if (q.has('go')) return start('play'); await wait(html.classList.contains('intro') ? 900 : 300); if (gone) return; head(); me.gesture('Wave', 2.6); bubble(HI);
+  // Left alone for a while, the astronaut tries again.
+  setInterval(() => { if (!gone && !document.hidden && me.busy <= 0) me.gesture(Math.random() < .6 ? 'Wave' : 'Cheer', 2.6); }, 14000);
 }
-boot().catch((e) => { console.error(e); fail('The 3D world could not start here, but the website has everything.'); });
+boot().catch((e) => { console.error(e); html.classList.remove('intro'); fail('The 3D world could not start here, but the website has everything.'); });

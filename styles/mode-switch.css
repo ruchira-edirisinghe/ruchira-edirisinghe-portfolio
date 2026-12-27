@@ -1,0 +1,38 @@
+/* The "Website | 3D world" switch in the top bar. One stylesheet for both
+   sides: components/ModeSwitch.tsx and world/ui.ts draw the same markup. */
+.msw {
+  display: inline-flex; gap: 2px; padding: 4px; border-radius: 999px;
+  background: rgba(16, 22, 48, 0.55);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16), 0 8px 24px rgba(2, 3, 10, 0.28);
+  -webkit-backdrop-filter: blur(14px) saturate(1.3); backdrop-filter: blur(14px) saturate(1.3);
+}
+.msw > * {
+  display: flex; align-items: center; height: 38px; padding: 0 11px; margin: 0; border: 0; border-radius: 999px;
+  background: none; color: rgba(255, 255, 255, 0.78); text-decoration: none; cursor: pointer; white-space: nowrap;
+  font: 600 13px/1 Montserrat, sans-serif; letter-spacing: 0.01em;
+  transition: background 0.25s, color 0.25s;
+}
+.msw > *:hover { color: #fff; background: rgba(255, 255, 255, 0.12); }
+.msw > .is-on { background: #fff; color: #070a1c; }
+.msw svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.msw span { overflow: hidden; max-width: 90px; padding-left: 8px; line-height: 20px; transition: max-width 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s, padding 0.45s cubic-bezier(0.22, 1, 0.36, 1); }
+.msw > :focus-visible { outline: 2px solid #9fd2ff; outline-offset: 2px; }
+.msw.is-min:not(:hover, :focus-within) span { max-width: 0; padding-left: 0; opacity: 0; }
+
+/* On the website: opposite the music button, or inside the phone's top bar. */
+.msw-site { position: fixed; top: 28px; right: 36px; z-index: 400; opacity: 0; animation: mswIn 0.8s cubic-bezier(0.22, 0.61, 0.36, 1) 0.5s forwards; }
+.pt-busy .msw-site { pointer-events: none; }
+@keyframes mswIn { from { opacity: 0; transform: translateY(-14px); } to { opacity: 1; transform: none; } }
+body:is(.menu-open, .modal-open, .modal-active) .msw-site { visibility: hidden; }
+@media (max-width: 1360px) { .msw-site:not(:hover, :focus-within) span { max-width: 0; padding-left: 0; opacity: 0; } }
+@media (max-width: 900px) {
+  .msw-site { top: 21px; right: 68px; z-index: 451; padding: 3px; }
+  .msw-site > * { height: 34px; padding: 0 8px; }
+  .msw-site span, .msw-site:hover span, .msw-site:focus-within span { display: none; }
+  /* The logo makes room: it sits between the music button and the switch. */
+  body #mobile-topbar .mobile-logo-link { left: calc((100% - 126px + 44px) / 2); }
+  body #mobile-topbar .mobile-logo { height: clamp(24px, 7.4vw, 32px); }
+}
+@media (prefers-reduced-motion: reduce) { .msw-site { animation-duration: 0.01ms; animation-delay: 0s; } .msw span { transition: none; } }
+/* The home page has no phone top bar, so the switch takes the corner. */
+@media (max-width: 900px) { body:not(:has(#mobile-topbar)) .msw-site { right: 16px; } }

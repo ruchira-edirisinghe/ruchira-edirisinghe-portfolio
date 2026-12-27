@@ -39,7 +39,16 @@ const PHOTO = { sm: '/Images/intro/cosmic-cliffs-sm.webp', lg: '/Images/intro/co
 const SEQUENCE: (number | 'photo')[] = [0, 'photo', 1, 3];
 const STATUS = ['Charting the void', 'Through the Cosmic Cliffs', 'Bending starlight', 'Ready for launch'];
 
-export function runIntro(root: HTMLElement): () => void {
+/** What else to wait for. The 3D world (world/main.ts) loads itself behind the same intro. */
+export interface IntroOptions {
+  tasks?: { name: string; work: Promise<unknown>; weight?: number }[];
+  /** Fetch the other pages too (the website does). */
+  warm?: boolean;
+  watchdog?: number;
+}
+
+export function runIntro(root: HTMLElement, options: IntroOptions = {}): () => void {
+  const { tasks = [], warm = true, watchdog: limit = WATCHDOG_MS } = options;
   const html = document.documentElement;
   const q = <T extends Element>(sel: string) => root.querySelector(sel) as T;
   const meta = q<HTMLElement>('.cz-meta');
@@ -81,7 +90,8 @@ export function runIntro(root: HTMLElement): () => void {
   collectInitial(load);
   // The other pages' models, music, code and first-screen images, so the
   // visit never stalls on them later (it waits on them for a few seconds at most).
-  load.add('the rest of the site', warmSite(MAIN_ROUTES), 2);
+  if (warm) load.add('the rest of the site', warmSite(MAIN_ROUTES), 2);
+  for (const t of tasks) load.add(t.name, t.work, t.weight, limit);
 
   // The photo is one of the scenes: the load waits for it like any image. It
   // goes up to the GPU between pours (sceneAt), never in the middle of one.
@@ -267,7 +277,7 @@ export function runIntro(root: HTMLElement): () => void {
     stage?.destroy();
   }
 
-  const watchdog = setTimeout(leave, WATCHDOG_MS);
+  const watchdog = setTimeout(leave, limit);
   skip.addEventListener('click', leave);
 
   return cleanup;

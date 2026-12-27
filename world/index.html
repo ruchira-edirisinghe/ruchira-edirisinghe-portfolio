@@ -6,8 +6,9 @@
     <title>Ruchira Edirisinghe - 3D World</title>
     <meta name="description" content="Step aboard Horizon Station and walk through six worlds of games, apps and design by Ruchira Edirisinghe, a UI/UX engineer and game developer from Sri Lanka. Or open the website." />
     <link rel="canonical" href="%SITE%/" />
-    <meta name="theme-color" content="#08090d" />
+    <meta name="theme-color" content="#02030a" />
     <meta name="color-scheme" content="dark" />
+    <meta name="darkreader-lock" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Ruchira Edirisinghe" />
     <meta property="og:title" content="Ruchira Edirisinghe - 3D World" />
@@ -19,25 +20,48 @@
     <link rel="icon" href="/Images/favicon/icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/Images/favicon/apple-touch-icon.png" />
     <link rel="manifest" href="/Images/favicon/site.webmanifest" />
-    <link rel="preload" as="image" href="/world/still/start.webp" />
+    <script>
+      // The same liquid intro as the website covers the load, except for crawlers.
+      if (!/bot|crawl|spider|slurp|lighthouse|headless|preview/i.test(navigator.userAgent) || /[?&]intro/.test(location.search)) document.documentElement.classList.add('intro');
+    </script>
     <link rel="stylesheet" href="./fonts.css" />
+    
+    
     <link rel="stylesheet" href="./world.css" />
   </head>
   <body>
     <canvas id="world" tabindex="-1" aria-label="3D world"></canvas>
     <div id="hud"></div>
     <main id="gate">
-      <h1><img src="/Images/logo.svg" alt="Ruchira Edirisinghe" width="1034" height="237" /><span>UI/UX Engineer &amp; Game Developer</span></h1>
-      <div class="g-pick">
+      <div class="g-box">
+        <h1><img src="/Images/logo.svg" alt="Ruchira Edirisinghe" width="1034" height="237" /><span>UI/UX Engineer &amp; Game Developer</span></h1>
         <p class="g-ask">How would you like to look around?</p>
         <div class="g-two">
-          <button class="g-go" data-start="play" disabled><b>Enter the 3D world</b><span>Walk a space station, meet its crew and step through gates to six worlds.</span><i class="g-load" aria-hidden="true"></i></button>
-          <a class="g-site" href="/home/"><b>Just the website</b><span>Every project and page, the usual way.</span></a>
+          <button class="g-go" data-start="play" disabled><b>Enter the 3D world</b><span>Walk a space station, meet its crew and step through gates to six worlds.</span></button>
+          <a class="g-site" data-start="site" href="/home/"><b>Open the website</b><span>Every project and page, the usual way.</span></a>
         </div>
-        <p class="g-more"><button data-start="tour" disabled>Take the one-minute tour</button><button data-start="quiet" disabled>Enter without sound</button><span id="gate-status" role="status"></span></p>
+        <p class="g-more"><button data-start="tour" disabled>One-minute tour</button><button data-start="quiet" disabled>Enter without sound</button><button data-start="about" disabled>About and credits</button><span id="gate-status" role="status"></span></p>
       </div>
+      <p class="g-say" aria-live="polite" hidden></p>
       <noscript><p>The 3D world needs JavaScript. <a href="/home/">The website</a> has the same work.</p></noscript>
     </main>
+    <div id="cosmic" class="czr">
+      <canvas class="cz-gl" aria-hidden="true"></canvas>
+      <img class="cz-fallback" src="/Images/logo.svg" alt="" aria-hidden="true" draggable="false" data-loader-ignore />
+      <p class="cz-tag" aria-hidden="true">Seven worlds, one astronaut</p>
+      <div class="cz-meta" role="progressbar" aria-label="Loading the 3D world" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <div class="cz-count" aria-hidden="true"><span class="cz-num">0</span><small>%</small></div>
+        <span class="cz-track" aria-hidden="true"><i></i></span>
+        <span class="cz-status"><i>Charting the void</i></span>
+      </div>
+      <p class="cz-credit">Cosmic Cliffs, Carina Nebula · NASA, ESA, CSA, STScI</p>
+      <button type="button" class="cz-skip" hidden>Skip</button>
+    </div>
+    <div class="pt" id="leave" data-state="idle" aria-hidden="true">
+      <div class="pt-fallback"><img src="/Images/logo-mark.svg" alt="" draggable="false" data-loader-ignore loading="lazy" /></div>
+      <canvas class="pt-gl"></canvas>
+      <p class="pt-tag"></p>
+    </div>
     <script type="module" src="./main.ts"></script>
   </body>
 </html>

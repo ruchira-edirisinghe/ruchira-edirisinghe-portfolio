@@ -5,6 +5,7 @@ import './globals.css';
 import ExternalGuard from '@/components/ExternalGuard';
 import ScrollReveal from '@/components/ScrollReveal';
 import CosmicPreloader from '@/components/cosmic/CosmicPreloader';
+import ModeSwitch from '@/components/ModeSwitch';
 import PageTransitionOverlay from '@/components/cosmic/PageTransitionOverlay';
 import SkipLink from '@/components/SkipLink';
 import PersonJsonLd from '@/components/PersonJsonLd';
@@ -129,7 +130,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <link rel="stylesheet" href={GOOGLE_FONTS_HREF} />
         <PersonJsonLd />
       </head>
-      <body><SkipLink /><CosmicPreloader /><PageTransitionOverlay /><Seasons />{children}<ScrollReveal /><ExternalGuard /><Analytics /><SpeedInsights /></body>
+      <body><SkipLink /><CosmicPreloader /><PageTransitionOverlay /><ModeSwitch /><Seasons />{children}<ScrollReveal /><ExternalGuard /><Analytics /><SpeedInsights /></body>
     </html>
   );
 }
