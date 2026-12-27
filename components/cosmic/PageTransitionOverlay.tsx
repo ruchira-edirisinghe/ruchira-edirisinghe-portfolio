@@ -1,6 +1,7 @@
 'use client';
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
+import { BASE } from '@/lib/base';
 import { onTagline } from '@/lib/cosmic/controller';
 import { MAIN_ROUTES } from '@/lib/cosmic/warm';
 import type { PageTransitions } from '@/lib/cosmic/transition';
@@ -36,7 +37,7 @@ export default function PageTransitionOverlay() {
       if (gone || !root.current) return;
       pt.current = new PageTransitions(root.current, (href) => {
         // The 3D world is a separate page (world/): the flood covers a real load.
-        if (/^\/(\?|$)/.test(href)) location.assign(href);
+        if (/^\/(\?|$)/.test(href)) location.assign(BASE + href);
         else router.push(href);
       });
       if (document.documentElement.classList.contains('pt-cover')) pt.current.initial();
@@ -60,11 +61,11 @@ export default function PageTransitionOverlay() {
       if (!a || (a.target && a.target !== '_self') || a.hasAttribute('download') || a.closest('[data-no-transition]')) return;
       let url: URL;
       try { url = new URL(a.href, location.href); } catch { return; }
-      if (url.origin !== location.origin || url.pathname === location.pathname) return;
+      if (url.origin !== location.origin || !url.pathname.startsWith(`${BASE}/`) || url.pathname === location.pathname) return;
       const html = document.documentElement;
       if (!pt.current || html.classList.contains('intro')) return; // let the link work normally
       e.preventDefault();
-      pt.current.go(url.pathname + url.search + url.hash);
+      pt.current.go(url.pathname.slice(BASE.length) + url.search + url.hash);
     };
     document.addEventListener('click', onClick, true);
     return () => document.removeEventListener('click', onClick, true);

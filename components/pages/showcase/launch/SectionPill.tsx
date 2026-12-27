@@ -1,6 +1,7 @@
 'use client';
 import { type CSSProperties, useEffect, useRef, useState } from 'react';
 import { Icon } from '@/components/ui/Icon';
+import { BASE } from '@/lib/base';
 import type { Link } from '../types';
 import { LinkIcon } from './LaunchHero';
 import '@/styles/section-pill.css';
@@ -17,7 +18,7 @@ function goBack() {
   let sameSite = false;
   try { sameSite = !!document.referrer && new URL(document.referrer).origin === location.origin; } catch { /* no referrer */ }
   if (nav?.canGoBack || (nav === undefined && sameSite && history.length > 1)) { history.back(); return; }
-  location.href = document.querySelector<HTMLAnchorElement>('.back-link')?.href ?? '/home/';
+  location.href = document.querySelector<HTMLAnchorElement>('.back-link')?.href ?? `${BASE}/home/`;
 }
 
 /** A short word for the pill's action button, from the project's first link. */

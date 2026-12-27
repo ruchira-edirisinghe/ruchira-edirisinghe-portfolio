@@ -20,7 +20,7 @@
     "build:world": "vite build --config world/vite.config.mjs",
     "test": "node tests/site.mjs",
     "test:world": "node tests/world.mjs",
-    "postbuild": "npm run build:world && node scripts/netlify-headers.mjs && node scripts/csp-hashes.mjs"
+    "postbuild": "npm run build:world && node scripts/netlify-headers.mjs && node scripts/base-path.mjs && node scripts/csp-hashes.mjs"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "^0.21.0",

@@ -2,6 +2,8 @@
 const nextConfig = {
   // Build to plain static HTML/JS in `out/` - deployable to any static host.
   output: 'export',
+  // Served from a folder (GitHub Pages) when set; see scripts/base-path.mjs.
+  basePath: process.env.NEXT_PUBLIC_BASE_PATH || '',
   // Pin the workspace root to this project (a stray lockfile in the user's home
   // dir otherwise makes Next infer the wrong root).
   outputFileTracingRoot: import.meta.dirname,
