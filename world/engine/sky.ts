@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { NOISE, rnd, TAU } from './kit';
+import { texture } from './assets';
 
 export interface SkySpec {
   top: string; mid: string; low: string;          // the gradient, from overhead to below the horizon
@@ -33,6 +34,26 @@ export function bakeSky(r: T.WebGLRenderer, s: SkySpec, w = 2048) {
   r.setRenderTarget(rt); r.render(sc, cam); r.setRenderTarget(old);
   m.dispose(); q.geometry.dispose();
   return rt;
+}
+
+export interface Hdr { rot?: number; k?: number; top?: string; low?: string; night?: number; stars?: number; paint?: string }
+/**
+ * A photographed high-range sky, unpacked from a small image. `top` and `low`
+ * colour it, `night` pulls the zenith dark, `stars` brings the Milky Way through
+ * and `paint` adds anything else (moons, aurora) as shader code on `col` and `d`.
+ */
+export async function hdrSky(r: T.WebGLRenderer, name: string, o: Hdr = {}, w = 2048) {
+  const get = (n: string) => new Promise<T.Texture>((f) => texture(`/world/sky/${n}.webp`, false, f)), [a, b] = await Promise.all([get(name), o.stars ? get('stars') : null]);
+  const rt = new T.WebGLRenderTarget(w, w / 2, { type: T.HalfFloatType, minFilter: T.LinearFilter, magFilter: T.LinearFilter, depthBuffer: false }); rt.texture.mapping = T.EquirectangularReflectionMapping; rt.texture.wrapS = T.RepeatWrapping;
+  for (const t of [a, b]) if (t) { t.wrapS = T.RepeatWrapping; t.generateMipmaps = false; t.minFilter = T.LinearFilter; t.needsUpdate = true; }
+  const m = new T.ShaderMaterial({ vertexShader: quadVS, depthTest: false, depthWrite: false, uniforms: { a: { value: a }, b: { value: b }, tc: { value: new T.Color(o.top ?? '#ffffff') }, lc: { value: new T.Color(o.low ?? '#ffffff') }, p: { value: new T.Vector4((o.rot ?? 0) / TAU, o.k ?? 1, o.night ?? 0, o.stars ?? 0) } },
+    fragmentShader: `varying vec2 vUv;uniform sampler2D a,b;uniform vec3 tc,lc;uniform vec4 p;${NOISE}
+    vec3 hdr(sampler2D s,vec2 u){vec3 q=textureLod(s,u,0.).rgb;q*=q;return q/(1.004-q)*1.2;}
+    void main(){float ph=(vUv.x-.5)*6.2831853,th=(vUv.y-.5)*3.14159265;vec3 d=vec3(cos(th)*cos(ph),sin(th),cos(th)*sin(ph));vec2 u=vec2(vUv.x-p.x,vUv.y);
+      vec3 col=hdr(a,u)*p.y*mix(lc,tc,smoothstep(-.05,.6,d.y));col*=mix(1.,1.-p.z,smoothstep(0.,.7,d.y));if(p.w>0.)col+=hdr(b,vec2(vUv.x+.13,vUv.y))*p.w*smoothstep(.0,.35,d.y);
+      ${o.paint ?? ''}
+      gl_FragColor=vec4(min(col,vec3(400.)),1.);}` });
+  const q = new T.Mesh(new T.PlaneGeometry(2, 2), m), sc = new T.Scene(), old = r.getRenderTarget(); q.frustumCulled = false; sc.add(q); r.setRenderTarget(rt); r.render(sc, new T.Camera()); r.setRenderTarget(old); m.dispose(); q.geometry.dispose(); return rt;
 }
 
 /** Thousands of stars, each with its own colour and twinkle. */

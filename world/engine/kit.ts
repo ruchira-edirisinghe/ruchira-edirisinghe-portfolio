@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { surface } from './assets';
+import { rich, type Rich } from './materials';
 
 export const rnd = (seed: number) => () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -47,8 +48,10 @@ export const grime = <M extends T.Material>(m: M, amount = 0.35, scale = 0.12) =
 }) as M;
 export { worldPos };
 
-export const std = (p: T.MeshStandardMaterialParameters) => new T.MeshStandardMaterial({ roughness: 0.6, metalness: 0, ...p });
-export const pbr = (id: string, tile = 2, p: T.MeshStandardMaterialParameters = {}, g = 0.35) => grime(new T.MeshStandardMaterial({ ...surface(id, tile), roughness: 1, metalness: 0, ...p }), g);
+export const std = (p: T.MeshStandardMaterialParameters, o: Rich = {}) => rich(new T.MeshStandardMaterial({ roughness: 0.6, metalness: 0, ...p }), { bump: p.normalMap ? .18 : .45, stain: p.map ? .22 : .4, ...o });
+/** Lacquer, glass and wet paint: a clear coat over the colour. */
+export const coat = (p: T.MeshPhysicalMaterialParameters, o: Rich = {}) => rich(new T.MeshPhysicalMaterial({ roughness: .5, clearcoat: 1, clearcoatRoughness: .12, ...p }), { bump: .15, stain: .2, ...o });
+export const pbr = (id: string, tile = 2, p: T.MeshStandardMaterialParameters = {}, g = 0.35) => grime(rich(new T.MeshStandardMaterial({ ...surface(id, tile), roughness: 1, metalness: 0, ...p }), { bump: .22, stain: .25, scale: .8 }), g);
 /** A light: brighter than white, so the bloom picks it up. */
 export const glow = (c: T.ColorRepresentation, k = 3) => new T.MeshBasicMaterial({ color: new T.Color(c).multiplyScalar(k), toneMapped: false });
 
@@ -59,13 +62,31 @@ export const mat4 = (x: number, y: number, z: number, ry = 0, rx = 0, rz = 0, s:
   return M4.compose(V.set(x, y, z), Q, S).clone();
 };
 
-/** Gives a box texture coordinates in metres, so bricks keep their size. */
-export function boxGeo(w: number, h: number, d: number, bevel = 0) {
-  const g = new T.BoxGeometry(w, h, d), uv = g.attributes.uv as T.BufferAttribute;
-  const dims = [[d, h], [d, h], [w, d], [w, d], [w, h], [w, h]];
-  for (let f = 0; f < 6; f++) for (let i = 0; i < 4; i++) { const n = f * 4 + i; uv.setXY(n, uv.getX(n) * dims[f][0], uv.getY(n) * dims[f][1]); }
-  void bevel;
-  return g;
+/**
+ * A box with softened edges and texture coordinates in metres. Real things have
+ * no razor edges: the thin bevel is what catches the light.
+ */
+export function boxGeo(w: number, h: number, d: number, bevel = Math.min(.035, Math.min(w, h, d) * .16)) {
+  const x = w / 2, y = h / 2, z = d / 2, b = bevel, P: number[] = [], N: number[] = [], U: number[] = [], I: number[] = [];
+  const quad = (p: number[][], n: number[][], ax: 0 | 1 | 2) => {
+    const o = P.length / 3, e1 = p[1].map((v, i) => v - p[0][i]), e2 = p[2].map((v, i) => v - p[0][i]), c = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]], out = c[0] * n[0][0] + c[1] * n[0][1] + c[2] * n[0][2] > 0;
+    p.forEach((q, i) => { P.push(...q); N.push(...n[i]); U.push(...(ax === 0 ? [q[2] + z, q[1] + y] : ax === 1 ? [q[0] + x, q[2] + z] : [q[0] + x, q[1] + y])); });
+    const t = p.length === 4 ? [0, 1, 2, 0, 2, 3] : [0, 1, 2]; for (let i = 0; i < t.length; i += 3) I.push(o + t[i], o + t[i + (out ? 1 : 2)], o + t[i + (out ? 2 : 1)]);
+  };
+  const X = [1, 0, 0], Y = [0, 1, 0], Z = [0, 0, 1], S = (v: number[], s: number) => v.map((k) => k * s);
+  const fx = (s: number, j: number, k: number) => [s * x, j * (y - b), k * (z - b)], fy = (s: number, i: number, k: number) => [i * (x - b), s * y, k * (z - b)], fz = (s: number, i: number, j: number) => [i * (x - b), j * (y - b), s * z];
+  for (const s of [-1, 1]) {
+    quad([fx(s, -1, -1), fx(s, 1, -1), fx(s, 1, 1), fx(s, -1, 1)], [0, 0, 0, 0].map(() => S(X, s)), 0);
+    quad([fy(s, -1, -1), fy(s, 1, -1), fy(s, 1, 1), fy(s, -1, 1)], [0, 0, 0, 0].map(() => S(Y, s)), 1);
+    quad([fz(s, -1, -1), fz(s, 1, -1), fz(s, 1, 1), fz(s, -1, 1)], [0, 0, 0, 0].map(() => S(Z, s)), 2);
+    for (const t of [-1, 1]) {
+      quad([fx(s, t, -1), fx(s, t, 1), fy(t, s, 1), fy(t, s, -1)], [S(X, s), S(X, s), S(Y, t), S(Y, t)], 0);
+      quad([fx(s, -1, t), fx(s, 1, t), fz(t, s, 1), fz(t, s, -1)], [S(X, s), S(X, s), S(Z, t), S(Z, t)], 0);
+      quad([fy(s, -1, t), fy(s, 1, t), fz(t, 1, s), fz(t, -1, s)], [S(Y, s), S(Y, s), S(Z, t), S(Z, t)], 1);
+      for (const q of [-1, 1]) quad([fx(s, t, q), fy(t, s, q), fz(q, s, t)], [S(X, s), S(Y, t), S(Z, q)], 0);
+    }
+  }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); g.setIndex(I); return g;
 }
 export function scaleUV(g: T.BufferGeometry, u: number, v: number) {
   const a = g.attributes.uv as T.BufferAttribute; if (!a) return g;

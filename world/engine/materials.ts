@@ -1,0 +1,81 @@
+import * as T from 'three';
+
+/**
+ * What makes every surface look worn and real: fine procedural relief, uneven
+ * polish and soft stains, light that scatters inside skin, wax, leaves and ice,
+ * and shadows that are sharp where things touch and soft further out.
+ */
+const chunk = T.ShaderChunk as unknown as Record<string, string>;
+const swap = (name: string, from: string, to: string) => { if (!chunk[name].includes(from)) { console.warn('shader part moved:', name); return; } chunk[name] = chunk[name].replace(from, to); };
+
+// ---- light under the surface, for every kind of light at once
+swap('lights_physical_pars_fragment', 'vec3 irradiance = dotNL * directLight.color;', `vec3 irradiance = dotNL * directLight.color;
+	#ifdef SSS
+	{ float nl = dot( geometryNormal, directLight.direction );
+		vec3 wrap = clamp( ( vec3( nl ) + uSss.rgb * .55 ) / ( 1. + uSss.rgb * .55 ), 0., 1. );
+		float back = pow( clamp( dot( geometryViewDir, -normalize( directLight.direction + geometryNormal * .35 ) ), 0., 1. ), 3. );
+		reflectedLight.directDiffuse += max( wrap - vec3( dotNL ), vec3( 0. ) ) * directLight.color * BRDF_Lambert( material.diffuseColor ) * ( .35 + uSss.rgb );
+		reflectedLight.directDiffuse += uSss.rgb * uSss.a * ( back + .12 ) * directLight.color * BRDF_Lambert( material.diffuseColor ) * 1.6; }
+	#endif`);
+
+// ---- soft shadows: the further the thing casting it, the softer the edge
+const pcf = 'float radius = shadowRadius * texelSize.x;', five = /shadow = \([\s\S]*?\) \* 0\.2;/;
+if (chunk.shadowmap_pars_fragment.includes(pcf) && five.test(chunk.shadowmap_pars_fragment)) {
+  chunk.shadowmap_pars_fragment = chunk.shadowmap_pars_fragment.replace(pcf, `float phi0 = interleavedGradientNoise( gl_FragCoord.xy ) * PI2, far = 0.;
+				for ( int i = 0; i < 4; i ++ ) far += 1. - texture( shadowMap, vec3( shadowCoord.xy + vogelDiskSample( i, 4, phi0 ) * texelSize.x * shadowRadius * 2.2, shadowCoord.z - .022 ) );
+				float radius = shadowRadius * texelSize.x * mix( .55, 2.4, far * .25 );`)
+    .replace(five, `shadow = 0.; for ( int i = 0; i < 9; i ++ ) shadow += texture( shadowMap, vec3( shadowCoord.xy + vogelDiskSample( i, 9, phi ) * radius, shadowCoord.z ) ); shadow /= 9.;`);
+} else console.warn('shader part moved: shadows');
+
+// ---- the detail map: two channels of relief, one of stains, one of fine grain
+const N = 512;
+function detailMap() {
+  const h = new Float32Array(N * N), stain = new Float32Array(N * N), grid = (n: number, seed: number) => { const a = new Float32Array(n * n); let s = seed; for (let i = 0; i < a.length; i++) { s = (s * 1664525 + 1013904223) >>> 0; a[i] = s / 4294967296; } return a; };
+  const add = (to: Float32Array, n: number, k: number, seed: number, ridge = false) => { const g = grid(n, seed), f = n / N; for (let y = 0; y < N; y++) { const v = y * f, j = v | 0, t = v - j, ty = t * t * (3 - 2 * t), a = j * n, b = ((j + 1) % n) * n; for (let x = 0; x < N; x++) { const u = x * f, i = u | 0, q = u - i, tx = q * q * (3 - 2 * q), i1 = (i + 1) % n; let r = (g[a + i] * (1 - tx) + g[a + i1] * tx) * (1 - ty) + (g[b + i] * (1 - tx) + g[b + i1] * tx) * ty; if (ridge) r = 1 - Math.abs(r * 2 - 1); to[y * N + x] += r * k; } } };
+  add(h, 8, .3, 3); add(h, 24, .22, 9); add(h, 64, .16, 21); add(h, 128, .13, 5); add(h, 256, .12, 8);
+  add(stain, 4, .4, 31); add(stain, 9, .3, 77, true); add(stain, 22, .2, 12); add(stain, 60, .1, 40);
+  // hairline scratches
+  let s = 99; const R = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
+  for (let i = 0; i < 240; i++) { let x = R() * N, y = R() * N; const a = R() * 6.28, l = 12 + R() * 90, k = .03 + R() * .09, dx = Math.cos(a), dy = Math.sin(a); for (let j = 0; j < l; j++) { x += dx; y += dy; h[((y | 0) & 511) * N + ((x | 0) & 511)] -= k; } }
+  const d = new Uint8Array(N * N * 4);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const at = (i: number, j: number) => h[((j + N) & 511) * N + ((i + N) & 511)], o = (y * N + x) * 4, k = 3.2; d[o] = 128 + Math.max(-127, Math.min(127, (at(x - 1, y) - at(x + 1, y)) * k * 127)); d[o + 1] = 128 + Math.max(-127, Math.min(127, (at(x, y - 1) - at(x, y + 1)) * k * 127)); d[o + 2] = Math.min(255, stain[y * N + x] * 255); d[o + 3] = Math.min(255, at(x, y) * 265); }
+  const t = new T.DataTexture(d, N, N); t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; t.userData.keep = true; return t;
+}
+export const DETAIL: { value: T.Texture } = { value: null as unknown as T.Texture };
+/** 1 on good hardware, 0 where every texture read counts. */
+export const FINE = { value: 1 };
+
+export interface Rich { scale?: number; bump?: number; stain?: number; rough?: number; sss?: T.ColorRepresentation; glow?: number; own?: boolean }
+/** Gives a standard material procedural relief, uneven polish and stains. */
+export function rich<M extends T.Material>(m: M, o: Rich = {}): M {
+  if (!(m as any).isMeshStandardMaterial || m.userData.rich) return m; m.userData.rich = true; DETAIL.value ??= detailMap();
+  const { scale = 1.6, bump = .5, stain = .35, rough = .3, own = false } = o, sss = o.sss !== undefined ? new T.Color(o.sss) : null;
+  const u = { dT: DETAIL, dF: FINE, dK: { value: new T.Vector4(1 / scale, bump, stain, rough) }, uSss: { value: sss ? new T.Vector4(sss.r, sss.g, sss.b, o.glow ?? .6) : null } };
+  m.userData.k = u; const prev = m.onBeforeCompile, had = Object.prototype.hasOwnProperty.call(m, 'customProgramCacheKey'), pk = had ? m.customProgramCacheKey.bind(m) : () => '';
+  m.onBeforeCompile = (s, r) => {
+    prev?.call(m, s, r); Object.assign(s.uniforms, u.uSss.value ? u : { dT: u.dT, dF: u.dF, dK: u.dK });
+    if (sss) s.fragmentShader = '#define SSS\n' + s.fragmentShader;
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 dP,dN;').replace('#include <project_vertex>', own ? '#include <project_vertex>\ndP=position*vec3(length(modelMatrix[0].xyz),length(modelMatrix[1].xyz),length(modelMatrix[2].xyz));dN=normal;' : `#include <project_vertex>
+    {vec4 q=vec4(transformed,1.);vec3 n=objectNormal;
+    #ifdef USE_INSTANCING
+    q=instanceMatrix*q;n=mat3(instanceMatrix)*n;
+    #endif
+    dP=(modelMatrix*q).xyz;dN=mat3(modelMatrix)*n;}`);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+    varying vec3 dP,dN;uniform sampler2D dT;uniform vec4 dK;uniform float dF;${sss ? 'uniform vec4 uSss;' : ''}`)
+      .replace('#include <map_fragment>', `#include <map_fragment>
+      vec3 dW=pow(abs(normalize(dN)),vec3(5.));dW/=dW.x+dW.y+dW.z;vec3 dQ=dP*dK.x;
+      vec4 dA=texture2D(dT,dQ.zy),dB=texture2D(dT,dQ.xz),dC=texture2D(dT,dQ.xy);vec4 dM=dA*dW.x+dB*dW.y+dC*dW.z;
+      vec3 dL=dP*.137+3.7;float dS=texture2D(dT,dL.zy).b*dW.x+texture2D(dT,dL.xz).b*dW.y+texture2D(dT,dL.xy).b*dW.z;
+      diffuseColor.rgb*=1.+dK.z*((dS-.52)*1.5+(dM.b-.52)*.7+(dM.a-.5)*.35);`)
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+      roughnessFactor=clamp(roughnessFactor*(1.+dK.w*((dS-.5)*1.8+(dM.b-.5)*1.4))+dK.w*(dM.a-.5)*.25,.03,1.);`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+      {vec2 a=(dA.xy-.502)*2.,b=(dB.xy-.502)*2.,c=(dC.xy-.502)*2.;vec3 g=vec3(0.,a.y,a.x)*dW.x+vec3(b.x,0.,b.y)*dW.y+vec3(c.x,c.y,0.)*dW.z;float fd=dF*dK.y*smoothstep(46.,8.,length(vViewPosition));
+      ${own ? 'normal=normalize(normal+normalMatrixOwn(g)*fd);' : 'normal=normalize(normal+(viewMatrix*vec4(g,0.)).xyz*fd);'}}`);
+    if (own) s.fragmentShader = s.fragmentShader.replace('normal=normalize(normal+normalMatrixOwn(g)*fd);', 'normal=normalize(normal+g*fd);');
+  };
+  m.customProgramCacheKey = () => pk() + `|rich${sss ? 1 : 0}${own ? 1 : 0}`; return m;
+}
+/** Leaves let the light behind them through. */
+export const leaf = <M extends T.Material>(m: M, tint = '#7fae3a') => rich(m, { own: true, scale: .4, bump: .1, stain: .25, rough: .2, sss: tint, glow: .9 });

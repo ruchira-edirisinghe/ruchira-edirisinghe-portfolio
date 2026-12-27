@@ -89,3 +89,21 @@ export function ribbon(curve: T.Curve<T.Vector3>, color: string, r = .03, speed 
   const o = new T.Mesh(new T.TubeGeometry(curve, 90, r, 5), m); o.onBeforeRender = () => { m.uniforms.t.value = performance.now() / 1000; }; return o;
 }
 export { TAU };
+
+/** Small bursts: dust under boots, snow, splashes, sparks from a click or a spell. */
+export class Puffs {
+  n = 260; p = new Float32Array(this.n * 3); v = new Float32Array(this.n * 3); a = new Float32Array(this.n * 2); c = new Float32Array(this.n * 4); i = 0; o: T.Points; live = 0;
+  constructor() {
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(this.p, 3)); g.setAttribute('a', new T.BufferAttribute(this.a, 2)); g.setAttribute('c', new T.BufferAttribute(this.c, 4));
+    const m = new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { h: { value: 1000 } }, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor,
+      vertexShader: 'attribute vec2 a;attribute vec4 c;uniform float h;varying vec4 vC;varying float vG;void main(){vec4 q=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*q;gl_PointSize=a.x>0.?clamp(a.y*h/-q.z,1.,190.):0.;vG=step(1.5,c.a);vC=vec4(c.rgb,clamp(a.x,0.,1.)*min(c.a,1.));}',
+      fragmentShader: 'varying vec4 vC;varying float vG;void main(){float d=length(gl_PointCoord-.5)*2.;float k=mix(pow(max(1.-d,0.),1.3),pow(max(1.-d,0.),2.4)*3.,vG)*vC.a;gl_FragColor=vec4(vC.rgb*k,k*(1.-vG)*.8);}' });
+    this.o = new T.Points(g, m); this.o.frustumCulled = false; this.o.renderOrder = 7; this.o.onBeforeRender = (r) => { m.uniforms.h.value = r.domElement.height * .9; };
+  }
+  burst(at: { x: number; y: number; z: number }, o: { n?: number; color?: string; spread?: number; up?: number; size?: number; life?: number; glow?: boolean; k?: number; r?: number } = {}) {
+    const { n = 8, color = '#b9a98f', spread = .8, up = .5, size = .28, life = .8, glow = false, k = .5, r = .12 } = o, q = new T.Color(color).multiplyScalar(glow ? 2.2 : 1);
+    for (let j = 0; j < n; j++) { const i = this.i = (this.i + 1) % this.n, a = Math.random() * TAU, s = Math.sqrt(Math.random()) * spread; this.p.set([at.x + Math.cos(a) * r, at.y + Math.random() * .06, at.z + Math.sin(a) * r], i * 3); this.v.set([Math.cos(a) * s, up * (.4 + Math.random() * .9), Math.sin(a) * s], i * 3); this.a.set([1, size * (.6 + Math.random() * .8)], i * 2); this.c.set([q.r, q.g, q.b, glow ? 2 : k], i * 4); this.t[i] = 1 / (life * (.7 + Math.random() * .6)); this.g[i] = glow ? 1.8 : -.1; } this.live = 1; (this.o.geometry.attributes.c as T.BufferAttribute).needsUpdate = true;
+  }
+  private t = new Float32Array(this.n); private g = new Float32Array(this.n);
+  update(dt: number) { if (!this.live) return; let on = 0; const p = this.p, v = this.v, a = this.a; for (let i = 0; i < this.n; i++) { if (a[i * 2] <= 0) continue; on = 1; a[i * 2] -= dt * this.t[i]; const j = i * 3, f = Math.exp(-dt * 2.4); v[j] *= f; v[j + 2] *= f; v[j + 1] = v[j + 1] * f - this.g[i] * dt; p[j] += v[j] * dt; p[j + 1] += v[j + 1] * dt; p[j + 2] += v[j + 2] * dt; if (this.g[i] < 0) a[i * 2 + 1] += dt * .5; } this.live = on; this.o.geometry.attributes.position.needsUpdate = true; this.o.geometry.attributes.a.needsUpdate = true; }
+}
