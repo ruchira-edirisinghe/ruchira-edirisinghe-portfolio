@@ -1,13 +1,12 @@
 """Turns the words shown as 3D letters into outlines, so no font file ships.
-Usage: py world/tools/letters.py <Unbounded.ttf>   ->  public/world/letters.json"""
+Usage: py world/tools/letters.py <EpicPro.ttf>   ->  public/world/letters.json"""
 import json, sys
 from fontTools.ttLib import TTFont
-from fontTools.varLib.instancer import instantiateVariableFont
 from fontTools.pens.svgPathPen import SVGPathPen
 from fontTools.pens.transformPen import TransformPen
 
 WORDS = ["UI/UX ENGINEER & GAME DEVELOPER", "COLOMBO", "GAMES", "ABOUT ME", "EXPERIENCE", "APPS & WEB", "GRAPHIC DESIGN", "CONTACT", "SAY HELLO"]
-font = instantiateVariableFont(TTFont(sys.argv[1]), {"wght": 700})
+font = TTFont(sys.argv[1])
 cmap, gs = font.getBestCmap(), font.getGlyphSet()
 out = {}
 for w in WORDS:
@@ -17,6 +16,8 @@ for w in WORDS:
         g.draw(TransformPen(pen, (1, 0, 0, -1, x, 0)))
         x += g.width + 30
     out[w] = {"d": pen.getCommands(), "w": round(x)}
-out["_"] = {"cap": font["OS/2"].sCapHeight}
+from fontTools.pens.boundsPen import BoundsPen
+bp = BoundsPen(gs); gs[cmap[ord("E")]].draw(bp)
+out["_"] = {"cap": round(bp.bounds[3])}
 json.dump(out, open("public/world/letters.json", "w"), separators=(",", ":"))
 print(len(json.dumps(out)) // 1024, "KB", out["_"])
