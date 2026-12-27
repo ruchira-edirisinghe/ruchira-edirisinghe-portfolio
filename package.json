@@ -23,9 +23,10 @@
     "postbuild": "npm run build:world && node scripts/netlify-headers.mjs && node scripts/csp-hashes.mjs"
   },
   "dependencies": {
+    "@dimforge/rapier3d-compat": "^0.21.0",
     "@vercel/analytics": "^2.0.1",
     "@vercel/speed-insights": "^2.0.0",
-    "gsap": "^3.13.0",
+    "gsap": "^3.15.1",
     "lottie-web": "^5.13.0",
     "lucide-react": "^1.61.0",
     "n8ao": "^2.1.2",
