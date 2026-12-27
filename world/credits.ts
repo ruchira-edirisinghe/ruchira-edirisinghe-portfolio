@@ -32,5 +32,6 @@ export const CREDITS: { title: string; note?: string; list: Credit[] }[] = [
     { what: 'N8AO', who: 'N8python', how: cc0, url: 'https://github.com/N8python/n8ao' },
     { what: 'Rapier physics', who: 'Dimforge', how: 'Apache 2.0 licence', url: 'https://rapier.rs' },
     { what: 'GSAP', who: 'GreenSock', how: 'Standard licence, free to use', url: 'https://gsap.com' },
+    { what: 'Lucide icons', who: 'Lucide contributors', how: 'ISC licence', url: 'https://lucide.dev' },
   ] },
 ];
