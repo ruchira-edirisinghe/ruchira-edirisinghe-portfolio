@@ -2,7 +2,7 @@ import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import type { World } from '../engine/world';
 import type { ActorSpec } from '../engine/actors';
-import { coat, glow, Kit, panels, std, TAU } from '../engine/kit';
+import { clamp, coat, glow, Kit, lerp, panels, std, TAU } from '../engine/kit';
 
 const eyes = () => new T.MeshPhysicalMaterial({ color: '#050608', roughness: .04, clearcoat: 1, clearcoatRoughness: .02 });
 /** Hangs something on a bone, measured in metres from it with y up and z forward. */
@@ -24,6 +24,7 @@ export function alien(w: World, id: string, name: string, role: string, s: Actor
 export function wizard(w: World, a: { root: T.Object3D; bones: Record<string, T.Object3D>; loaded: Promise<unknown>; size: T.Vector3 }, felt: string, beard = true) {
   w.loads.push(a.loaded.then(() => {
     const g = new T.Group(), k = new Kit(g), cloth = std({ color: felt, roughness: .95, side: T.DoubleSide }, { scale: .3, bump: .5, sss: felt, glow: .1 }), band = std({ color: '#c79a4a', metalness: .9, roughness: .35 }), P: T.Vector2[] = [[.235, .0], [.2, .012], [.125, .03], [.112, .07], [.092, .16], [.066, .25], [.036, .34], [.012, .41], [0, .43]].map((p) => new T.Vector2(p[0], p[1])), hat = new T.LatheGeometry(P, 36), p = hat.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i), a2 = Math.atan2(p.getZ(i), p.getX(i)); p.setX(i, p.getX(i) + Math.max(0, y - .2) ** 2 * 1.3); p.setZ(i, p.getZ(i) - Math.max(0, y - .14) ** 2 * 2.1); if (y < .02) p.setY(i, y + Math.sin(a2 * 3) * .012); else p.setX(i, p.getX(i) + Math.sin(y * 60) * .006); } hat.computeVertexNormals(); k.geo(cloth, hat); k.geo(band, new T.TorusGeometry(.114, .009, 8, 40), 0, .06, 0, 0, Math.PI / 2); k.flush(); g.rotation.x = -.12; wear(a, 'Head', g, .125 * a.size.y / 1.75, -.005);
+    { const pr = [[.075, 1.5], [.1, 1.475], [.17, 1.44], [.225, 1.38], [.262, 1.2], [.28, .95], [.31, .6], [.36, .25], [.41, .05], [.4, .04]].map((p) => new T.Vector2(p[0], p[1])), r = new T.LatheGeometry(pr, 72), q = r.attributes.position; for (let i = 0; i < q.count; i++) { const y = q.getY(i), an = Math.atan2(q.getX(i), q.getZ(i)), f = 1 + .055 * clamp((1.4 - y) / 1.2) * Math.sin(an * 13 + Math.sin(an * 3) * 1.4); q.setX(i, q.getX(i) * f); q.setZ(i, q.getZ(i) * f * (y > 1.2 ? .74 : lerp(.95, .74, clamp(y / 1.2)))); } r.computeVertexNormals(); const o = new T.Mesh(r, cloth), t = new T.Group(); o.castShadow = o.receiveShadow = true; t.add(o); const kk = new Kit(t); kk.geo(band, new T.TorusGeometry(.085, .012, 8, 40), 0, 1.485, .01, 0, Math.PI / 2); kk.geo(band, new T.SphereGeometry(.028, 16, 12), 0, 1.44, .135); kk.flush(); t.scale.setScalar(a.size.y / 1.75); a.root.add(t); }
     if (beard) { const hair = std({ color: '#d9d6cf', roughness: .9 }, { scale: .1, bump: 1.1, sss: '#d9c9b0', glow: .3 }), bg = new T.CylinderGeometry(.062, .006, .3, 20, 10), q = bg.attributes.position; for (let i = 0; i < q.count; i++) { const y = q.getY(i), an = Math.atan2(q.getZ(i), q.getX(i)); q.setX(i, q.getX(i) * (1 + .1 * Math.sin(an * 9 + y * 20))); q.setZ(i, q.getZ(i) * .62 + Math.sin(y * 14) * .012); } bg.computeVertexNormals(); const b = new T.Mesh(bg, hair); b.castShadow = true; const o = new T.Group(); b.position.y = -.15; b.rotation.x = -.16; o.add(b); wear(a, 'Head', o, -.035, .085); }
   }));
 }
