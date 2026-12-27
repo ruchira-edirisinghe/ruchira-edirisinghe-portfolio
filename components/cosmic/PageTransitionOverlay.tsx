@@ -34,7 +34,11 @@ export default function PageTransitionOverlay() {
     let gone = false;
     import('@/lib/cosmic/transition').then(({ PageTransitions }) => {
       if (gone || !root.current) return;
-      pt.current = new PageTransitions(root.current, (href) => router.push(href));
+      pt.current = new PageTransitions(root.current, (href) => {
+        // The 3D world is a separate page (world/): the flood covers a real load.
+        if (/^\/(\?|$)/.test(href)) location.assign(href);
+        else router.push(href);
+      });
       if (document.documentElement.classList.contains('pt-cover')) pt.current.initial();
       // On a session's first page, fetch the main pages while the intro plays,
       // so the first trips to them don't wait on the network.
