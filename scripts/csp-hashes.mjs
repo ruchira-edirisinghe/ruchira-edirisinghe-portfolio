@@ -40,7 +40,8 @@ for await (const file of pages(OUT)) {
     if (/\bsrc\s*=/.test(attrs)) continue;
     const type = attrs.match(/\btype\s*=\s*["']?([^"'\s>]+)/i)?.[1];
     if (type && DATA_TYPES.test(type)) continue;
-    hashes.add(`'sha256-${createHash('sha256').update(body, 'utf8').digest('base64')}'`);
+    // Browsers read line endings as \n before they check the hash.
+    hashes.add(`'sha256-${createHash('sha256').update(body.replace(/\r\n?/g, '\n'), 'utf8').digest('base64')}'`);
   }
   // The 3D world unpacks its models with a small WebAssembly decoder.
   const wasm = path.relative(OUT, file) === 'index.html' ? " 'wasm-unsafe-eval'" : '';
