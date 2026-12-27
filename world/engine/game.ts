@@ -1,51 +1,70 @@
 import * as T from 'three';
-import { EffectComposer, RenderPass, EffectPass, BloomEffect, ToneMappingEffect, ToneMappingMode, VignetteEffect, SMAAEffect, HueSaturationEffect, BrightnessContrastEffect } from 'postprocessing';
+import { EffectComposer, RenderPass, EffectPass, BloomEffect, ToneMappingEffect, ToneMappingMode, VignetteEffect, SMAAEffect } from 'postprocessing';
 import { N8AOPostPass } from 'n8ao';
+import { Volume, MotionBlur, Grade } from './post';
+import { FINE } from './materials';
 import { World, type Item } from './world';
 import { Actor } from './actors';
 import { Tunnel } from './portal';
 import { Sound } from './audio';
 import { dispose, model, setAniso, setProgress, settled } from './assets';
-import { ticks } from './fx';
+import { Puffs, ticks } from './fx';
+import type { Toy } from './physics';
 import { clamp, lerp } from './kit';
 import { WORLDS, type WorldDef } from '../worlds';
 import type { UI } from '../ui';
 
-const TIERS = { low: { dpr: .8, shadow: 1024, ao: false, mirror: 0, smaa: false }, medium: { dpr: 1, shadow: 1024, ao: false, mirror: .35, smaa: true }, high: { dpr: 1.35, shadow: 2048, ao: true, mirror: .5, smaa: true } };
+const TIERS = {
+  low: { dpr: .85, shadow: 1024, ao: '', mirror: 0, smaa: false, air: 0, blur: 0, fine: 0 },
+  medium: { dpr: 1, shadow: 1536, ao: 'Performance', mirror: .35, smaa: true, air: 10, blur: 7, fine: 1 },
+  high: { dpr: 1.35, shadow: 2048, ao: 'Medium', mirror: .5, smaa: true, air: 20, blur: 11, fine: 1 },
+};
 export type Tier = keyof typeof TIERS;
 const turn = (a: number, b: number, k: number) => { let d = (b - a) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return a + d * k; };
+const keep = (k: string, v?: string) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch { /* private window */ } return null; };
+export type Hover = { kind: 'item'; i: Item } | { kind: 'toy'; t: Toy } | { kind: 'me' } | { kind: 'ground'; p: T.Vector3 } | null;
+/** The dust each kind of ground gives off. */
+const DUST: Record<string, string> = { sand: '#c9a578', snow: '#eef4ff', wet: '#a8c4d0', stone: '#8d8578', wood: '#8a7763', metal: '#7d8694' };
 
 /** Runs the world: rendering, the visitor, the camera, things to do and travel. */
 export class Game {
-  r: T.WebGLRenderer; scene = new T.Scene(); cam = new T.PerspectiveCamera(58, 1, .08, 1600); comp!: EffectComposer; ao?: any; bloom!: BloomEffect; hue!: HueSaturationEffect; vig!: VignetteEffect; tunnel = new Tunnel(); sound = new Sound();
-  tier: Tier; q; mode: 'gate' | 'play' | 'talk' | 'travel' | 'shot' = 'gate'; w!: World; ui!: UI; focus: Item | null = null; keys = new Set<string>(); stick = { x: 0, y: 0 }; reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  player = { pos: new T.Vector3(), vy: 0, air: false, yaw: 0, actor: null as Actor | null, step: 0, speed: 0 }; view = { yaw: 0, pitch: .14, dist: 4.8, pos: new T.Vector3(), look: new T.Vector3(), snap: true }; found = new Set<string>(); auto = true; scale = 1; ft: number[] = []; last = 0; clock = 0; shotT = 0; shotI = 0; shotDur = 9; onShotEnd?: () => void; goal: { i: Item } | null = null; frames = 0;
+  r: T.WebGLRenderer; scene = new T.Scene(); cam = new T.PerspectiveCamera(58, 1, .08, 1600); comp!: EffectComposer; bloom!: BloomEffect; vig!: VignetteEffect; air?: Volume; blur?: MotionBlur; grade!: Grade; tunnel = new Tunnel(); sound = new Sound(); puffs = new Puffs(); ring: T.Mesh; lamps: T.PointLight[] = [];
+  tier: Tier; q; mode: 'gate' | 'play' | 'talk' | 'travel' | 'shot' = 'gate'; w!: World; ui!: UI; focus: Item | null = null; keys = new Set<string>(); stick = { x: 0, y: 0 }; reduce = matchMedia('(prefers-reduced-motion: reduce)').matches; motion = keep('re-blur') !== '0' && !this.reduce;
+  player = { pos: new T.Vector3(), vel: new T.Vector3(), air: false, coyote: 0, wish: 0, held: false, yaw: 0, actor: null as Actor | null, step: 0, speed: 0, top: 6.6, sq: 0, sv: 0, lean: 0, tilt: 0, still: 0, hx: 0, hy: 0 }; view = { yaw: 0, pitch: .14, dist: 4.8, pos: new T.Vector3(), look: new T.Vector3(), snap: true, kick: 0, settle: 0 }; found = new Set<string>(); auto = true; scale = 1; ft: number[] = []; last = 0; clock = 0; shotT = 0; shotI = 0; shotDur = 9; onShotEnd?: () => void; goal: { i?: Item; p?: T.Vector3 } | null = null; frames = 0; mouse = { x: 0, y: 0, on: false, down: false }; hover: Hover = null;
 
   constructor(public canvas: HTMLCanvasElement, tier?: Tier) {
     const r = (this.r = new T.WebGLRenderer({ canvas, powerPreference: 'high-performance', antialias: false, stencil: false, depth: false }));
     r.shadowMap.enabled = true; r.shadowMap.type = T.PCFShadowMap; r.toneMapping = T.NoToneMapping; r.info.autoReset = false; setAniso(Math.min(8, r.capabilities.getMaxAnisotropy()));
     const phone = matchMedia('(pointer: coarse)').matches; this.tier = tier ?? (phone ? 'low' : 'high'); this.auto = !tier; this.q = TIERS[this.tier];
-    try { for (const k of JSON.parse(localStorage.getItem('re-found') ?? '[]')) this.found.add(k); } catch { /* private window */ }
+    for (const k of JSON.parse(keep('re-found') ?? '[]')) this.found.add(k);
+    this.ring = new T.Mesh(new T.RingGeometry(.82, 1, 48).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: '#fff', transparent: true, depthWrite: false, toneMapped: false })); this.ring.visible = false; this.ring.renderOrder = 4; this.scene.add(this.puffs.o, this.ring);
     this.post(); this.input(); addEventListener('resize', () => this.size());
   }
   def(id: string): WorldDef { return WORLDS.find((w) => w.id === id)!; }
+  /** The picture's finishing steps: contact shade, light in the air, motion blur, bloom, film response and colour. */
   post() {
-    this.comp?.dispose(); const c = (this.comp = new EffectComposer(this.r, { frameBufferType: T.HalfFloatType, multisampling: 0 }));
+    this.comp?.dispose(); const c = (this.comp = new EffectComposer(this.r, { frameBufferType: T.HalfFloatType, multisampling: 0 })), q = this.q; FINE.value = q.fine;
     c.addPass(new RenderPass(this.scene, this.cam));
-    if (this.q.ao) { const a = (this.ao = new N8AOPostPass(this.scene, this.cam, 100, 100) as any); Object.assign(a.configuration, { aoRadius: 1.6, distanceFalloff: .7, intensity: 2.6, halfRes: true, gammaCorrection: false, depthAwareUpsampling: true }); a.setQualityMode('Medium'); c.addPass(a); }
-    this.bloom = new BloomEffect({ mipmapBlur: true, luminanceThreshold: .92, luminanceSmoothing: .25, intensity: .85, radius: .72, levels: 7 } as any); this.hue = new HueSaturationEffect({ saturation: .08 }); this.vig = new VignetteEffect({ darkness: .5, offset: .28 });
-    const e = [this.bloom, new ToneMappingEffect({ mode: ToneMappingMode.ACES_FILMIC }), this.hue, new BrightnessContrastEffect({ contrast: .06 }), this.vig] as any[]; c.addPass(new EffectPass(this.cam, ...e)); if (this.q.smaa) c.addPass(new EffectPass(this.cam, new SMAAEffect())); this.size();
+    if (q.ao) { const a = new N8AOPostPass(this.scene, this.cam, 100, 100) as any; Object.assign(a.configuration, { aoRadius: 1.4, distanceFalloff: .8, intensity: 3.1, halfRes: true, gammaCorrection: false, depthAwareUpsampling: true }); a.setQualityMode(q.ao); c.addPass(a); }
+    this.air = undefined; if (q.air) { this.air = new Volume(this.cam, q.air); c.addPass(new EffectPass(this.cam, this.air)); }
+    this.blur = undefined; if (q.blur && this.motion) { this.blur = new MotionBlur(this.cam, q.blur); c.addPass(new EffectPass(this.cam, this.blur)); }
+    this.bloom = new BloomEffect({ mipmapBlur: true, luminanceThreshold: .95, luminanceSmoothing: .3, intensity: .8, radius: .74, levels: 7 } as any); this.grade = new Grade(); this.vig = new VignetteEffect({ darkness: .46, offset: .3 });
+    c.addPass(new EffectPass(this.cam, this.bloom, new ToneMappingEffect({ mode: ToneMappingMode.ACES_FILMIC }), this.grade, this.vig)); if (q.smaa) c.addPass(new EffectPass(this.cam, new SMAAEffect())); this.size();
   }
   setTier(t: Tier | 'auto') { this.auto = t === 'auto'; const n = t === 'auto' ? this.tier : t; this.scale = 1; if (n !== this.tier) { this.tier = n; this.q = TIERS[n]; this.post(); if (this.w) this.look(); } this.size(); }
+  setMotion(on: boolean) { this.motion = on; keep('re-blur', on ? '1' : '0'); this.post(); if (this.w) this.look(); }
   size() { const w = innerWidth, h = innerHeight; this.cam.aspect = w / h; this.cam.fov = (this.w?.cam.fov ?? 58) * (w < h ? 1.18 : 1); this.cam.updateProjectionMatrix(); this.r.setPixelRatio(Math.min(devicePixelRatio, this.q.dpr) * this.scale); this.r.setSize(w, h, false); this.comp.setSize(w, h, false); }
-  look() { const w = this.w; this.bloom.intensity = .85 * w.bloom; this.hue.saturation = .08 + w.sat; this.scene.background = w.bg ?? null; this.scene.backgroundIntensity = 1; this.scene.environment = w.envTex ?? null; this.scene.environmentIntensity = w.env; this.scene.fog = w.fog ?? null; this.r.toneMappingExposure = w.exposure; if (w.mirror) w.mirror.on.value = this.q.mirror ? 1 : 0; this.cam.far = w.far; this.size(); }
+  look() {
+    const w = this.w; this.bloom.intensity = .8 * w.bloom; this.grade.set(w.tone); this.scene.background = w.bg ?? null; this.scene.backgroundIntensity = 1; this.scene.environment = w.envTex ?? null; this.scene.environmentIntensity = w.env; this.scene.fog = this.air && w.air ? null : w.fog ?? null; this.r.toneMappingExposure = w.exposure; if (w.mirror) w.mirror.on.value = this.q.mirror ? 1 : 0; this.cam.far = w.far;
+    this.lamps = []; w.root.traverse((o: any) => { if (o.isPointLight && !o.userData.clear) this.lamps.push(o); }); this.air?.set(w.air, w.sun, this.lamps); this.size();
+  }
 
   /** Builds a world and swaps it in. Everything is compiled before it is shown. */
   async open(id: string, from?: string, at?: string) {
     const mod = await this.def(id).load(), w = new World(this, id); setProgress((f) => this.ui?.progress(f * .8));
-    if (!this.player.actor) { const a = (this.player.actor = new Actor({ model: 'suit', at: [0, 0], h: 1.8, look: false, still: true })); await a.load(); }
+    if (!this.player.actor) { const a = (this.player.actor = new Actor({ model: 'spaceman', at: [0, 0], h: 1.82, look: false, still: true })); await a.load(); }
     await mod.default(w, this); await settled(); await w.done(); this.ui?.progress(.86);
-    const old = this.w; if (old) { this.scene.remove(old.root); old.mirror?.dispose(); dispose(old.root); old.sky?.dispose(); old.envTex?.dispose(); ticks.clear(); }
+    const old = this.w; if (old) { this.scene.remove(old.root); old.mirror?.dispose(); old.phys.dispose(); dispose(old.root); old.sky?.dispose(); old.envTex?.dispose(); ticks.clear(); }
     this.w = w; this.scene.add(w.root, this.player.actor.root); this.look(); this.sound.play(w.mood);
     const s = (at && w.arrivals[at]) || (from && w.arrivals[from]) || w.spawn; this.stand(s.x, s.z, s.yaw); this.focus = null; this.goal = null;
     // Compile for the buffer the scene is really drawn into: shaders differ from
@@ -55,7 +74,7 @@ export class Game {
   }
   /** Draws once in every direction so nothing is uploaded mid-walk. */
   warm() { const o: T.Object3D[] = []; this.scene.traverse((x) => { if (x.frustumCulled) { x.frustumCulled = false; o.push(x); } }); this.camera(1); this.draw(0); o.forEach((x) => (x.frustumCulled = true)); }
-  stand(x: number, z: number, yaw: number) { const p = this.player; p.pos.set(x, this.w.ground(x, z), z); p.yaw = yaw; p.vy = 0; this.view.yaw = yaw; this.view.pitch = this.w.cam.pitch; this.view.dist = this.w.cam.dist; this.view.snap = true; }
+  stand(x: number, z: number, yaw: number) { const p = this.player; p.pos.set(x, this.w.ground(x, z), z); p.yaw = yaw; p.vel.set(0, 0, 0); p.air = false; this.view.yaw = yaw; this.view.pitch = this.w.cam.pitch; this.view.dist = this.w.cam.dist; this.view.snap = true; if (this.blur) this.blur.first = true; }
 
   async travel(id: string, at?: string) {
     if (this.mode === 'travel') return; const from = this.w.id; if (id === from) { if (at) this.goto(at); return; }
@@ -66,41 +85,87 @@ export class Game {
   }
   tween(s: number, fn: (k: number) => void) { return new Promise<void>((f) => { const t0 = performance.now(), go = () => { const k = clamp((performance.now() - t0) / 1000 / s); fn(k); k < 1 ? requestAnimationFrame(go) : f(); }; go(); }); }
   goto(id: string) { const i = this.w.items.find((x) => x.id === id), a = this.w.arrivals[id]; if (a) return this.stand(a.x, a.z, a.yaw); if (!i) return; let best = 0, bd = 1e9; for (let k = 0; k < 16; k++) { const y = k / 16 * Math.PI * 2, p = new T.Vector3(i.at.x + Math.sin(y) * 2.2, 0, i.at.z + Math.cos(y) * 2.2), q = p.clone(); q.y = this.w.ground(p.x, p.z); this.w.collide(q); const d = Math.hypot(q.x - p.x, q.z - p.z) + Math.hypot(p.x - this.w.spawn.x, p.z - this.w.spawn.z) * .002; if (d < bd) { bd = d; best = y; } } this.stand(i.at.x + Math.sin(best) * 2.2, i.at.z + Math.cos(best) * 2.2, best + Math.PI); }
-  save() { try { localStorage.setItem('re-found', JSON.stringify([...this.found])); } catch { /* private window */ } this.ui.count(); }
+  save() { keep('re-found', JSON.stringify([...this.found])); this.ui.count(); }
 
   input() {
-    const k = this.keys, c = this.canvas;
-    addEventListener('keydown', (e) => { if ((e.target as HTMLElement)?.closest?.('input,textarea,select')) return; if (this.mode === 'talk' || this.mode === 'shot') { if (this.ui.key(e)) e.preventDefault(); return; } if (this.mode !== 'play') return; if (this.ui.blocking()) { this.ui.key(e); return; } if ((e.target as HTMLElement)?.closest?.('button,a') && ['Enter', 'Space'].includes(e.code)) return; k.add(e.code); if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault(); if ((e.code === 'KeyE' || e.code === 'Enter') && !e.repeat) this.use(); if (e.code === 'KeyM' && !e.repeat) this.ui.map(); });
+    const k = this.keys, c = this.canvas, M = this.mouse;
+    addEventListener('keydown', (e) => { if ((e.target as HTMLElement)?.closest?.('input,textarea,select')) return; if (this.mode === 'talk' || this.mode === 'shot') { if (this.ui.key(e)) e.preventDefault(); return; } if (this.mode !== 'play') return; if (this.ui.blocking()) { this.ui.key(e); return; } if ((e.target as HTMLElement)?.closest?.('button,a') && ['Enter', 'Space'].includes(e.code)) return; k.add(e.code); if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault(); if (e.repeat) return; if (e.code === 'Space') this.player.wish = .14; if (e.code === 'KeyE' || e.code === 'Enter') this.use(); if (e.code === 'KeyM') this.ui.map(); if (e.code === 'KeyG') this.emote('Wave'); if (e.code === 'KeyC') this.emote('Cheer'); });
     addEventListener('keyup', (e) => k.delete(e.code)); addEventListener('blur', () => k.clear());
     let id = -1, x = 0, y = 0, mv = 0;
-    c.addEventListener('pointerdown', (e) => { if (id >= 0) return; id = e.pointerId; x = e.clientX; y = e.clientY; mv = 0; c.setPointerCapture(id); });
+    addEventListener('pointermove', (e) => { M.x = e.clientX; M.y = e.clientY; M.on = e.pointerType !== 'touch'; });
+    c.addEventListener('pointerdown', (e) => { if (id >= 0) return; id = e.pointerId; x = e.clientX; y = e.clientY; mv = 0; M.x = x; M.y = y; M.down = true; c.setPointerCapture(id); });
     c.addEventListener('pointermove', (e) => { if (e.pointerId !== id) return; const dx = e.clientX - x, dy = e.clientY - y; x = e.clientX; y = e.clientY; mv += Math.abs(dx) + Math.abs(dy); if (this.mode !== 'play') return; const s = e.pointerType === 'touch' ? .0062 : .0042; this.view.yaw -= dx * s; this.view.pitch = clamp(this.view.pitch + dy * s, -.55, 1.1); });
-    const up = (e: PointerEvent) => { if (e.pointerId !== id) return; id = -1; if (mv < 8 && this.mode === 'play' && !this.ui.blocking()) this.tap(e.clientX, e.clientY); }; c.addEventListener('pointerup', up); c.addEventListener('pointercancel', () => { id = -1; });
+    const up = (e: PointerEvent) => { if (e.pointerId !== id) return; id = -1; M.down = false; if (mv < 8 && !this.ui.blocking() && (this.mode === 'play' || this.mode === 'gate')) this.tap(e.clientX, e.clientY); }; c.addEventListener('pointerup', up); c.addEventListener('pointercancel', () => { id = -1; M.down = false; });
     c.addEventListener('wheel', (e) => { if (this.mode !== 'play') return; e.preventDefault(); this.view.dist = clamp(this.view.dist * (1 + Math.sign(e.deltaY) * .09), 1.8, 9); }, { passive: false });
     document.addEventListener('visibilitychange', () => { if (document.hidden) { k.clear(); this.sound.ctx?.suspend(); } else { this.last = 0; if (this.sound.on) this.sound.ctx?.resume(); } });
   }
-  /** Tapping something in view walks over and uses it. */
-  tap(x: number, y: number) { let b: Item | null = null, bd = 70; const v = new T.Vector3(); for (const i of this.w.items) { if (i.hidden) continue; v.copy(i.at); v.y += (i.top ?? 1.6) * .6; if (v.distanceTo(this.player.pos) > 26) continue; v.project(this.cam); if (v.z > 1) continue; const d = Math.hypot((v.x * .5 + .5) * innerWidth - x, (.5 - v.y * .5) * innerHeight - y); if (d < bd) { bd = d; b = i; } } if (b) { if (b === this.focus) this.use(); else this.goal = { i: b }; } }
-  use() { const f = this.focus; if (!f || this.mode !== 'play') return; if (!this.found.has(this.w.id + '/' + f.id)) { this.found.add(this.w.id + '/' + f.id); this.save(); } this.sound.open(); this.keys.clear(); this.goal = null; f.run(); }
+  private ray = new T.Raycaster(); private v2 = new T.Vector2();
+  /** What is under the pointer: something to do, something loose, the astronaut, or the ground. */
+  pick(x: number, y: number): Hover {
+    const v = new T.Vector3(), P = this.player.pos, R = this.ray; let b: Item | null = null, bd = 64;
+    if (this.mode === 'play') for (const i of this.w.items) { if (i.hidden) continue; v.copy(i.at); v.y += (i.top ?? 1.6) * .6; if (v.distanceTo(P) > 26) continue; v.project(this.cam); if (v.z > 1) continue; const d = Math.hypot((v.x * .5 + .5) * innerWidth - x, (.5 - v.y * .5) * innerHeight - y); if (d < bd) { bd = d; b = i; } }
+    this.v2.set(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2); R.setFromCamera(this.v2, this.cam); const o = R.ray, near = (p: T.Vector3, r: number) => o.distanceSqToPoint(p) < r * r;
+    let t: Toy | null = null, td = 24; for (const q of this.w.phys.toys) { const d = q.o.position.distanceTo(o.origin); if (d < td && near(q.o.position, q.r * 1.1 + .06)) { td = d; t = q; } } if (t && (!b || td < b.at.distanceTo(o.origin))) return { kind: 'toy', t }; if (b) return { kind: 'item', i: b };
+    for (const h of [.5, 1, 1.5]) if (near(v.set(P.x, P.y + h, P.z), .42)) return { kind: 'me' }; if (this.mode !== 'play') return null;
+    const p = o.origin.clone(); for (let i = 0; i < 90; i++) { p.addScaledVector(o.direction, .2 + i * .012); if (p.y <= this.w.ground(p.x, p.z)) { p.y = this.w.ground(p.x, p.z); return p.distanceTo(P) < 40 ? { kind: 'ground', p } : null; } } return null;
+  }
+  /** Clicking: use it, throw it, wave back, or walk there. */
+  tap(x: number, y: number) {
+    const h = this.pick(x, y); this.ui.burst?.(x, y, !!h && h.kind !== 'ground'); if (!h) return;
+    if (h.kind === 'me') return this.emote(this.mode === 'gate' ? (Math.random() < .5 ? 'Wave' : 'Cheer') : 'Wave');
+    if (h.kind === 'toy') { const d = this.ray.ray.direction.clone().setY(0).normalize().setY(.75); this.w.phys.push(h.t.o.position, d, 6.5, .6); this.puffs.burst(h.t.o.position, { n: 14, glow: true, color: this.def(this.w.id).tint, size: .07, spread: 2.2, up: 1.6, life: .7 }); this.sound.hit('sparkle', { at: h.t.o.position }); return; }
+    if (h.kind === 'item') { this.sound.hit('click', { k: .7 }); if (h.i === this.focus) this.use(); else this.goal = { i: h.i }; return; }
+    this.goal = { p: h.p }; this.ring.position.copy(h.p).y += .04; this.ring.visible = true; this.ringT = 0; (this.ring.material as T.MeshBasicMaterial).color.set(this.def(this.w.id).tint).multiplyScalar(2); this.sound.hit('blip', { k: .8 }); this.puffs.burst(h.p, { n: 7, glow: true, color: this.def(this.w.id).tint, size: .05, spread: 1, up: 1.1, life: .6 });
+  }
+  ringT = 1;
+  emote(n: string) { const a = this.player.actor; if (!a || this.player.speed > .4) return; a.gesture(n, n === 'Wave' ? 2.6 : 3.2); this.player.still = 0; }
+  use() { const f = this.focus; if (!f || this.mode !== 'play') return; if (!this.found.has(this.w.id + '/' + f.id)) { this.found.add(this.w.id + '/' + f.id); this.save(); this.sound.hit('found', { k: .7 }); } this.sound.open(); this.keys.clear(); this.goal = null; this.focus = null; f.run(); }
 
-  /** One step of the visitor. */
+  /**
+   * One step of the visitor. Speed is a real velocity that builds and fades, more
+   * slowly in the air and in light gravity; a jump lasts as long as it is held,
+   * and is forgiven a moment before landing or after an edge.
+   */
   move(dt: number) {
-    const p = this.player, k = this.keys, w = this.w, a = p.actor!; let ix = (k.has('KeyD') || k.has('ArrowRight') ? 1 : 0) - (k.has('KeyA') || k.has('ArrowLeft') ? 1 : 0) + this.stick.x, iy = (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0) - (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0) + this.stick.y;
+    const p = this.player, k = this.keys, w = this.w, a = p.actor!, V = p.vel, G = w.gravity; let ix = (k.has('KeyD') || k.has('ArrowRight') ? 1 : 0) - (k.has('KeyA') || k.has('ArrowLeft') ? 1 : 0) + this.stick.x, iy = (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0) - (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0) + this.stick.y;
     let l = Math.hypot(ix, iy), run = k.has('ShiftLeft') || k.has('ShiftRight') || Math.hypot(this.stick.x, this.stick.y) > .85; if (this.mode !== 'play') l = 0; let dir = this.view.yaw + Math.atan2(-ix, iy);
-    if (l > .1) this.goal = null; else if (this.goal && this.mode === 'play') { const g = this.goal.i, dx = g.at.x - p.pos.x, dz = g.at.z - p.pos.z, d = Math.hypot(dx, dz); if (d < g.r * .8) { this.goal = null; this.focus = g; this.use(); } else { dir = Math.atan2(dx, dz); l = 1; run = d > 7; } }
-    const v = l > .1 ? Math.min(l, 1) * (run ? 7.2 : 3.6) : 0; p.speed = lerp(p.speed, v, clamp(dt * 10));
-    if (l > .1) p.yaw = turn(p.yaw, dir, clamp(dt * 11)); if (p.speed > .05) { const n = Math.max(1, Math.ceil(p.speed * dt / .2)); for (let i = 0; i < n; i++) { p.pos.x += Math.sin(p.yaw) * p.speed * dt / n; p.pos.z += Math.cos(p.yaw) * p.speed * dt / n; w.collide(p.pos); } }
-    const gy = w.ground(p.pos.x, p.pos.z); if (k.has('Space') && !p.air && this.mode === 'play') { p.vy = 5 * (w.gravity < .5 ? 1.15 : 1); p.air = true; } if (p.air) { p.vy -= 14 * w.gravity * dt; p.pos.y += p.vy * dt; if (p.pos.y <= gy) { p.pos.y = gy; p.air = false; p.vy = 0; this.sound.step(w.hard); } } else if (p.pos.y > gy + .6) { p.air = true; p.vy = 0; } else p.pos.y = lerp(p.pos.y, gy, clamp(dt * 14));
-    a.play(p.speed > 4.6 ? 'Run' : p.speed > .3 ? 'Walk' : 'Idle', .18); const act = a.acts[a.cur]; if (act) act.timeScale = a.cur === 'Walk' ? clamp(p.speed / 2.6, .6, 1.6) : a.cur === 'Run' ? p.speed / 6.4 : 1; a.mixer!.update(dt * (p.air ? .35 : 1)); a.root.position.copy(p.pos); a.root.rotation.y = p.yaw;
-    p.step += p.speed * dt; if (p.step > (p.speed > 4.6 ? 1.7 : .95) && !p.air) { p.step = 0; this.sound.step(w.hard); }
+    if (l > .1) this.goal = null; else if (this.goal && this.mode === 'play') { const g = this.goal, at = g.i?.at ?? g.p!, dx = at.x - p.pos.x, dz = at.z - p.pos.z, d = Math.hypot(dx, dz); if (g.i ? d < g.i.r * .8 : d < .35) { this.goal = null; if (g.i) { this.focus = g.i; this.use(); } } else { dir = Math.atan2(dx, dz); l = 1; run = d > 6; this.stuck = Math.hypot(V.x, V.z) < .5 ? this.stuck + dt : 0; if (this.stuck > 1.1) { this.goal = null; this.stuck = 0; } } }
+    const want = l > .1 ? Math.min(l, 1) * (run ? p.top : 3.3) : 0, tx = Math.sin(dir) * want, tz = Math.cos(dir) * want, grip = p.air ? 5 * (.4 + .6 * G) : want ? (run ? 15 : 19) : 21, ax = tx - V.x, az = tz - V.z, al = Math.hypot(ax, az), st = Math.min(al, grip * dt); if (al > 1e-4) { V.x += ax / al * st; V.z += az / al * st; }
+    p.speed = Math.hypot(V.x, V.z); const y0 = p.yaw; if (p.speed > .25) p.yaw = turn(p.yaw, Math.atan2(V.x, V.z), clamp(dt * (p.air ? 4 : 10)));
+    if (p.speed > .02) { const n = Math.max(1, Math.ceil(p.speed * dt / .15)); for (let i = 0; i < n; i++) { const x = p.pos.x, z = p.pos.z; p.pos.x += V.x * dt / n; p.pos.z += V.z * dt / n; w.collide(p.pos); if (w.floor(p.pos.x, p.pos.z, p.pos.y) > p.pos.y + .62) { p.pos.x = x; p.pos.z = z; V.x *= .2; V.z *= .2; break; } const mx = p.pos.x - x, mz = p.pos.z - z, m = Math.hypot(mx, mz), e = p.speed * dt / n; if (m < e * .97) { V.x = mx * n / dt; V.z = mz * n / dt; } } }
+    const gy = w.floor(p.pos.x, p.pos.z, p.pos.y); p.wish -= dt; p.coyote = p.air ? p.coyote - dt : .12; const held = k.has('Space');
+    if (p.wish > 0 && p.coyote > 0 && this.mode === 'play') { V.y = 5.4; p.air = true; p.coyote = p.wish = 0; p.sv = 2.6; this.sound.hit('jump', { k: .8 }); this.dust(5); }
+    if (p.air) { V.y -= (V.y > 0 && held ? 12.5 : V.y > 0 ? 21 : 18) * G * dt; if (V.y > 0 && !held && G > .5) V.y = Math.min(V.y, 3.4); p.pos.y += V.y * dt; if (p.pos.y <= gy) { const hit = -V.y; p.pos.y = gy; p.air = false; V.y = 0; p.sv = -Math.min(4.5, hit * .55); this.view.kick = Math.min(.16, hit * .016); this.sound.hit('land', { k: clamp(hit / 9, .2, 1) }); this.sound.step(this.under(), true); this.dust(Math.min(16, 4 + hit * 1.4)); } }
+    else if (p.pos.y > gy + .45) { p.air = true; V.y = 0; } else p.pos.y = lerp(p.pos.y, gy, clamp(dt * 16));
+    // weight: a spring for landings, a lean into turns and starts
+    p.sv += (-p.sq * 190 - p.sv * 17) * dt; p.sq = clamp(p.sq + p.sv * dt, -.2, .12); let sp = (p.yaw - y0) / Math.max(dt, .001); if (Math.abs(sp) > 20) sp = 0; p.lean = lerp(p.lean, clamp(-sp * p.speed * .011, -.2, .2), clamp(dt * 7)); p.tilt = lerp(p.tilt, clamp((want - p.speed) * .03, -.12, .16) + (p.air ? .06 : 0), clamp(dt * 6));
+    if (a.busy > 0 && (p.speed > .5 || p.air)) a.busy = 0; if (a.busy > 0) a.busy -= dt; else a.play(p.air && G < .5 ? 'Idle' : p.speed > 4.3 ? 'Run' : p.speed > .25 ? 'Walk' : p.still > 9 && a.acts.Look ? 'Look' : 'Idle', .2); p.still = p.speed > .2 || p.air ? 0 : p.still + dt; if (p.still > 17) p.still = 0; if (this.mode === 'talk' && a.busy <= 0) a.play(Math.sin(this.clock * .5) > .1 && a.acts.Talk ? 'Talk' : 'Idle', .35);
+    const act = a.acts[a.cur]; if (act) act.timeScale = a.cur === 'Walk' ? clamp(p.speed / 1.55, .6, 2.1) : a.cur === 'Run' ? clamp(p.speed / 4.6, .7, 1.7) : 1; a.mixer!.update(dt * (p.air ? .3 : 1)); this.pose();
+    p.step += p.speed * dt; if (p.step > (p.speed > 4.3 ? 1.55 : .82) && !p.air) { p.step = 0; const s = this.under(); this.sound.step(s, p.speed > 4.3); if (p.speed > 4.3 || s === 'wet' || s === 'snow' || s === 'sand') this.dust(p.speed > 4.3 ? 4 : 2); }
+  }
+  private stuck = 0;
+  under() { return this.w.stepOn(this.player.pos.x, this.player.pos.z) ?? this.w.mood.step ?? 'stone'; }
+  dust(n: number) { const s = this.under(); this.puffs.burst(this.player.pos, { n: Math.round(n), color: DUST[s], k: s === 'metal' || s === 'wood' ? .1 : s === 'stone' ? .18 : .42, up: s === 'wet' ? 1.6 : .45, size: s === 'wet' ? .12 : .3, life: s === 'wet' ? .45 : .9 }); }
+  /** Puts the figure where the visitor is, squashed, leaning and looking about. */
+  pose() {
+    const p = this.player, a = p.actor!; a.root.position.copy(p.pos); a.root.rotation.set(p.tilt, p.yaw, p.lean, 'YXZ'); a.root.scale.set(1 - p.sq * .45, 1 + p.sq, 1 - p.sq * .45); const h = a.bones.Head; let x = 0, y = 0;
+    if (this.mode === 'gate' && this.mouse.on) { x = clamp((this.mouse.x / innerWidth - (this.manX ?? .5)) * 1.5, -.7, .7); y = clamp((this.mouse.y / innerHeight - .4) * .8, -.3, .35); } else if (this.focus && this.mode === 'play') { const f = this.focus.at; let q = (Math.atan2(f.x - p.pos.x, f.z - p.pos.z) - p.yaw) % (Math.PI * 2); if (q > Math.PI) q -= Math.PI * 2; if (q < -Math.PI) q += Math.PI * 2; x = Math.abs(q) < 1.6 ? clamp(q, -.7, .7) : 0; }
+    p.hx = lerp(p.hx, x, .09); p.hy = lerp(p.hy, y, .09); if (h && (Math.abs(p.hx) > .005 || Math.abs(p.hy) > .005)) { h.parent!.updateWorldMatrix(true, false); const q = h.parent!.getWorldQuaternion(new T.Quaternion()).invert(), up = new T.Vector3(0, 1, 0).applyQuaternion(q), side = new T.Vector3(Math.cos(p.yaw), 0, -Math.sin(p.yaw)).applyQuaternion(q); h.quaternion.premultiply(new T.Quaternion().setFromAxisAngle(up, p.hx)).premultiply(new T.Quaternion().setFromAxisAngle(side, p.hy)); }
+  }
+  manX?: number;
+  /** The first screen: the astronaut stands in front of the camera, which later simply follows. */
+  meet() {
+    const w = this.w, s = w.gate ?? w.spawn, f = new T.Vector3(Math.sin(s.yaw), 0, Math.cos(s.yaw)), r = new T.Vector3(-f.z, 0, f.x), wide = innerWidth / innerHeight > 1.05, d = wide ? 3.1 : 4.4, p = this.player; p.pos.set(s.x + f.x * d, 0, s.z + f.z * d); p.pos.y = w.ground(p.pos.x, p.pos.z); p.yaw = s.yaw + Math.PI - (wide ? .16 : 0); p.vel.set(0, 0, 0); this.view.yaw = s.yaw;
+    const t = this.shotT, side = wide ? 1.02 : 0, up = wide ? 1.12 : .62; this.manX = wide ? .72 : .5; this.view.pos.set(s.x + r.x * Math.sin(t * .22) * .12, p.pos.y + 1.5 + Math.sin(t * .31) * .04, s.z + r.z * Math.sin(t * .22) * .12); this.view.look.copy(p.pos).addScaledVector(r, -side); this.view.look.y += up; this.cam.position.copy(this.view.pos); this.cam.lookAt(this.view.look);
   }
   camera(dt: number) {
     const w = this.w, v = this.view;
-    if (this.mode === 'shot' || this.mode === 'gate') { const s = w.shots[this.shotI % w.shots.length]; if (s) { this.shotT += dt; const u = this.mode === 'gate' ? .5 - .5 * Math.cos(this.shotT * .12) : clamp(this.shotT / this.shotDur), e = u * u * (3 - 2 * u); v.pos.set(lerp(s.from[0], s.to[0], e), lerp(s.from[1], s.to[1], e), lerp(s.from[2], s.to[2], e)); const L = s.look2 ?? s.look; v.look.set(lerp(s.look[0], L[0], e), lerp(s.look[1], L[1], e), lerp(s.look[2], L[2], e)); this.cam.position.copy(v.pos); this.cam.lookAt(v.look); if (this.mode === 'shot' && u >= 1) { const f = this.onShotEnd; this.onShotEnd = undefined; f?.(); } return; } }
-    const p = this.player.pos, h = w.cam.h, cp = Math.cos(v.pitch), t = new T.Vector3(p.x, p.y + h, p.z), d = new T.Vector3(-Math.sin(v.yaw) * cp, Math.sin(v.pitch), -Math.cos(v.yaw) * cp), q = new T.Vector3(); let L = v.dist;
+    if (this.mode === 'gate') { this.shotT += dt; return this.meet(); }
+    if (this.mode === 'shot') { const s = w.shots[this.shotI % w.shots.length]; if (s) { this.shotT += dt; const u = clamp(this.shotT / this.shotDur), e = u * u * (3 - 2 * u); v.pos.set(lerp(s.from[0], s.to[0], e), lerp(s.from[1], s.to[1], e), lerp(s.from[2], s.to[2], e)); const L = s.look2 ?? s.look; v.look.set(lerp(s.look[0], L[0], e), lerp(s.look[1], L[1], e), lerp(s.look[2], L[2], e)); this.cam.position.copy(v.pos); this.cam.lookAt(v.look); if (u >= 1) { const f = this.onShotEnd; this.onShotEnd = undefined; f?.(); } return; } }
+    const p = this.player.pos, h = w.cam.h, cp = Math.cos(v.pitch), t = new T.Vector3(p.x, p.y + h - v.kick, p.z), d = new T.Vector3(-Math.sin(v.yaw) * cp, Math.sin(v.pitch), -Math.cos(v.yaw) * cp), q = new T.Vector3(); let L = v.dist;
     if (this.mode === 'talk' && this.talkTo) { const a = this.talkTo, mid = a.clone().lerp(p, .5); t.set(mid.x, mid.y + 1.35, mid.z); L = 3.1; const side = Math.atan2(a.x - p.x, a.z - p.z) + .95; v.yaw = turn(v.yaw, side, clamp(dt * 3)); v.pitch = lerp(v.pitch, .1, clamp(dt * 3)); d.set(-Math.sin(v.yaw) * Math.cos(v.pitch), Math.sin(v.pitch), -Math.cos(v.yaw) * Math.cos(v.pitch)); }
     for (let s = .5; s <= L; s += .22) { q.copy(t).addScaledVector(d, s); if (w.blocked(q) || q.y < w.ground(q.x, q.z) + .12) { L = Math.max(.7, s - .3); break; } } const b = q.copy(t).addScaledVector(d, L), k2 = b.clone(); w.bound(k2); if (Math.hypot(k2.x - b.x, k2.z - b.z) > 1.6) b.set(lerp(b.x, k2.x, .8), b.y, lerp(b.z, k2.z, .8));
-    const f = v.snap ? 1 : 1 - Math.exp(-dt * 11); v.pos.lerp(b, f); v.look.lerp(t, v.snap ? 1 : 1 - Math.exp(-dt * 16)); v.snap = false; this.cam.position.copy(v.pos); this.cam.lookAt(v.look);
+    v.kick *= Math.exp(-dt * 9); const f = v.snap ? 1 : 1 - Math.exp(-dt * (v.settle > 0 ? 3.2 : 11)); v.settle -= dt; v.pos.lerp(b, f); v.look.lerp(t, v.snap ? 1 : 1 - Math.exp(-dt * (v.settle > 0 ? 4 : 16))); v.snap = false; this.cam.position.copy(v.pos); this.cam.lookAt(v.look);
   }
   talkTo: T.Vector3 | null = null;
   nearest() { let b: Item | null = null, bs = 1e9; const p = this.player; for (const i of this.w.items) { if (i.hidden) continue; const dx = i.at.x - p.pos.x, dz = i.at.z - p.pos.z, d = Math.hypot(dx, dz); if (d > i.r || Math.abs(i.at.y - p.pos.y) > 3.5) continue; let a = Math.abs(((Math.atan2(dx, dz) - p.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI); if (d < .8) a = 0; if (a > 1.9) continue; const s = d + a * .8; if (s < bs) { bs = s; b = i; } } this.focus = b; }
@@ -108,12 +173,13 @@ export class Game {
   draw(dt: number) { const r = this.r; r.info.reset(); const sm = r.shadowMap; sm.autoUpdate = true; if (this.q.mirror && this.w.mirror && this.w.mirror.render(r, this.scene, this.cam, this.q.mirror)) sm.autoUpdate = false; this.comp.render(dt); this.tunnel.render(r, dt); }
   loop = (now: number) => {
     requestAnimationFrame(this.loop); if (document.hidden || this.paused) return; const raw = this.last ? (now - this.last) / 1000 : .016; this.last = now; const dt = Math.min(raw, .05); this.clock += dt; ticks.forEach((t) => (t.value = this.clock));
-    if (!this.w) return; if (this.mode !== 'travel') { if (this.mode === 'play' || this.mode === 'talk') this.move(dt); else if (this.player.actor) { this.player.actor.mixer?.update(dt); this.player.actor.root.position.copy(this.player.pos); this.player.actor.root.rotation.y = this.player.yaw; }
-      for (const a of this.w.actors) a.update(dt, this.clock, this.mode === 'gate' ? FAR : this.player.pos); for (const f of this.w.tick) f(dt, this.clock); if (this.mode === 'play') this.nearest(); this.camera(dt); const s = this.w.sun; if (s) { const c = this.mode === 'play' || this.mode === 'talk' ? this.player.pos : this.view.look; s.target.position.set(Math.round(c.x), Math.round(c.y), Math.round(c.z)); s.position.copy(s.target.position).addScaledVector(s.userData.dir, 70); } this.ui.frame(); this.draw(dt); this.adapt(raw); } else this.tunnel.render(this.r, dt);
+    if (!this.w) return; if (this.mode !== 'travel') { if (this.mode === 'play' || this.mode === 'talk') this.move(dt); else if (this.player.actor) { const a = this.player.actor; if (a.busy > 0) { a.busy -= dt; if (a.busy <= 0) a.play('Idle', .4); } a.mixer?.update(dt); this.pose(); }
+      this.w.phys.step(dt, this.player.pos); this.puffs.update(dt); if (this.ring.visible) { this.ringT += dt * 1.8; const k = this.ringT; this.ring.scale.setScalar(.15 + .45 * (1 - Math.pow(1 - clamp(k), 3))); (this.ring.material as T.MeshBasicMaterial).opacity = clamp(1.2 - k); if (k > 1.2) this.ring.visible = false; }
+      for (const a of this.w.actors) a.update(dt, this.clock, this.mode === 'gate' ? FAR : this.player.pos); for (const f of this.w.tick) f(dt, this.clock); if (this.mode === 'play') this.nearest(); this.camera(dt); const s = this.w.sun; if (s) { const c = this.mode === 'play' || this.mode === 'talk' ? this.player.pos : this.view.look; s.target.position.set(Math.round(c.x), Math.round(c.y), Math.round(c.z)); s.position.copy(s.target.position).addScaledVector(s.userData.dir, 70); } if (this.mouse.on && this.frames % 3 === 0 && (this.mode === 'play' || this.mode === 'gate') && !this.mouse.down) this.hover = this.pick(this.mouse.x, this.mouse.y); this.frames++; if (this.blur) this.blur.who.copy(this.player.pos); this.sound.ears(this.cam.position, this.cam.getWorldDirection(DIR)); this.ui.frame(); this.draw(dt); this.adapt(raw); } else this.tunnel.render(this.r, dt);
   };
   paused = false;
   /** Keeps the frame rate up by lowering resolution first, then the tier. */
-  adapt(dt: number) { if (!this.auto || ++this.frames < 50) return; this.ft.push(dt); if (this.ft.length < 45) return; const m = this.ft.sort((a, b) => a - b)[22]; this.ft = []; if (m > 1 / 42) { if (this.scale > .72) { this.scale -= .12; this.size(); } else if (this.tier !== 'low') { this.tier = this.tier === 'high' ? 'medium' : 'low'; this.q = TIERS[this.tier]; this.scale = 1; this.post(); this.look(); } } else if (m < 1 / 57 && this.scale < 1) { this.scale = Math.min(1, this.scale + .06); this.size(); } }
+  adapt(dt: number) { if (!this.auto || this.frames < 50) return; this.ft.push(dt); if (this.ft.length < 45) return; const m = this.ft.sort((a, b) => a - b)[22]; this.ft = []; if (m > 1 / 42) { if (this.scale > .72) { this.scale -= .12; this.size(); } else if (this.tier !== 'low') { this.tier = this.tier === 'high' ? 'medium' : 'low'; this.q = TIERS[this.tier]; this.scale = 1; this.post(); this.look(); } } else if (m < 1 / 57 && this.scale < 1) { this.scale = Math.min(1, this.scale + .06); this.size(); } }
 }
-const FAR = new T.Vector3(1e4, 0, 1e4);
+const FAR = new T.Vector3(1e4, 0, 1e4), DIR = new T.Vector3();
 export { model };
