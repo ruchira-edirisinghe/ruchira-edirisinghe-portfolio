@@ -15,6 +15,8 @@ export interface Item { id: string; name: string; verb: string; at: T.Vector3; r
 export type Col = { x: number; z: number; r: number; h?: number } | { x: number; z: number; w: number; d: number; ry?: number; h?: number };
 export interface Shot { from: [number, number, number]; to: [number, number, number]; look: [number, number, number]; look2?: [number, number, number] }
 
+/** How far in front of a gate you land: enough for the camera to stand between you and it. */
+export const OUT = 6.8;
 /** Everybody's own voice, always the same for the same name. */
 const voiceOf = (name: string, model: string, h = 1.7): Voice => { let k = 7; for (const c of name) k = (k * 31 + c.charCodeAt(0)) % 997; const r = k / 997, she = WOMEN.has(model), child = model === 'pupil' || model === 'boy' || h < 1.45; return { f: child ? 270 + r * 50 : she ? 182 + r * 48 : 96 + r * 42, size: child ? .74 : she ? .87 : .98 + r * .1, rate: .92 + ((k * 7) % 100) / 100 * .26 }; };
 
@@ -89,7 +91,7 @@ export class World {
     k.flush(); const l = new T.PointLight(d.tint, 16, 9, 2); l.position.set(0, cy, 1.2); g.add(l);
     if (o.label !== false) { const s = signMesh([{ t: d.name, s: 112, f: 'Epic Pro', w: 400 }, { t: d.page, s: 64, c: d.tint, w: 700 }], 3.4, .86, { k: 1.5 }); s.position.set(0, cy + r * 1.5 + .45, 0); g.add(s); }
     this.items.push({ id: 'gate-' + to, name: d.name, verb: 'Enter', at: g.position, r: 3, portal: to, top: cy + .2, run: () => this.g.travel(to) });
-    const gate = { x, z, ry }; this.arrivals[to] = { x: x + Math.sin(ry) * 5.2, z: z + Math.cos(ry) * 5.2, yaw: ry };
+    const gate = { x, z, ry }; this.arrivals[to] = { x: x + Math.sin(ry) * OUT, z: z + Math.cos(ry) * OUT, yaw: ry };
     this.tick.push((dt) => { const p = this.g.player.pos, q = Math.hypot(p.x - gate.x, p.z - gate.z); const u = (hole.material as T.ShaderMaterial).uniforms.near; u.value += ((q < 4 ? 1 : 0) - u.value) * clamp(dt * 4); if (q < 1.05 && Math.abs(p.y - y) < 2 && this.g.mode === 'play') this.g.travel(to); });
     return g;
   }

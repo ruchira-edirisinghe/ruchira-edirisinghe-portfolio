@@ -3,7 +3,7 @@ import { EffectComposer, RenderPass, EffectPass, BloomEffect, ToneMappingEffect,
 import { N8AOPostPass } from 'n8ao';
 import { Volume, MotionBlur, Grade } from './post';
 import { FINE } from './materials';
-import { World, type Item } from './world';
+import { OUT, World, type Item } from './world';
 import { Actor } from './actors';
 import { Passage } from './whirl';
 import { Sound } from './audio';
@@ -91,7 +91,7 @@ export class Game {
     this.ui.arrived(this.def(id)); this.found.add('world-' + id); this.save();
   }
   /** The middle of a gate's opening. */
-  private mouth(id: string) { const a = this.w.arrivals[id], x = a.x - Math.sin(a.yaw) * 5.2, z = a.z - Math.cos(a.yaw) * 5.2; this.into.set(-Math.sin(a.yaw), 0, -Math.cos(a.yaw)); return new T.Vector3(x, this.w.ground(x, z) + 2.1, z).addScaledVector(this.into, -.5); }
+  private mouth(id: string) { const a = this.w.arrivals[id], x = a.x - Math.sin(a.yaw) * OUT, z = a.z - Math.cos(a.yaw) * OUT; this.into.set(-Math.sin(a.yaw), 0, -Math.cos(a.yaw)); return new T.Vector3(x, this.w.ground(x, z) + 2.15, z).addScaledVector(this.into, -1.95); }
   private tmp = new T.Vector3(); private into = new T.Vector3();
   private dv: { t: number; p: T.Vector3; l: T.Vector3; c: T.Vector3; s: T.Vector3; fov: number; far: boolean } | null = null; private dove?: () => void; private cr = 0; private craneK = 1;
   /** Lets the camera down from high up to its place behind the visitor. */
@@ -192,7 +192,7 @@ export class Game {
     if (this.mode === 'talk' && this.talkTo) { const a = this.talkTo, mid = a.clone().lerp(p, .5); t.set(mid.x, mid.y + 1.35, mid.z); L = 3.1; const side = Math.atan2(a.x - p.x, a.z - p.z) + .95; v.yaw = turn(v.yaw, side, clamp(dt * 3)); v.pitch = lerp(v.pitch, .1, clamp(dt * 3)); d.set(-Math.sin(v.yaw) * Math.cos(v.pitch), Math.sin(v.pitch), -Math.cos(v.yaw) * Math.cos(v.pitch)); }
     for (let s = .5; s <= L; s += .22) { q.copy(t).addScaledVector(d, s); if (w.blocked(q) || q.y < w.ground(q.x, q.z) + .12) { L = Math.max(.7, s - .3); break; } } const b = q.copy(t).addScaledVector(d, L), k2 = b.clone(); w.bound(k2); if (Math.hypot(k2.x - b.x, k2.z - b.z) > 1.6) b.set(lerp(b.x, k2.x, .8), b.y, lerp(b.z, k2.z, .8));
     v.kick *= Math.exp(-dt * 9); const f = v.snap ? 1 : 1 - Math.exp(-dt * (v.settle > 0 ? 3.2 : 11)); v.settle -= dt; v.pos.lerp(b, f); v.look.lerp(t, v.snap ? 1 : 1 - Math.exp(-dt * (v.settle > 0 ? 4 : 16))); v.snap = false; this.cam.position.copy(v.pos); this.cam.lookAt(v.look);
-    if (this.mode === 'arrive') { if (this.keys.size || this.stick.x || this.stick.y || this.mouse.down) this.craneK = 3.5; this.cr += dt * this.craneK; const u = clamp(this.cr / 3.9), e = 1 - Math.pow(1 - u, 3) * (1 + 2 * u) * 1, k = 1 - clamp(e), [bk, up, sd] = w.crane; q.set(p.x - Math.sin(v.yaw) * bk + Math.cos(v.yaw) * sd, p.y + up, p.z - Math.cos(v.yaw) * bk - Math.sin(v.yaw) * sd); this.cam.position.set(lerp(this.cam.position.x, q.x, k * k), lerp(this.cam.position.y, q.y, k), lerp(this.cam.position.z, q.z, k * k)); q.copy(v.look); q.x += Math.sin(v.yaw) * bk * .5 * k; q.z += Math.cos(v.yaw) * bk * .5 * k; this.cam.lookAt(q); if (u >= 1) { this.mode = 'play'; v.snap = true; } }
+    if (this.mode === 'arrive') { if (this.keys.size || this.stick.x || this.stick.y || this.mouse.down) this.craneK = 3.5; this.cr += dt * this.craneK; const u = clamp(this.cr / 3.9), e = 1 - Math.pow(1 - u, 3) * (1 + 2 * u) * 1, k = 1 - clamp(e), [bk, up, sd] = w.crane; q.set(p.x - Math.sin(v.yaw) * bk + Math.cos(v.yaw) * sd, p.y + up, p.z - Math.cos(v.yaw) * bk - Math.sin(v.yaw) * sd); this.cam.position.set(lerp(this.cam.position.x, q.x, k * k * k), lerp(this.cam.position.y, q.y, k), lerp(this.cam.position.z, q.z, k * k * k)); q.copy(v.look); q.x += Math.sin(v.yaw) * bk * .5 * k; q.z += Math.cos(v.yaw) * bk * .5 * k; this.cam.lookAt(q); if (u >= 1) { this.mode = 'play'; v.snap = true; } }
   }
   talkTo: T.Vector3 | null = null;
   nearest() { let b: Item | null = null, bs = 1e9; const p = this.player; for (const i of this.w.items) { if (i.hidden) continue; const dx = i.at.x - p.pos.x, dz = i.at.z - p.pos.z, d = Math.hypot(dx, dz); if (d > i.r || Math.abs(i.at.y - p.pos.y) > 3.5) continue; let a = Math.abs(((Math.atan2(dx, dz) - p.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI); if (d < .8) a = 0; if (a > 1.9) continue; const s = d + a * .8; if (s < bs) { bs = s; b = i; } } this.focus = b; }
