@@ -17,6 +17,6 @@ export class Spark {
   };
   frame() {
     const a = this.at, h = this.g.hover, m = this.g.mode; if (a.x < 0) return; a.rx += (a.x - a.rx) * .32; a.ry += (a.y - a.ry) * .32; this.ring.style.transform = `translate(${a.rx}px,${a.ry}px)`;
-    const w = m !== 'play' && m !== 'gate' ? '' : h?.kind === 'item' ? `${h.i.verb}: ${h.i.name}` : h?.kind === 'toy' ? 'Throw' : h?.kind === 'me' ? 'Say hi' : ''; if (w !== this.word) { this.word = w; this.ring.classList.toggle('big', !!w); if (w) { this.ring.lastElementChild!.textContent = w; this.g.sound.hit('hover', { k: .35, wait: .12 }); } }
+    const w = m !== 'play' && m !== 'gate' ? '' : h?.kind === 'item' ? `${h.i.verb} ${h.i.name}` : h?.kind === 'toy' ? 'Throw' : h?.kind === 'me' ? 'Say hi' : ''; if (w !== this.word) { this.word = w; this.ring.classList.toggle('big', !!w); if (w) { this.ring.lastElementChild!.textContent = w; this.g.sound.hit('hover', { k: .35, wait: .12 }); } }
   }
 }

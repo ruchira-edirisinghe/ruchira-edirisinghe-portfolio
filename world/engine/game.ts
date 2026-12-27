@@ -3,9 +3,9 @@ import { EffectComposer, RenderPass, EffectPass, BloomEffect, ToneMappingEffect,
 import { N8AOPostPass } from 'n8ao';
 import { Volume, MotionBlur, Grade } from './post';
 import { FINE } from './materials';
-import { World, type Item } from './world';
+import { OUT, World, type Item } from './world';
 import { Actor } from './actors';
-import { Tunnel } from './portal';
+import { Passage } from './whirl';
 import { Sound } from './audio';
 import { dispose, model, setAniso, setProgress, settled } from './assets';
 import { Puffs, ticks } from './fx';
@@ -29,14 +29,14 @@ const DUST: Record<string, string> = { sand: '#c9a578', snow: '#eef4ff', wet: '#
 
 /** Runs the world: rendering, the visitor, the camera, things to do and travel. */
 export class Game {
-  r: T.WebGLRenderer; scene = new T.Scene(); cam = new T.PerspectiveCamera(58, 1, .08, 1600); comp!: EffectComposer; bloom!: BloomEffect; vig!: VignetteEffect; air?: Volume; blur?: MotionBlur; grade!: Grade; tunnel = new Tunnel(); sound = new Sound(); puffs = new Puffs(); ring: T.Mesh; lamps: T.PointLight[] = [];
-  tier: Tier; q; mode: 'gate' | 'play' | 'talk' | 'travel' | 'shot' = 'gate'; w!: World; ui!: UI; focus: Item | null = null; keys = new Set<string>(); stick = { x: 0, y: 0 }; reduce = matchMedia('(prefers-reduced-motion: reduce)').matches; motion = keep('re-blur') !== '0' && !this.reduce;
+  r: T.WebGLRenderer; scene = new T.Scene(); cam = new T.PerspectiveCamera(58, 1, .08, 1600); comp!: EffectComposer; bloom!: BloomEffect; vig!: VignetteEffect; air?: Volume; blur?: MotionBlur; grade!: Grade;  passage = new Passage(); sound = new Sound(); puffs = new Puffs(); ring: T.Mesh; lamps: T.PointLight[] = [];
+  tier: Tier; q; mode: 'gate' | 'play' | 'talk' | 'dive' | 'travel' | 'arrive' | 'shot' = 'gate'; w!: World; ui!: UI; focus: Item | null = null; keys = new Set<string>(); stick = { x: 0, y: 0 }; reduce = keep('re-calm') ? keep('re-calm') === '1' : matchMedia('(prefers-reduced-motion: reduce)').matches; opt = { shadow: keep('re-shadow') !== '0', mirror: keep('re-mirror') !== '0', look: +(keep('re-look') ?? 1), flip: keep('re-flip') === '1' }; motion = keep('re-blur') !== '0' && !this.reduce;
   player = { pos: new T.Vector3(), vel: new T.Vector3(), air: false, coyote: 0, wish: 0, held: false, yaw: 0, actor: null as Actor | null, step: 0, speed: 0, top: 6.6, sq: 0, sv: 0, lean: 0, tilt: 0, still: 0, hx: 0, hy: 0 }; view = { yaw: 0, pitch: .14, dist: 4.8, pos: new T.Vector3(), look: new T.Vector3(), snap: true, kick: 0, settle: 0 }; found = new Set<string>(); auto = true; scale = 1; ft: number[] = []; last = 0; clock = 0; shotT = 0; shotI = 0; shotDur = 9; onShotEnd?: () => void; goal: { i?: Item; p?: T.Vector3; path?: T.Vector3[] } | null = null; route!: Route; trail = new Trail(); guide: Item | null = null; frames = 0; mouse = { x: 0, y: 0, on: false, down: false }; hover: Hover = null;
 
   constructor(public canvas: HTMLCanvasElement, tier?: Tier) {
     const r = (this.r = new T.WebGLRenderer({ canvas, powerPreference: 'high-performance', antialias: false, stencil: false, depth: false }));
     r.shadowMap.enabled = true; r.shadowMap.type = T.PCFShadowMap; r.toneMapping = T.NoToneMapping; r.info.autoReset = false; setAniso(Math.min(8, r.capabilities.getMaxAnisotropy()));
-    const phone = matchMedia('(pointer: coarse)').matches; this.tier = tier ?? (phone ? 'low' : 'high'); this.auto = !tier; this.q = TIERS[this.tier];
+    const phone = matchMedia('(pointer: coarse)').matches; const kept = keep('re-tier') as Tier | null; tier ??= kept && kept in TIERS ? kept : undefined; this.tier = tier ?? (phone ? 'low' : 'high'); this.auto = !tier; this.q = TIERS[this.tier];
     for (const k of JSON.parse(keep('re-found') ?? '[]')) this.found.add(k);
     this.ring = new T.Mesh(new T.RingGeometry(.82, 1, 48).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: '#fff', transparent: true, depthWrite: false, toneMapped: false })); this.ring.visible = false; this.ring.renderOrder = 4; this.scene.add(this.puffs.o, this.ring, this.trail.o);
     this.post(); this.input(); addEventListener('resize', () => this.size());
@@ -52,11 +52,13 @@ export class Game {
     this.bloom = new BloomEffect({ mipmapBlur: true, luminanceThreshold: .95, luminanceSmoothing: .3, intensity: .8, radius: .74, levels: 7 } as any); this.grade = new Grade(); this.vig = new VignetteEffect({ darkness: .46, offset: .3 });
     c.addPass(new EffectPass(this.cam, this.bloom, new ToneMappingEffect({ mode: ToneMappingMode.ACES_FILMIC }), this.grade, this.vig)); if (q.smaa) c.addPass(new EffectPass(this.cam, new SMAAEffect())); this.size();
   }
-  setTier(t: Tier | 'auto') { this.auto = t === 'auto'; const n = t === 'auto' ? this.tier : t; this.scale = 1; if (n !== this.tier) { this.tier = n; this.q = TIERS[n]; this.post(); if (this.w) this.look(); } this.size(); }
+  setTier(t: Tier | 'auto') { this.auto = t === 'auto'; keep('re-tier', t); const n = t === 'auto' ? this.tier : t; this.scale = 1; if (n !== this.tier) { this.tier = n; this.q = TIERS[n]; this.post(); if (this.w) this.look(); } this.size(); }
+  setOpt(k: 'shadow' | 'mirror' | 'flip' | 'look', v: number | boolean) { (this.opt as any)[k] = v; keep('re-' + k, String(+v)); if (this.w && (k === 'shadow' || k === 'mirror')) this.look(); }
+  setCalm(on: boolean) { this.reduce = on; keep('re-calm', on ? '1' : '0'); }
   setMotion(on: boolean) { this.motion = on; keep('re-blur', on ? '1' : '0'); this.post(); if (this.w) this.look(); }
   size() { const w = innerWidth, h = innerHeight; this.cam.aspect = w / h; this.cam.fov = (this.w?.cam.fov ?? 58) * (w < h ? 1.18 : 1); this.cam.updateProjectionMatrix(); this.r.setPixelRatio(Math.min(devicePixelRatio, this.q.dpr) * this.scale); this.r.setSize(w, h, false); this.comp.setSize(w, h, false); }
   look() {
-    const w = this.w; this.bloom.intensity = .8 * w.bloom; this.grade.set(w.tone); this.scene.background = w.bg ?? null; this.scene.backgroundIntensity = 1; this.scene.environment = w.envTex ?? null; this.scene.environmentIntensity = w.env; this.scene.fog = this.air && w.air ? null : w.fog ?? null; this.r.toneMappingExposure = w.exposure; if (w.mirror) w.mirror.on.value = this.q.mirror ? 1 : 0; this.cam.far = w.far;
+    const w = this.w; this.bloom.intensity = .8 * w.bloom; this.grade.set(w.tone); this.scene.background = w.bg ?? null; this.scene.backgroundIntensity = 1; this.scene.environment = w.envTex ?? null; this.scene.environmentIntensity = w.env; this.scene.fog = this.air && w.air ? null : w.fog ?? null; this.r.toneMappingExposure = w.exposure; if (w.mirror) w.mirror.on.value = this.q.mirror && this.opt.mirror ? 1 : 0; if (w.sun) w.sun.castShadow = this.opt.shadow; this.cam.far = w.far;
     this.lamps = []; w.root.traverse((o: any) => { if (o.isPointLight && !o.userData.clear) this.lamps.push(o); }); this.air?.set(w.air, w.sun, this.lamps); this.size();
   }
 
@@ -64,7 +66,8 @@ export class Game {
   async open(id: string, from?: string, at?: string) {
     const mod = await this.def(id).load(), w = new World(this, id); setProgress((f) => this.ui?.progress(f * .8));
     if (!this.player.actor) { const a = (this.player.actor = new Actor({ model: 'spaceman', at: [0, 0], h: 1.82, look: false, still: true })); await a.load(); }
-    await mod.default(w, this); await settled(); await w.done(); this.ui?.progress(.86);
+    await mod.default(w, this); await settled(); await w.done(); w.root.traverse((o: any) => { for (const m of [o.material].flat()) if (m) m.name = ''; }); // a name would give each its own copy of the same shader
+    this.ui?.progress(.86);
     const old = this.w; if (old) { this.scene.remove(old.root); old.mirror?.dispose(); old.phys.dispose(); dispose(old.root); old.sky?.dispose(); old.envTex?.dispose(); ticks.clear(); }
     this.w = w; this.scene.add(w.root, this.player.actor.root); this.look(); this.sound.play(w.mood);
     const s = (at && w.arrivals[at]) || (from && w.arrivals[from]) || w.spawn; this.stand(s.x, s.z, s.yaw); this.focus = null; this.goal = null; this.route = new Route(w); this.lead(null);
@@ -77,12 +80,27 @@ export class Game {
   warm() { const o: T.Object3D[] = []; this.scene.traverse((x) => { if (x.frustumCulled) { x.frustumCulled = false; o.push(x); } }); this.camera(1); this.draw(0); o.forEach((x) => (x.frustumCulled = true)); }
   stand(x: number, z: number, yaw: number) { const p = this.player; p.pos.set(x, this.w.ground(x, z), z); p.yaw = yaw; p.vel.set(0, 0, 0); p.air = false; this.view.yaw = yaw; this.view.pitch = this.w.cam.pitch; this.view.dist = this.w.cam.dist; this.view.snap = true; if (this.blur) this.blur.first = true; }
 
+  /** Through a gate: drawn to it, pulled in, wound through the whirlpool and let down gently on the other side. */
   async travel(id: string, at?: string) {
-    if (this.mode === 'travel') return; const from = this.w.id; if (id === from) { if (at) this.goto(at); return; }
-    this.mode = 'travel'; this.ui.closeAll(); this.ui.travelling(this.def(id)); this.sound.whoosh(); this.tunnel.u.c.value.set(this.def(id).tint); this.tunnel.u.d.value.set(this.def(from).tint).multiplyScalar(.35); this.tunnel.u.w.value = 0;
-    if (this.reduce) this.tunnel.k = 1; else await this.tween(.7, (k) => { this.tunnel.k = k * k; }); this.tunnel.k = 1; const t0 = performance.now();
-    await this.open(id, from, at); const rest = 1500 - (performance.now() - t0); if (rest > 0 && !this.reduce) await new Promise((f) => setTimeout(f, rest));
-    if (!this.reduce) await this.tween(.45, (k) => { this.tunnel.u.w.value = k; }); this.mode = 'play'; this.ui.arrived(this.def(id)); await this.tween(this.reduce ? .01 : .7, (k) => { this.tunnel.k = 1 - k; }); this.tunnel.k = 0; this.found.add('world-' + id); this.save();
+    if (['dive', 'travel', 'arrive'].includes(this.mode)) return; const from = this.w.id; if (id === from) { if (at) this.goto(at); return; }
+    const gate = this.w.items.find((i) => i.portal === id), P = this.passage; this.ui.closeAll(); this.keys.clear(); this.goal = null; this.ui.travelling();
+    if (!this.reduce && gate) { this.dv = { t: 0, p: this.cam.position.clone(), l: this.view.look.clone(), c: this.mouth(id), s: this.player.pos.clone(), fov: this.cam.fov, far: this.cam.position.distanceTo(gate.at) > 11 }; this.mode = 'dive'; this.sound.hit('warp', { k: .6 }); await new Promise<void>((f) => (this.dove = f)); } else if (!this.reduce) this.draw(0);
+    this.mode = 'travel'; this.sound.whoosh();
+    if (this.reduce) { P.el.hidden = false; P.el.style.transition = 'opacity .3s'; P.el.style.background = '#fff'; P.el.style.opacity = '1'; await new Promise((f) => setTimeout(f, 320)); await this.open(id, from, at); this.mode = 'play'; P.clear(.4); }
+    else { this.draw(0); const frame = await createImageBitmap(this.canvas); await P.enter({ frame, img: `/world/still/${id}.webp`, from: this.def(from).tint, to: this.def(id).tint }, this.tier === 'low' ? .7 : 1); await this.open(id, from, at); await P.leave(); this.land(); await new Promise((f) => setTimeout(f, 60)); P.clear(1.1); this.sound.hit('portal', { k: .5, rate: 1.5 }); }
+    this.ui.arrived(this.def(id)); this.found.add('world-' + id); this.save();
+  }
+  /** The middle of a gate's opening. */
+  private mouth(id: string) { const a = this.w.arrivals[id], x = a.x - Math.sin(a.yaw) * OUT, z = a.z - Math.cos(a.yaw) * OUT; this.into.set(-Math.sin(a.yaw), 0, -Math.cos(a.yaw)); return new T.Vector3(x, this.w.ground(x, z) + 2.15, z).addScaledVector(this.into, -1.95); }
+  private tmp = new T.Vector3(); private into = new T.Vector3();
+  private dv: { t: number; p: T.Vector3; l: T.Vector3; c: T.Vector3; s: T.Vector3; fov: number; far: boolean } | null = null; private dove?: () => void; private cr = 0; private craneK = 1;
+  /** Lets the camera down from high up to its place behind the visitor. */
+  land() { this.view.snap = true; if (this.reduce) { this.mode = 'play'; return; } this.cr = 0; this.craneK = 1; this.mode = 'arrive'; if (this.blur) this.blur.first = true; }
+  /** The camera falls into the gate and the visitor is dragged along, turning over. */
+  private dive(dt: number) {
+    const d = this.dv!, T0 = d.far ? 1.7 : 1.05; d.t += dt; const u = clamp(d.t / T0), e = u * u * (3 - 2 * u), q = u * u * u, C = this.cam, v = this.view; v.pos.lerpVectors(d.p, d.c, e); v.pos.y += Math.sin(e * Math.PI) * Math.min(5, d.p.distanceTo(d.c) * .13) * (d.far ? 1 : .2); v.look.lerpVectors(d.l, this.tmp.copy(d.c).addScaledVector(this.into, 4), clamp(u * 2.2)); C.position.copy(v.pos); C.lookAt(v.look); C.rotateZ(q * .5); C.fov = d.fov + q * 42; C.updateProjectionMatrix();
+    if (!d.far) { const k = clamp(u * 1.5), h = k * k, a = this.player.actor!.root, w = h * 5, r = (1 - h) * d.s.distanceTo(d.c); a.position.set(lerp(d.s.x, d.c.x, h) + Math.sin(w) * r * .22 * k, lerp(d.s.y, d.c.y - .9, h), lerp(d.s.z, d.c.z, h) + Math.cos(w) * r * .22 * k); a.rotation.set(h * 2.2, this.player.yaw + w, h * 1.4); a.scale.setScalar(1 - h * .75); }
+    if (u >= 1) { const f = this.dove; this.dove = undefined; f?.(); }
   }
   tween(s: number, fn: (k: number) => void) { return new Promise<void>((f) => { const t0 = performance.now(), go = () => { const k = clamp((performance.now() - t0) / 1000 / s); fn(k); k < 1 ? requestAnimationFrame(go) : f(); }; go(); }); }
   goto(id: string) { const i = this.w.items.find((x) => x.id === id), a = this.w.arrivals[id]; if (a) return this.stand(a.x, a.z, a.yaw); if (!i) return; let best = 0, bd = 1e9; for (let k = 0; k < 16; k++) { const y = k / 16 * Math.PI * 2, p = new T.Vector3(i.at.x + Math.sin(y) * 2.2, 0, i.at.z + Math.cos(y) * 2.2), q = p.clone(); q.y = this.w.ground(p.x, p.z); this.w.collide(q); const d = Math.hypot(q.x - p.x, q.z - p.z) + Math.hypot(p.x - this.w.spawn.x, p.z - this.w.spawn.z) * .002; if (d < bd) { bd = d; best = y; } } this.stand(i.at.x + Math.sin(best) * 2.2, i.at.z + Math.cos(best) * 2.2, best + Math.PI); }
@@ -90,12 +108,12 @@ export class Game {
 
   input() {
     const k = this.keys, c = this.canvas, M = this.mouse;
-    addEventListener('keydown', (e) => { if ((e.target as HTMLElement)?.closest?.('input,textarea,select')) return; if (this.mode === 'talk' || this.mode === 'shot') { if (this.ui.key(e)) e.preventDefault(); return; } if (this.mode !== 'play') return; if (this.ui.blocking()) { this.ui.key(e); return; } if ((e.target as HTMLElement)?.closest?.('button,a') && ['Enter', 'Space'].includes(e.code)) return; k.add(e.code); if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault(); if (e.repeat) return; if (e.code === 'Space') this.player.wish = .14; if (e.code === 'KeyE' || e.code === 'Enter') this.use(); if (e.code === 'KeyM') this.ui.map(); if (e.code === 'KeyG') this.emote('Wave'); if (e.code === 'KeyC') this.emote('Cheer'); });
+    addEventListener('keydown', (e) => { if ((e.target as HTMLElement)?.closest?.('input,textarea,select')) return; if (this.mode === 'talk' || this.mode === 'shot') { if (this.ui.key(e)) e.preventDefault(); return; } if (this.mode === 'arrive') { k.add(e.code); return; } if (this.mode !== 'play') return; if (this.ui.blocking()) { this.ui.key(e); return; } if ((e.target as HTMLElement)?.closest?.('button,a') && ['Enter', 'Space'].includes(e.code)) return; k.add(e.code); if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault(); if (e.repeat) return; if (e.code === 'Space') this.player.wish = .14; if (e.code === 'KeyE' || e.code === 'Enter') this.use(); if (e.code === 'KeyM') this.ui.map(); if (e.code === 'KeyG') this.emote('Wave'); if (e.code === 'KeyC') this.emote('Cheer'); });
     addEventListener('keyup', (e) => k.delete(e.code)); addEventListener('blur', () => k.clear());
     let id = -1, x = 0, y = 0, mv = 0;
     addEventListener('pointermove', (e) => { M.x = e.clientX; M.y = e.clientY; M.on = e.pointerType !== 'touch'; });
     c.addEventListener('pointerdown', (e) => { if (id >= 0) return; id = e.pointerId; x = e.clientX; y = e.clientY; mv = 0; M.x = x; M.y = y; M.down = true; c.setPointerCapture(id); });
-    c.addEventListener('pointermove', (e) => { if (e.pointerId !== id) return; const dx = e.clientX - x, dy = e.clientY - y; x = e.clientX; y = e.clientY; mv += Math.abs(dx) + Math.abs(dy); if (this.mode !== 'play') return; const s = e.pointerType === 'touch' ? .0062 : .0042; this.view.yaw -= dx * s; this.view.pitch = clamp(this.view.pitch + dy * s, -.55, 1.1); });
+    c.addEventListener('pointermove', (e) => { if (e.pointerId !== id) return; const dx = e.clientX - x, dy = e.clientY - y; x = e.clientX; y = e.clientY; mv += Math.abs(dx) + Math.abs(dy); if (this.mode !== 'play') return; const s = (e.pointerType === 'touch' ? .0062 : .0042) * this.opt.look; this.view.yaw -= dx * s; this.view.pitch = clamp(this.view.pitch + dy * s * (this.opt.flip ? -1 : 1), -.55, 1.1); });
     const up = (e: PointerEvent) => { if (e.pointerId !== id) return; id = -1; M.down = false; if (mv < 8 && !this.ui.blocking() && (this.mode === 'play' || this.mode === 'gate')) this.tap(e.clientX, e.clientY); }; c.addEventListener('pointerup', up); c.addEventListener('pointercancel', () => { id = -1; M.down = false; });
     c.addEventListener('wheel', (e) => { if (this.mode !== 'play') return; e.preventDefault(); this.view.dist = clamp(this.view.dist * (1 + Math.sign(e.deltaY) * .09), 1.8, 9); }, { passive: false });
     document.addEventListener('visibilitychange', () => { if (document.hidden) { k.clear(); this.sound.ctx?.suspend(); } else { this.last = 0; if (this.sound.on) this.sound.ctx?.resume(); } });
@@ -167,23 +185,24 @@ export class Game {
     const t = this.shotT, side = wide ? 1.02 : 0, up = wide ? 1.12 : .62; this.manX = wide ? .72 : .5; this.view.pos.set(s.x + r.x * Math.sin(t * .22) * .12, p.pos.y + 1.5 + Math.sin(t * .31) * .04, s.z + r.z * Math.sin(t * .22) * .12); this.view.look.copy(p.pos).addScaledVector(r, -side); this.view.look.y += up; this.cam.position.copy(this.view.pos); this.cam.lookAt(this.view.look);
   }
   camera(dt: number) {
-    const w = this.w, v = this.view;
+    const w = this.w, v = this.view; if (this.mode === 'dive') return this.dive(dt);
     if (this.mode === 'gate') { this.shotT += dt; return this.meet(); }
     if (this.mode === 'shot') { const s = w.shots[this.shotI % w.shots.length]; if (s) { this.shotT += dt; const u = clamp(this.shotT / this.shotDur), e = u * u * (3 - 2 * u); v.pos.set(lerp(s.from[0], s.to[0], e), lerp(s.from[1], s.to[1], e), lerp(s.from[2], s.to[2], e)); const L = s.look2 ?? s.look; v.look.set(lerp(s.look[0], L[0], e), lerp(s.look[1], L[1], e), lerp(s.look[2], L[2], e)); this.cam.position.copy(v.pos); this.cam.lookAt(v.look); if (u >= 1) { const f = this.onShotEnd; this.onShotEnd = undefined; f?.(); } return; } }
     const p = this.player.pos, h = w.cam.h, cp = Math.cos(v.pitch), t = new T.Vector3(p.x, p.y + h - v.kick, p.z), d = new T.Vector3(-Math.sin(v.yaw) * cp, Math.sin(v.pitch), -Math.cos(v.yaw) * cp), q = new T.Vector3(); let L = v.dist;
     if (this.mode === 'talk' && this.talkTo) { const a = this.talkTo, mid = a.clone().lerp(p, .5); t.set(mid.x, mid.y + 1.35, mid.z); L = 3.1; const side = Math.atan2(a.x - p.x, a.z - p.z) + .95; v.yaw = turn(v.yaw, side, clamp(dt * 3)); v.pitch = lerp(v.pitch, .1, clamp(dt * 3)); d.set(-Math.sin(v.yaw) * Math.cos(v.pitch), Math.sin(v.pitch), -Math.cos(v.yaw) * Math.cos(v.pitch)); }
     for (let s = .5; s <= L; s += .22) { q.copy(t).addScaledVector(d, s); if (w.blocked(q) || q.y < w.ground(q.x, q.z) + .12) { L = Math.max(.7, s - .3); break; } } const b = q.copy(t).addScaledVector(d, L), k2 = b.clone(); w.bound(k2); if (Math.hypot(k2.x - b.x, k2.z - b.z) > 1.6) b.set(lerp(b.x, k2.x, .8), b.y, lerp(b.z, k2.z, .8));
     v.kick *= Math.exp(-dt * 9); const f = v.snap ? 1 : 1 - Math.exp(-dt * (v.settle > 0 ? 3.2 : 11)); v.settle -= dt; v.pos.lerp(b, f); v.look.lerp(t, v.snap ? 1 : 1 - Math.exp(-dt * (v.settle > 0 ? 4 : 16))); v.snap = false; this.cam.position.copy(v.pos); this.cam.lookAt(v.look);
+    if (this.mode === 'arrive') { if (this.keys.size || this.stick.x || this.stick.y || this.mouse.down) this.craneK = 3.5; this.cr += dt * this.craneK; const u = clamp(this.cr / 3.9), e = 1 - Math.pow(1 - u, 3) * (1 + 2 * u) * 1, k = 1 - clamp(e), [bk, up, sd] = w.crane; q.set(p.x - Math.sin(v.yaw) * bk + Math.cos(v.yaw) * sd, p.y + up, p.z - Math.cos(v.yaw) * bk - Math.sin(v.yaw) * sd); this.cam.position.set(lerp(this.cam.position.x, q.x, k * k * k), lerp(this.cam.position.y, q.y, k), lerp(this.cam.position.z, q.z, k * k * k)); q.copy(v.look); q.x += Math.sin(v.yaw) * bk * .5 * k; q.z += Math.cos(v.yaw) * bk * .5 * k; this.cam.lookAt(q); if (u >= 1) { this.mode = 'play'; v.snap = true; } }
   }
   talkTo: T.Vector3 | null = null;
   nearest() { let b: Item | null = null, bs = 1e9; const p = this.player; for (const i of this.w.items) { if (i.hidden) continue; const dx = i.at.x - p.pos.x, dz = i.at.z - p.pos.z, d = Math.hypot(dx, dz); if (d > i.r || Math.abs(i.at.y - p.pos.y) > 3.5) continue; let a = Math.abs(((Math.atan2(dx, dz) - p.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI); if (d < .8) a = 0; if (a > 1.9) continue; const s = d + a * .8; if (s < bs) { bs = s; b = i; } } this.focus = b; }
 
-  draw(dt: number) { const r = this.r; r.info.reset(); const sm = r.shadowMap; sm.autoUpdate = true; if (this.q.mirror && this.w.mirror && this.w.mirror.render(r, this.scene, this.cam, this.q.mirror)) sm.autoUpdate = false; this.comp.render(dt); this.tunnel.render(r, dt); }
+  draw(dt: number) { const r = this.r; r.info.reset(); const sm = r.shadowMap; sm.autoUpdate = true; if (this.q.mirror && this.opt.mirror && this.w.mirror && this.w.mirror.render(r, this.scene, this.cam, this.q.mirror)) sm.autoUpdate = false; this.comp.render(dt); }
   loop = (now: number) => {
     requestAnimationFrame(this.loop); if (document.hidden || this.paused) return; const raw = this.last ? (now - this.last) / 1000 : .016; this.last = now; const dt = Math.min(raw, .05); this.clock += dt; ticks.forEach((t) => (t.value = this.clock));
     if (!this.w) return; if (this.mode !== 'travel') { if (this.mode === 'play' || this.mode === 'talk') this.move(dt); else if (this.player.actor) { const a = this.player.actor; if (a.busy > 0) { a.busy -= dt; if (a.busy <= 0) a.play('Idle', .4); } a.mixer?.update(dt); this.pose(); }
       this.w.phys.step(dt, this.player.pos); this.puffs.update(dt); if (this.ring.visible) { this.ringT += dt * 1.8; const k = this.ringT; this.ring.scale.setScalar(.15 + .45 * (1 - Math.pow(1 - clamp(k), 3))); (this.ring.material as T.MeshBasicMaterial).opacity = clamp(1.2 - k); if (k > 1.2) this.ring.visible = false; }
-      for (const a of this.w.actors) a.update(dt, this.clock, this.mode === 'gate' ? FAR : this.player.pos); for (const f of this.w.tick) f(dt, this.clock); if (this.mode === 'play') this.nearest(); this.showWay(dt); this.camera(dt); const s = this.w.sun; if (s) { const c = this.mode === 'play' || this.mode === 'talk' ? this.player.pos : this.view.look; s.target.position.set(Math.round(c.x), Math.round(c.y), Math.round(c.z)); s.position.copy(s.target.position).addScaledVector(s.userData.dir, 70); } if (this.mouse.on && this.frames % 3 === 0 && (this.mode === 'play' || this.mode === 'gate') && !this.mouse.down) this.hover = this.pick(this.mouse.x, this.mouse.y); this.frames++; if (this.blur) this.blur.who.copy(this.player.pos); this.sound.ears(this.cam.position, this.cam.getWorldDirection(DIR)); this.ui.frame(); this.draw(dt); this.adapt(raw); } else this.tunnel.render(this.r, dt);
+      for (const a of this.w.actors) a.update(dt, this.clock, this.mode === 'gate' ? FAR : this.player.pos); for (const f of this.w.tick) f(dt, this.clock); if (this.mode === 'play') this.nearest(); this.showWay(dt); this.camera(dt); const s = this.w.sun; if (s) { const c = this.mode === 'play' || this.mode === 'talk' || this.mode === 'arrive' ? this.player.pos : this.view.look; s.target.position.set(Math.round(c.x), Math.round(c.y), Math.round(c.z)); s.position.copy(s.target.position).addScaledVector(s.userData.dir, 70); } if (this.mouse.on && this.frames % 3 === 0 && (this.mode === 'play' || this.mode === 'gate') && !this.mouse.down) this.hover = this.pick(this.mouse.x, this.mouse.y); this.frames++; if (this.blur) this.blur.who.copy(this.player.pos); this.sound.ears(this.cam.position, this.cam.getWorldDirection(DIR)); this.ui.frame(); this.draw(dt); this.adapt(raw); }
   };
   paused = false;
   /** Keeps the frame rate up by lowering resolution first, then the tier. */

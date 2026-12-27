@@ -1,8 +1,9 @@
 import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import type { World } from '../engine/world';
+import type { Game } from '../engine/game';
 import type { ActorSpec } from '../engine/actors';
-import { coat, glow, Kit, panels, std, TAU } from '../engine/kit';
+import { clamp, coat, glow, Kit, lerp, panels, std, TAU } from '../engine/kit';
 
 const eyes = () => new T.MeshPhysicalMaterial({ color: '#050608', roughness: .04, clearcoat: 1, clearcoatRoughness: .02 });
 /** Hangs something on a bone, measured in metres from it with y up and z forward. */
@@ -24,6 +25,7 @@ export function alien(w: World, id: string, name: string, role: string, s: Actor
 export function wizard(w: World, a: { root: T.Object3D; bones: Record<string, T.Object3D>; loaded: Promise<unknown>; size: T.Vector3 }, felt: string, beard = true) {
   w.loads.push(a.loaded.then(() => {
     const g = new T.Group(), k = new Kit(g), cloth = std({ color: felt, roughness: .95, side: T.DoubleSide }, { scale: .3, bump: .5, sss: felt, glow: .1 }), band = std({ color: '#c79a4a', metalness: .9, roughness: .35 }), P: T.Vector2[] = [[.235, .0], [.2, .012], [.125, .03], [.112, .07], [.092, .16], [.066, .25], [.036, .34], [.012, .41], [0, .43]].map((p) => new T.Vector2(p[0], p[1])), hat = new T.LatheGeometry(P, 36), p = hat.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i), a2 = Math.atan2(p.getZ(i), p.getX(i)); p.setX(i, p.getX(i) + Math.max(0, y - .2) ** 2 * 1.3); p.setZ(i, p.getZ(i) - Math.max(0, y - .14) ** 2 * 2.1); if (y < .02) p.setY(i, y + Math.sin(a2 * 3) * .012); else p.setX(i, p.getX(i) + Math.sin(y * 60) * .006); } hat.computeVertexNormals(); k.geo(cloth, hat); k.geo(band, new T.TorusGeometry(.114, .009, 8, 40), 0, .06, 0, 0, Math.PI / 2); k.flush(); g.rotation.x = -.12; wear(a, 'Head', g, .125 * a.size.y / 1.75, -.005);
+    { const pr = [[.075, 1.5], [.1, 1.475], [.17, 1.44], [.225, 1.38], [.262, 1.2], [.28, .95], [.31, .6], [.36, .25], [.41, .05], [.4, .04]].map((p) => new T.Vector2(p[0], p[1])), r = new T.LatheGeometry(pr, 72), q = r.attributes.position; for (let i = 0; i < q.count; i++) { const y = q.getY(i), an = Math.atan2(q.getX(i), q.getZ(i)), f = 1 + .055 * clamp((1.4 - y) / 1.2) * Math.sin(an * 13 + Math.sin(an * 3) * 1.4); q.setX(i, q.getX(i) * f); q.setZ(i, q.getZ(i) * f * (y > 1.2 ? .74 : lerp(.95, .74, clamp(y / 1.2)))); } r.computeVertexNormals(); const o = new T.Mesh(r, cloth), t = new T.Group(); o.castShadow = o.receiveShadow = true; t.add(o); const kk = new Kit(t); kk.geo(band, new T.TorusGeometry(.085, .012, 8, 40), 0, 1.485, .01, 0, Math.PI / 2); kk.geo(band, new T.SphereGeometry(.028, 16, 12), 0, 1.44, .135); kk.flush(); t.scale.setScalar(a.size.y / 1.75); a.root.add(t); }
     if (beard) { const hair = std({ color: '#d9d6cf', roughness: .9 }, { scale: .1, bump: 1.1, sss: '#d9c9b0', glow: .3 }), bg = new T.CylinderGeometry(.062, .006, .3, 20, 10), q = bg.attributes.position; for (let i = 0; i < q.count; i++) { const y = q.getY(i), an = Math.atan2(q.getZ(i), q.getX(i)); q.setX(i, q.getX(i) * (1 + .1 * Math.sin(an * 9 + y * 20))); q.setZ(i, q.getZ(i) * .62 + Math.sin(y * 14) * .012); } bg.computeVertexNormals(); const b = new T.Mesh(bg, hair); b.castShadow = true; const o = new T.Group(); b.position.y = -.15; b.rotation.x = -.16; o.add(b); wear(a, 'Head', o, -.035, .085); }
   }));
 }
@@ -34,6 +36,18 @@ export function slabRobot(w: World) {
   for (let i = 0; i < 4; i++) { const g = new T.Group(), k = new Kit(g), W = i === 1 || i === 2 ? .23 : .17; g.position.set([-.32, -.118, .118, .32][i], .82, 0); k.geo(steel, new RoundedBoxGeometry(W, 1.5, .27, 3, .018), 0, 0, 0); for (const y of [-.36, 0, .36]) k.box(dark, W + .006, .012, .276, 0, y, 0); k.box(dark, W * .6, .03, .28, 0, -.68, 0); if (i === 2) { k.box(lit, .016, .3, .005, .07, .3, .137); } for (const y of [.62, -.5]) k.geo(dark, new T.CylinderGeometry(.018, .018, .28, 12), 0, y, 0, 0, Math.PI / 2); k.flush(); root.add(g); slabs.push(g); }
   const scr = new T.Mesh(new T.PlaneGeometry(.18, .1), new T.MeshBasicMaterial({ map: tx, toneMapped: false })); scr.position.set(0, .5, .138); slabs[1].add(scr); let ph = 0, dance = 0;
   return { root, dance: () => { dance = 4; }, update(dt: number, t: number, v: number, chat: boolean) { ph += dt * (v * 3.1); dance = Math.max(0, dance - dt); const m = Math.min(1, v), s = Math.sin(ph) * .42 * m; slabs.forEach((g, i) => { const inn = i === 1 || i === 2 ? 1 : -1; g.rotation.x = s * inn + (dance ? Math.sin(t * 7 + i * 1.3) * .35 : 0); g.position.y = .82 + Math.abs(Math.cos(ph)) * .03 * m + (dance ? Math.abs(Math.sin(t * 7 + i)) * .16 : 0); g.rotation.y = dance ? Math.sin(t * 3.5) * .4 : 0; }); x.fillStyle = '#04080c'; x.fillRect(0, 0, 128, 64); x.fillStyle = '#9fe8ff'; for (let i = 0; i < 14; i++) { const h = (chat ? 10 + 22 * Math.abs(Math.sin(t * 9 + i * 1.9) * Math.sin(t * 5.3 + i)) : 3 + 3 * Math.abs(Math.sin(t * 1.6 + i * .7))); x.fillRect(6 + i * 8.5, 32 - h / 2, 5, h); } tx.needsUpdate = true; } };
+}
+
+/** A knitted hat and scarf for the cold. */
+export function woolly(a: { root: T.Object3D; bones: Record<string, T.Object3D>; loaded: Promise<unknown>; size: T.Vector3 }, yarn: string, trim: string) {
+  void a.loaded.then(() => { const m = std({ color: yarn, roughness: 1 }), n = std({ color: trim, roughness: 1 }), g = new T.Group(), hat = new T.SphereGeometry(.112, 72, 24, 0, TAU, 0, Math.PI * .5), p = hat.attributes.position; for (let i = 0; i < p.count; i++) { const an = Math.atan2(p.getX(i), p.getZ(i)), q = 1 + .025 * Math.sin(an * 24); p.setXYZ(i, p.getX(i) * q * .93, p.getY(i) * 1.12, p.getZ(i) * q * 1.08); } hat.computeVertexNormals(); const add = (geo: T.BufferGeometry, mt: T.Material, y: number, s: [number, number, number], to: T.Group) => { const o = new T.Mesh(geo, mt); o.position.y = y; o.scale.set(...s); o.castShadow = true; to.add(o); }; add(hat, m, 0, [1, 1, 1], g); const cuff = new T.TorusGeometry(.107, .017, 12, 60); cuff.rotateX(Math.PI / 2); add(cuff, n, .008, [.93, 1.3, 1.08], g); add(new T.SphereGeometry(.032, 20, 14), n, .14, [1, 1, 1], g); wear(a, 'Head', g, .095 * a.size.y / 1.75, -.005); const s = new T.Group(), ring = new T.TorusGeometry(.082, .032, 14, 48); ring.rotateX(Math.PI / 2); add(ring, m, 0, [1, 1.2, 1.1], s); wear(a, 'Neck', s, .02, .005); });
+}
+
+/** A slab robot that walks its round, stops for whoever comes near and turns to face them. */
+export function stroll(w: World, g: Game, at: [number, number][], pace = 1.1) {
+  const b = slabRobot(w), pts = at.map((q) => new T.Vector3(q[0], 0, q[1])), p = b.root.position; let i = 0, wait = 0, v = 0; w.root.add(b.root); p.copy(pts[0]);
+  w.tick.push((dt, t) => { const me = g.player.pos, near = Math.hypot(p.x - me.x, p.z - me.z) < 2.6, d = pts[i].clone().sub(p); d.y = 0; v += ((near || wait > 0 ? 0 : pace) - v) * clamp(dt * 4); wait -= dt; if (d.length() < .2) { i = (i + 1) % pts.length; wait = 1.5; } else { d.normalize(); p.addScaledVector(d, v * dt); const to = near ? Math.atan2(me.x - p.x, me.z - p.z) : Math.atan2(d.x, d.z); let q = (to - b.root.rotation.y) % TAU; if (q > Math.PI) q -= TAU; if (q < -Math.PI) q += TAU; b.root.rotation.y += q * clamp(dt * 3); } p.y = w.ground(p.x, p.z); b.update(dt, t, v, g.mode === 'talk' && near); });
+  return b;
 }
 
 /** The ring ship: twelve modules around a spine, turning to make its own weight. */
