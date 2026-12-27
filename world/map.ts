@@ -36,7 +36,9 @@ export function openMap(ui: UI, first?: string) {
   $('[data-jump]', d).onclick = () => { const i = w.items.find((x) => x.id === sel)!; ui.shut(d); if (i.portal) g.travel(i.portal); else { g.sound.hit('warp', { k: .5 }); g.goto(sel); } };
   d.querySelectorAll<HTMLElement>('[data-w]').forEach((b) => (b.onclick = () => { ui.shut(d); g.travel(b.dataset.w!); }));
   ui.open(d); if (first) pick(first); $('.p-x', d).focus({ preventScroll: true });
-  // Labels move apart so none hides another.
-  const L = [...d.querySelectorAll<HTMLElement>('.m-pin span')], boxes = L.map((e) => e.getBoundingClientRect()).map((b) => ({ l: b.left, r: b.right, t: b.top, b: b.bottom, y: 0 }));
-  for (let k = 0; k < 40; k++) for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) { const a = boxes[i], b = boxes[j]; if (a.l > b.r + 3 || b.l > a.r + 3) continue; const o = Math.min(a.b + a.y, b.b + b.y) - Math.max(a.t + a.y, b.t + b.y) + 3; if (o <= 0) continue; const s = a.t + a.y < b.t + b.y ? 1 : -1; a.y -= s * o / 2; b.y += s * o / 2; } L.forEach((e, i) => { if (Math.abs(boxes[i].y) > .5) e.style.translate = `0 ${boxes[i].y.toFixed(1)}px`; });
+  // Each name goes under, beside or over its pin, wherever it covers nothing; one with no room waits for the pointer.
+  type R4 = [number, number, number, number]; const box = (e: Element): R4 => { const b = e.getBoundingClientRect(); return [b.left - 2, b.top - 2, b.right + 2, b.bottom + 2]; }, pins = [...d.querySelectorAll<HTMLElement>('.m-pin')], taken = [...pins.map((e) => box(e.firstElementChild!)), box($('.m-me', d)), box($('h2', d))], edge = box($('.m-map', d));
+  for (const e of pins) { const l = e.lastElementChild as HTMLElement, [a, b, c, f] = box(l), [x0, y0, x1, y1] = box(e.firstElementChild!), w2 = (c - a) / 2, h = f - b; if (!w2) continue;
+    const way4 = [[0, 0], [(x1 - x0) / 2 + w2 + 1, (y0 + y1) / 2 - h / 2 - b], [-(x1 - x0) / 2 - w2 - 1, (y0 + y1) / 2 - h / 2 - b], [0, y0 - h - 1 - b]], spot = way4.find(([x, y]) => a + x > edge[0] && c + x < edge[2] && f + y < edge[3] && taken.every((t) => a + x >= t[2] || c + x <= t[0] || b + y >= t[3] || f + y <= t[1]));
+    if (spot) { l.style.translate = `${spot[0].toFixed(1)}px ${spot[1].toFixed(1)}px`; taken.push([a + spot[0], b + spot[1], c + spot[0], f + spot[1]]); } else e.classList.add('quiet'); }
 }
