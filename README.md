@@ -45,15 +45,20 @@ The address `/` starts aboard Horizon Station and asks one question: the 3D worl
 <table>
   <tr>
     <td width="50%"><img src="docs/readme/world-station.webp" alt="Main deck of the station with a black hole behind the windows" /><br /><b>Horizon Station</b>: crew, terminals and six gates.</td>
-    <td width="50%"><img src="docs/readme/world-colombo.webp" alt="Night street in Colombo with the Lotus Tower" /><br /><b>Colombo Ring</b>: the games, in night-time Colombo inside a space colony.</td>
+    <td width="50%"><img src="docs/readme/world-colombo.webp" alt="Golden hour street in Colombo with the Lotus Tower" /><br /><b>Colombo Ring</b>: the games, in Colombo at golden hour, with three-wheelers and buses.</td>
   </tr>
   <tr>
     <td><img src="docs/readme/world-library.webp" alt="Library with floating candles and a stained glass window" /><br /><b>The Library</b>: about me, with moving stairs and spell books.</td>
     <td><img src="docs/readme/world-ice.webp" alt="Ice arch with projects frozen in blocks" /><br /><b>The Ice Archive</b>: apps and client work kept in ice.</td>
   </tr>
+  <tr>
+    <td><img src="docs/readme/world-sea.webp" alt="Standing stones in shallow water before a giant wave" /><br /><b>The Tidal Sea</b>: experience, one stone for every job.</td>
+    <td><img src="docs/readme/world-signal.webp" alt="Radio dishes on a red plain at dusk" /><br /><b>The Signal Field</b>: contact, with dishes that turn to face you.</td>
+  </tr>
 </table>
 
-The other three are the Tidal Sea (experience), the Cloud Gallery (graphic design) and the Signal Field (contact).
+The seventh is the Cloud Gallery (graphic design). Every world has its own map, music and people to talk to,
+and the borrowed parts are listed in [CREDITS.md](CREDITS.md) and under About in the world.
 
 | Do this | On a computer | On a phone |
 |---|---|---|
@@ -63,6 +68,7 @@ The other three are the Tidal Sea (experience), the Cloud Gallery (graphic desig
 | Jump | <kbd>Space</kbd> | Arrow button |
 | Map | <kbd>M</kbd> | Map button |
 
+Settings covers graphics quality, shadows, reflections, motion blur, sound, look speed and text size.
 Quality is picked for the device and adjusts while you play. `/?at=colombo` opens a world directly and
 `/?at=colombo/game-deadshot` a spot in it. Without WebGL the start screen simply offers the website.
 
