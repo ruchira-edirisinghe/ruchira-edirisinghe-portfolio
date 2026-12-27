@@ -9,6 +9,7 @@ import { Tunnel } from './portal';
 import { Sound } from './audio';
 import { dispose, model, setAniso, setProgress, settled } from './assets';
 import { Puffs, ticks } from './fx';
+import { Route, Trail, length } from './route';
 import type { Toy } from './physics';
 import { clamp, lerp } from './kit';
 import { WORLDS, type WorldDef } from '../worlds';
@@ -30,14 +31,14 @@ const DUST: Record<string, string> = { sand: '#c9a578', snow: '#eef4ff', wet: '#
 export class Game {
   r: T.WebGLRenderer; scene = new T.Scene(); cam = new T.PerspectiveCamera(58, 1, .08, 1600); comp!: EffectComposer; bloom!: BloomEffect; vig!: VignetteEffect; air?: Volume; blur?: MotionBlur; grade!: Grade; tunnel = new Tunnel(); sound = new Sound(); puffs = new Puffs(); ring: T.Mesh; lamps: T.PointLight[] = [];
   tier: Tier; q; mode: 'gate' | 'play' | 'talk' | 'travel' | 'shot' = 'gate'; w!: World; ui!: UI; focus: Item | null = null; keys = new Set<string>(); stick = { x: 0, y: 0 }; reduce = matchMedia('(prefers-reduced-motion: reduce)').matches; motion = keep('re-blur') !== '0' && !this.reduce;
-  player = { pos: new T.Vector3(), vel: new T.Vector3(), air: false, coyote: 0, wish: 0, held: false, yaw: 0, actor: null as Actor | null, step: 0, speed: 0, top: 6.6, sq: 0, sv: 0, lean: 0, tilt: 0, still: 0, hx: 0, hy: 0 }; view = { yaw: 0, pitch: .14, dist: 4.8, pos: new T.Vector3(), look: new T.Vector3(), snap: true, kick: 0, settle: 0 }; found = new Set<string>(); auto = true; scale = 1; ft: number[] = []; last = 0; clock = 0; shotT = 0; shotI = 0; shotDur = 9; onShotEnd?: () => void; goal: { i?: Item; p?: T.Vector3 } | null = null; frames = 0; mouse = { x: 0, y: 0, on: false, down: false }; hover: Hover = null;
+  player = { pos: new T.Vector3(), vel: new T.Vector3(), air: false, coyote: 0, wish: 0, held: false, yaw: 0, actor: null as Actor | null, step: 0, speed: 0, top: 6.6, sq: 0, sv: 0, lean: 0, tilt: 0, still: 0, hx: 0, hy: 0 }; view = { yaw: 0, pitch: .14, dist: 4.8, pos: new T.Vector3(), look: new T.Vector3(), snap: true, kick: 0, settle: 0 }; found = new Set<string>(); auto = true; scale = 1; ft: number[] = []; last = 0; clock = 0; shotT = 0; shotI = 0; shotDur = 9; onShotEnd?: () => void; goal: { i?: Item; p?: T.Vector3; path?: T.Vector3[] } | null = null; route!: Route; trail = new Trail(); guide: Item | null = null; frames = 0; mouse = { x: 0, y: 0, on: false, down: false }; hover: Hover = null;
 
   constructor(public canvas: HTMLCanvasElement, tier?: Tier) {
     const r = (this.r = new T.WebGLRenderer({ canvas, powerPreference: 'high-performance', antialias: false, stencil: false, depth: false }));
     r.shadowMap.enabled = true; r.shadowMap.type = T.PCFShadowMap; r.toneMapping = T.NoToneMapping; r.info.autoReset = false; setAniso(Math.min(8, r.capabilities.getMaxAnisotropy()));
     const phone = matchMedia('(pointer: coarse)').matches; this.tier = tier ?? (phone ? 'low' : 'high'); this.auto = !tier; this.q = TIERS[this.tier];
     for (const k of JSON.parse(keep('re-found') ?? '[]')) this.found.add(k);
-    this.ring = new T.Mesh(new T.RingGeometry(.82, 1, 48).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: '#fff', transparent: true, depthWrite: false, toneMapped: false })); this.ring.visible = false; this.ring.renderOrder = 4; this.scene.add(this.puffs.o, this.ring);
+    this.ring = new T.Mesh(new T.RingGeometry(.82, 1, 48).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: '#fff', transparent: true, depthWrite: false, toneMapped: false })); this.ring.visible = false; this.ring.renderOrder = 4; this.scene.add(this.puffs.o, this.ring, this.trail.o);
     this.post(); this.input(); addEventListener('resize', () => this.size());
   }
   def(id: string): WorldDef { return WORLDS.find((w) => w.id === id)!; }
@@ -66,7 +67,7 @@ export class Game {
     await mod.default(w, this); await settled(); await w.done(); this.ui?.progress(.86);
     const old = this.w; if (old) { this.scene.remove(old.root); old.mirror?.dispose(); old.phys.dispose(); dispose(old.root); old.sky?.dispose(); old.envTex?.dispose(); ticks.clear(); }
     this.w = w; this.scene.add(w.root, this.player.actor.root); this.look(); this.sound.play(w.mood);
-    const s = (at && w.arrivals[at]) || (from && w.arrivals[from]) || w.spawn; this.stand(s.x, s.z, s.yaw); this.focus = null; this.goal = null;
+    const s = (at && w.arrivals[at]) || (from && w.arrivals[from]) || w.spawn; this.stand(s.x, s.z, s.yaw); this.focus = null; this.goal = null; this.route = new Route(w); this.lead(null);
     // Compile for the buffer the scene is really drawn into: shaders differ from
     // the ones that would draw straight to the screen.
     this.r.setRenderTarget(this.comp.inputBuffer); try { const wait = this.r.compileAsync(this.scene, this.cam); this.r.setRenderTarget(null); await wait; } catch { this.r.setRenderTarget(null); }
@@ -129,9 +130,9 @@ export class Game {
   move(dt: number) {
     const p = this.player, k = this.keys, w = this.w, a = p.actor!, V = p.vel, G = w.gravity; let ix = (k.has('KeyD') || k.has('ArrowRight') ? 1 : 0) - (k.has('KeyA') || k.has('ArrowLeft') ? 1 : 0) + this.stick.x, iy = (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0) - (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0) + this.stick.y;
     let l = Math.hypot(ix, iy), run = k.has('ShiftLeft') || k.has('ShiftRight') || Math.hypot(this.stick.x, this.stick.y) > .85; if (this.mode !== 'play') l = 0; let dir = this.view.yaw + Math.atan2(-ix, iy);
-    if (l > .1) this.goal = null; else if (this.goal && this.mode === 'play') { const g = this.goal, at = g.i?.at ?? g.p!, dx = at.x - p.pos.x, dz = at.z - p.pos.z, d = Math.hypot(dx, dz); if (g.i ? d < g.i.r * .8 : d < .35) { this.goal = null; if (g.i) { this.focus = g.i; this.use(); } } else { dir = Math.atan2(dx, dz); l = 1; run = d > 6; this.stuck = Math.hypot(V.x, V.z) < .5 ? this.stuck + dt : 0; if (this.stuck > 1.1) { this.goal = null; this.stuck = 0; } } }
+    if (l > .1) this.goal = null; else if (this.goal && this.mode === 'play') { const g = this.goal, end = g.i?.at ?? g.p!, W = (g.path ??= this.route.find(p.pos, end).slice(1)); while (W.length > 1 && Math.hypot(W[0].x - p.pos.x, W[0].z - p.pos.z) < .5) W.shift(); const at = W.length > 1 ? W[0] : end, dx = at.x - p.pos.x, dz = at.z - p.pos.z, d = Math.hypot(end.x - p.pos.x, end.z - p.pos.z); if (g.i ? d < g.i.r * .8 : d < .35) { this.goal = null; if (g.i) { this.focus = g.i; this.use(); } } else { dir = Math.atan2(dx, dz); l = 1; run = d > 6; this.stuck = Math.hypot(V.x, V.z) < .5 ? this.stuck + dt : 0; if (this.stuck > 1.1) { this.goal = null; this.stuck = 0; } } }
     const want = l > .1 ? Math.min(l, 1) * (run ? p.top : 3.3) : 0, tx = Math.sin(dir) * want, tz = Math.cos(dir) * want, grip = p.air ? 5 * (.4 + .6 * G) : want ? (run ? 15 : 19) : 21, ax = tx - V.x, az = tz - V.z, al = Math.hypot(ax, az), st = Math.min(al, grip * dt); if (al > 1e-4) { V.x += ax / al * st; V.z += az / al * st; }
-    p.speed = Math.hypot(V.x, V.z); const y0 = p.yaw; if (p.speed > .25) p.yaw = turn(p.yaw, Math.atan2(V.x, V.z), clamp(dt * (p.air ? 4 : 10)));
+    p.speed = Math.hypot(V.x, V.z); const y0 = p.yaw; if (this.turnRound > 0) { this.turnRound = p.speed > .25 ? 0 : this.turnRound - dt; p.yaw = turn(p.yaw, this.view.yaw, clamp(dt * 5)); } if (p.speed > .25) p.yaw = turn(p.yaw, Math.atan2(V.x, V.z), clamp(dt * (p.air ? 4 : 10)));
     if (p.speed > .02) { const n = Math.max(1, Math.ceil(p.speed * dt / .15)); for (let i = 0; i < n; i++) { const x = p.pos.x, z = p.pos.z; p.pos.x += V.x * dt / n; p.pos.z += V.z * dt / n; w.collide(p.pos); if (w.floor(p.pos.x, p.pos.z, p.pos.y) > p.pos.y + .62) { p.pos.x = x; p.pos.z = z; V.x *= .2; V.z *= .2; break; } const mx = p.pos.x - x, mz = p.pos.z - z, m = Math.hypot(mx, mz), e = p.speed * dt / n; if (m < e * .97) { V.x = mx * n / dt; V.z = mz * n / dt; } } }
     const gy = w.floor(p.pos.x, p.pos.z, p.pos.y); p.wish -= dt; p.coyote = p.air ? p.coyote - dt : .12; const held = k.has('Space');
     if (p.wish > 0 && p.coyote > 0 && this.mode === 'play') { V.y = 5.4; p.air = true; p.coyote = p.wish = 0; p.sv = 2.6; this.sound.hit('jump', { k: .8 }); this.dust(5); }
@@ -143,7 +144,14 @@ export class Game {
     const act = a.acts[a.cur]; if (act) act.timeScale = a.cur === 'Walk' ? clamp(p.speed / 1.55, .6, 2.1) : a.cur === 'Run' ? clamp(p.speed / 4.6, .7, 1.7) : 1; a.mixer!.update(dt * (p.air ? .3 : 1)); this.pose();
     p.step += p.speed * dt; if (p.step > (p.speed > 4.3 ? 1.55 : .82) && !p.air) { p.step = 0; const s = this.under(); this.sound.step(s, p.speed > 4.3); if (p.speed > 4.3 || s === 'wet' || s === 'snow' || s === 'sand') this.dust(p.speed > 4.3 ? 4 : 2); }
   }
-  private stuck = 0;
+  private stuck = 0; turnRound = 0;
+  /** Shows the way to something with arrows on the ground, until it is reached. */
+  lead(i: Item | null) { this.guide = i; this.trail.path = []; this.trailT = 0; }
+  private trailT = 0; left = 0;
+  private showWay(dt: number) {
+    const i = this.guide, P = this.player.pos; if (i) { if (Math.hypot(i.at.x - P.x, i.at.z - P.z) < i.r) { this.sound.hit('confirm'); this.lead(null); } else if ((this.trailT -= dt) < 0) { this.trailT = .35; this.trail.path = this.route.find(P, i.at); this.left = length(this.trail.path); } }
+    if (this.guide || this.trail.o.count) this.trail.update(this.clock, this.w);
+  }
   under() { return this.w.stepOn(this.player.pos.x, this.player.pos.z) ?? this.w.mood.step ?? 'stone'; }
   dust(n: number) { const s = this.under(); this.puffs.burst(this.player.pos, { n: Math.round(n), color: DUST[s], k: s === 'metal' || s === 'wood' ? .1 : s === 'stone' ? .18 : .42, up: s === 'wet' ? 1.6 : .45, size: s === 'wet' ? .12 : .3, life: s === 'wet' ? .45 : .9 }); }
   /** Puts the figure where the visitor is, squashed, leaning and looking about. */
@@ -175,7 +183,7 @@ export class Game {
     requestAnimationFrame(this.loop); if (document.hidden || this.paused) return; const raw = this.last ? (now - this.last) / 1000 : .016; this.last = now; const dt = Math.min(raw, .05); this.clock += dt; ticks.forEach((t) => (t.value = this.clock));
     if (!this.w) return; if (this.mode !== 'travel') { if (this.mode === 'play' || this.mode === 'talk') this.move(dt); else if (this.player.actor) { const a = this.player.actor; if (a.busy > 0) { a.busy -= dt; if (a.busy <= 0) a.play('Idle', .4); } a.mixer?.update(dt); this.pose(); }
       this.w.phys.step(dt, this.player.pos); this.puffs.update(dt); if (this.ring.visible) { this.ringT += dt * 1.8; const k = this.ringT; this.ring.scale.setScalar(.15 + .45 * (1 - Math.pow(1 - clamp(k), 3))); (this.ring.material as T.MeshBasicMaterial).opacity = clamp(1.2 - k); if (k > 1.2) this.ring.visible = false; }
-      for (const a of this.w.actors) a.update(dt, this.clock, this.mode === 'gate' ? FAR : this.player.pos); for (const f of this.w.tick) f(dt, this.clock); if (this.mode === 'play') this.nearest(); this.camera(dt); const s = this.w.sun; if (s) { const c = this.mode === 'play' || this.mode === 'talk' ? this.player.pos : this.view.look; s.target.position.set(Math.round(c.x), Math.round(c.y), Math.round(c.z)); s.position.copy(s.target.position).addScaledVector(s.userData.dir, 70); } if (this.mouse.on && this.frames % 3 === 0 && (this.mode === 'play' || this.mode === 'gate') && !this.mouse.down) this.hover = this.pick(this.mouse.x, this.mouse.y); this.frames++; if (this.blur) this.blur.who.copy(this.player.pos); this.sound.ears(this.cam.position, this.cam.getWorldDirection(DIR)); this.ui.frame(); this.draw(dt); this.adapt(raw); } else this.tunnel.render(this.r, dt);
+      for (const a of this.w.actors) a.update(dt, this.clock, this.mode === 'gate' ? FAR : this.player.pos); for (const f of this.w.tick) f(dt, this.clock); if (this.mode === 'play') this.nearest(); this.showWay(dt); this.camera(dt); const s = this.w.sun; if (s) { const c = this.mode === 'play' || this.mode === 'talk' ? this.player.pos : this.view.look; s.target.position.set(Math.round(c.x), Math.round(c.y), Math.round(c.z)); s.position.copy(s.target.position).addScaledVector(s.userData.dir, 70); } if (this.mouse.on && this.frames % 3 === 0 && (this.mode === 'play' || this.mode === 'gate') && !this.mouse.down) this.hover = this.pick(this.mouse.x, this.mouse.y); this.frames++; if (this.blur) this.blur.who.copy(this.player.pos); this.sound.ears(this.cam.position, this.cam.getWorldDirection(DIR)); this.ui.frame(); this.draw(dt); this.adapt(raw); } else this.tunnel.render(this.r, dt);
   };
   paused = false;
   /** Keeps the frame rate up by lowering resolution first, then the tier. */
