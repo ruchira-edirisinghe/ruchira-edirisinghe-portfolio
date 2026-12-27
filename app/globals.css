@@ -678,3 +678,6 @@ a:hover > .nav-logo, a:focus-visible > .nav-logo,
 /* The footer signs off with the RE mark before the copyright line. */
 .copyright { display: inline-flex; align-items: center; gap: 10px; }
 .copyright-mark { height: 16px; width: auto; flex: none; opacity: 0.75; }
+
+/* The waving hand (Lucide) in the menu button and the About greeting. */
+.wave-ico { display: inline-block; width: 1.1em; height: 1.1em; margin-left: 0.15em; vertical-align: -0.16em; color: #ffc93d; stroke-width: 2.2; }
