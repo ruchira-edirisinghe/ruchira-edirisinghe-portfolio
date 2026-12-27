@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
+import { Box, Globe } from 'lucide-react';
 import '@/styles/mode-switch.css';
 
 /** The world of the 3D site that holds the same things as a page. */
@@ -36,11 +37,11 @@ export default function ModeSwitch() {
   return (
     <nav className={`msw msw-site${small ? ' is-min' : ''}`} aria-label="How you are looking around">
       <button type="button" className="is-on" aria-current="page" aria-label="Website" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 5h17v14h-17zM3.5 9.200h17M6.400 7.100h.1M8.800 7.100h.1" /></svg>
+        <Globe aria-hidden="true" />
         <span>Website</span>
       </button>
       <a href={`/?go=1&at=${worldFor(path)}`} aria-label="3D world">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.500v9L12 21l-8-4.500v-9L12 3ZM4 7.500l8 4.500 8-4.500M12 12v9" /></svg>
+        <Box aria-hidden="true" />
         <span>3D world</span>
       </a>
     </nav>

@@ -90,6 +90,8 @@ export function Signage({ b }: { b: LogoBrand }) {
 /* ── Stationery ────────────────────────────────────── */
 
 /** Lines of text, drawn as bars, the way a mockup stands in for copy. */
+/** Four dots of a hidden number. */
+const Dots = () => <svg className="ap-dots" viewBox="0 0 34 8" aria-hidden="true">{[4, 12, 20, 28].map((x) => <circle key={x} cx={x} cy="4" r="2.6" />)}</svg>;
 const Lines = ({ n, cls = '' }: { n: number; cls?: string }) => (
   <span className={`st-lines ${cls}`}>{Array.from({ length: n }, (_, i) => <i key={i} style={cssVars({ '--w': `${[92, 78, 86, 64, 90, 72, 55][i % 7]}%` })} />)}</span>
 );
@@ -171,7 +173,7 @@ function UseScene({ b, use }: { b: LogoBrand; use: Use }) {
         <div className="ap-member">
           <Mono b={b} color="var(--pi)" className="ap-member-mark" />
           <span className="ap-chip" />
-          <span className="ap-member-no">•••• •••• 2026</span>
+          <span className="ap-member-no"><Dots /><Dots />2026</span>
           <b>{b.name}</b>
         </div>
       );

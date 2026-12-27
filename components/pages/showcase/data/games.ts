@@ -69,7 +69,7 @@ export const GAMES: WebGame[] = [
         { icon: 'Ruler', title: 'The hazard ramp', text: 'The risk starts at 4% and goes up by 3.5 percentage points with each pull, until collapse is certain at pull 29. That end point is calculated from the curve rather than typed in, so if the step size changes, every table updates itself.' },
         { icon: 'ChartNoAxesColumnIncreasing', title: 'The climb', text: 'The payout is climbPays(n) = RTP / SURVIVAL[n], with an RTP of 0.97. In other words, the multiplier you’re paid is the fair one scaled by a fixed amount, so the return is the same at every step.' },
         { icon: 'Scissors', title: 'Truncated, never rounded up', text: 'Prices are shown to two decimal places and always rounded down, never up. A check() function then works out the real return from those rounded prices: between 96.42% and 97.00% on the climb, and between 96.66% and 96.91% on the tumble bets.' },
-        { icon: 'Target', title: 'Tumble bands', text: '1-3 Brittle 20.97% → 4.62× · 4-6 Shaky 35.54% → 2.72× · 7-9 Sturdy 27.64% → 3.50× · 10+ Monolith 15.86% → 6.11×. The ranges are split where most collapses actually happen, so none of them is a long-shot lottery ticket.' },
+        { icon: 'Target', title: 'Tumble bands', text: '1-3 Brittle 20.97% pays 4.62× · 4-6 Shaky 35.54% pays 2.72× · 7-9 Sturdy 27.64% pays 3.50× · 10+ Monolith 15.86% pays 6.11×. The ranges are split where most collapses actually happen, so none of them is a long-shot lottery ticket.' },
         { icon: 'Lock', title: 'One seal per tower', text: 'drawRun uses one seeded stream to draw all 29 rolls at the very start. The block value is locked in when the tower is built and revealed when it falls.' },
       ],
     },

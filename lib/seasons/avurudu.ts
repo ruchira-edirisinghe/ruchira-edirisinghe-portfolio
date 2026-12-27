@@ -5,7 +5,7 @@ import { type Scene, type View, glowSprite, rand } from './stage';
 
 interface Bloom { x: number; y: number; vy: number; rot: number; vr: number; sway: number; ph: number; s: number; k: number; a: number }
 interface Kokis { x: number; y: number; vx: number; vy: number; rot: number; vr: number; s: number; a: number }
-interface Note { x: number; y: number; life: number; ch: string; s: number }
+interface Note { x: number; y: number; life: number; ch: Path2D; s: number }
 interface Flight { t: number; dur: number; dir: 1 | -1; y: number; s: number }
 
 /** An erabadu flower: sickle-shaped scarlet petals from a dark calyx. */
@@ -95,6 +95,8 @@ export default function avurudu(): Scene {
   const sun = glowSprite('rgba(255, 176, 64, 0.55)', 256);
   let fl: Bloom[] = [];
   let ks: Kokis[] = [];
+  // Lucide's Music and Music2.
+  const NOTES = ['M9 18V5l12-2v13M9 18a3 3 0 1 1-6 0a3 3 0 1 1 6 0M21 16a3 3 0 1 1-6 0a3 3 0 1 1 6 0', 'M12 18V2l7 4M12 18a4 4 0 1 1-8 0a4 4 0 1 1 8 0'].map((d) => new Path2D(d));
   const notes: Note[] = [];
   let flight: Flight | null = null;
   let nextFlight = 2.5;
@@ -156,7 +158,7 @@ export default function avurudu(): Scene {
         c.translate(x, y); c.scale(flight.dir * flight.s, flight.s);
         koha(c, t * 13);
         c.restore();
-        if (Math.random() < dt * 2.2) notes.push({ x: x - flight.dir * 20, y: y - 10, life: 0, ch: Math.random() < 0.5 ? '♪' : '♫', s: rand(14, 20) * flight.s * 0.8 });
+        if (Math.random() < dt * 2.2) notes.push({ x: x - flight.dir * 20, y: y - 10, life: 0, ch: NOTES[Math.random() < 0.5 ? 0 : 1], s: rand(14, 20) * flight.s * 0.8 });
         if (flight.t > flight.dur) { flight = null; nextFlight = t + rand(14, 22); }
       }
       c.textAlign = 'center';
@@ -167,9 +169,11 @@ export default function avurudu(): Scene {
         n.y -= 18 * dt;
         n.x += Math.sin(n.life * 4) * 10 * dt;
         c.globalAlpha = Math.min(1, n.life * 4) * (1 - n.life / 2.4);
-        c.fillStyle = '#ffd27a';
-        c.font = `600 ${n.s}px serif`;
-        c.fillText(n.ch, n.x, n.y);
+        c.save();
+        c.translate(n.x - n.s / 2, n.y - n.s / 2); c.scale(n.s / 24, n.s / 24);
+        c.strokeStyle = '#ffd27a'; c.lineWidth = 2.2; c.lineCap = c.lineJoin = 'round';
+        c.stroke(n.ch);
+        c.restore();
       }
       c.globalAlpha = 1;
 
