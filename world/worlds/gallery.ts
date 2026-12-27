@@ -56,7 +56,7 @@ export default async function build(w: World, g: Game) {
   w.person('deer', 'The quiet one', 'Deer', { model: 'deer', at: [14, -44], wander: 4, speed: .7, h: 1.5 }, () => { g.sound.hit('magic', { k: .5 }); g.ui.toast('It looks at a wallpaper for a long time, then at you, and nods.'); }, undefined, 'Greet');
   alien(w, 'blip', 'Blip', 'Art critic from elsewhere', { model: 'visitor', at: [-14, -43], yaw: 1.2 }, '#7a9ad8', ['This one is loud. That one is wide. This one owes me money.', 'Overall: very good. I am taking the poster about hacking until night.']);
   w.plan = { r: 58, at: [0, -34], land: ISL.map(([, x, z, R]) => ({ c: [x, z, R] as [number, number, number] })), path: [...bridges.map((b) => ({ line: [[b.ax, b.az], [b.bx, b.bz]] as [number, number][], w: 2.4 })), ...ISL.map(([, x, z, R]) => ({ c: [x, z, R * .55] as [number, number, number] }))], tree: [[8.6, 9.4, 2], [-37, -14, 2.2], [34, -3, 2], [-23.6, -52, 2], [8.4, -82, 2.2]] };
-  w.portal('station', 0, 15.6, Math.PI, { frame: 'stone' }); { const I = ISL[5]; w.portal('library', I[1], I[2] - 4.6, 0, { frame: 'stone', y: I[4] }); }
+  w.portal('station', 0, 15.6, Math.PI, { frame: 'stone' }); { const I = ISL[5]; w.portal('library', I[1] + 3.6, I[2] - 4.4, 0, { frame: 'stone', y: I[4] }); }
   root.add(motes({ n: 420, box: [80, 14, 120], at: [0, 0, -34], color: '#fff0c8', size: .06, speed: [.35, .16, .2], k: 1.1, blink: .5 }));
 }
 const tU = { value: 0 };
