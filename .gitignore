@@ -39,3 +39,6 @@ dev.log
 # 3D world tooling
 /.cache/
 /.shots/
+
+# python
+__pycache__/

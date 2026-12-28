@@ -3,7 +3,7 @@ Usage: py world/tools/skies.py <folder with the .hdr/.exr files>   ->  public/wo
 A stored value q means light q*q / (1.004 - q*q) * 1.2 (see engine/sky.ts)."""
 import os, sys
 import numpy as np, cv2
-SKIES = {'qwantani_moonrise_puresky': ('dusk', 4096, .5), 'belfast_sunset_puresky': ('storm', 4096, 1), 'kloppenheim_06_puresky': ('frost', 4096, 1), 'evening_road_01_puresky': ('gold', 4096, 1), 'qwantani_night_puresky': ('desert', 4096, 1), 'fireplace': ('hearth', 1024, 1), 'stars': ('stars', 4096, 1)}
+SKIES = {'qwantani_moonrise_puresky': ('dusk', 4096, .5), 'belfast_sunset_puresky': ('storm', 4096, 1), 'kloppenheim_06_puresky': ('frost', 4096, 1), 'evening_road_01_puresky': ('gold', 4096, 1), 'qwantani_night_puresky': ('desert', 4096, 1), 'stars': ('stars', 4096, 1)}
 src, out = sys.argv[1], 'public/world/sky'; os.makedirs(out, exist_ok=True)
 for name, (to, w, _) in SKIES.items():
     p = next((os.path.join(src, name + e) for e in ('.hdr', '.exr') if os.path.exists(os.path.join(src, name + e))), None)
