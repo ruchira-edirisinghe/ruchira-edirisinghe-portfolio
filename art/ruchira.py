@@ -44,12 +44,14 @@ both.s = face.s + nose.s
 
 def lay(x, z, out=0.0, on=face):
     """The point of the face right in front of x, z."""
-    ys = np.linspace(-.75, .1, 700)
-    v = on.at(np.stack([np.full(700, x), ys, np.full(700, z)], 1))
-    y = ys[int(np.argmax(v < 0))]
-    e = np.eye(3) * .006
-    p = A(x, y, z)
-    n = np.array([on.at((p + e[j])[None])[0] - on.at((p - e[j])[None])[0] for j in range(3)])
+    a, b = -.75, .1
+    for _ in range(3):  # look along the line, then closer
+        ys = np.linspace(a, b, 40)
+        i = int(np.argmax(on.at(np.stack([np.full(40, x), ys, np.full(40, z)], 1)) < 0))
+        a, b = ys[max(i - 1, 0)], ys[i]
+    p, e = A(x, b, z), np.eye(3) * .006
+    v = on.at(np.concatenate([p + e, p - e]))
+    n = v[:3] - v[3:]
     return p + n / np.linalg.norm(n) * out
 
 
@@ -167,64 +169,115 @@ def put(clay, colour, h, mat="soft"):
         p.c[len(p.c) - k + i] = [tuple(C[j]) for j in (f if out else tuple(reversed(f)))]
 
 
-def patch(pts, c, mat="soft"):
+def patch(to, pts, c, mat="soft"):
     """A grid of points on the face, rows of the same length."""
     n, m = len(pts), len(pts[0])
     fs = [(i * m + j, i * m + j + 1, (i + 1) * m + j + 1, (i + 1) * m + j) for i in range(n - 1) for j in range(m - 1)]
     col = c if callable(c) else (lambda i, f, v: [tuple(lin(c))] * len(f))
-    p.add([tuple(q) for r in pts for q in r], fs, col, "head", mat)
+    to.add([tuple(q) for r in pts for q in r], fs, col, "head", mat)
 
 
-def line_on(xz, r, c, out=.0, mat="soft", seg=10):
-    p.rod([tuple(lay(x, z, out)) for x, z in xz], r, c, "head", seg, mat)
+def line_on(to, xz, r, c, out=.0, mat="soft", seg=10):
+    to.rod([tuple(lay(x, z, out)) for x, z in xz], r, c, "head", seg, mat)
 
 
 put(both, skin, .03)
 put(Shell(.03, beard_at), lambda q, n: lin(BEARD) * (.8 + .4 * (.5 + .5 * np.sin(q[:, 0] * 70 + q[:, 2] * 40)))[:, None], .023)
 put(Shell(.02, tache_at), lambda q, n: np.tile(lin(BEARD), (len(q), 1)), .0125)
 put(hair, hair_c, .034)
+EYE = .087
 
-# a wide, easy smile with teeth
-top, low = lambda x: 1.462 + .75 * x * x, lambda x: 1.41 + 2.95 * x * x  # noqa: E731
-xs = np.linspace(-.148, .148, 25)
-patch([[lay(x, low(x) + (max(top(x), low(x)) - low(x)) * j / 5, .004) for x in xs] for j in range(6)], lambda i, f, v: [tuple(lin("fbf6ec") * (1 if abs(v[k][0]) < .1 else .8)) for k in f], "shine")
-line_on([(x, top(x) + .003) for x in xs], [.004] + [.0095] * 23 + [.004], "9c5a48", .002)
-line_on([(x, low(x) - .006) for x in xs], [.004] + [.009 + .008 * (1 - abs(x) / .148) for x in xs[1:-1]] + [.004], "b06a56", .001)
-for s in (-1, 1):  # the folds a smile makes
-    line_on([(s * (.158 + .012 * math.sin(i / 6 * math.pi)), 1.452 + .022 * i / 6) for i in range(7)], [.003, .006, .007, .007, .006, .004, .002], "8a5038", -.002)
 
-for s in (-1, 1):
-    cx, cz, w, up = .168 * s, 1.68, .087, .004 if s > 0 else 0
-    lid = lambda x: cz + up + .046 * math.sqrt(max(0, 1 - ((x - cx) / w) ** 2)) ** .85 + .012 * s * (x - cx) / w  # noqa: E731
-    bag = lambda x: cz - .03 * (max(0, 1 - ((x - cx) / w) ** 2)) ** .7 + .012 * s * (x - cx) / w  # noqa: E731
-    ex = cx + np.linspace(-1, 1, 21) * w
-    patch([[lay(x, bag(x) + (lid(x) - bag(x)) * j / 6, .005) for x in ex] for j in range(7)], lambda i, f, v: [tuple(lin("f4eee6") * (.72 + .28 * min(1, max(0, (cz + .035 - v[k][2]) / .03)))) for k in f])
+def eye(s):
+    """Middle, upper lid and lower lid of one eye."""
+    cx, cz, up = .168 * s, 1.68, .004 if s > 0 else 0
+    q = lambda x: max(0, 1 - ((x - cx) / EYE) ** 2)  # noqa: E731
+    return cx, cz, up, lambda x: cz + up + .046 * q(x) ** .425 + .012 * s * (x - cx) / EYE, lambda x: cz - .03 * q(x) ** .7 + .012 * s * (x - cx) / EYE
 
-    def disc(x0, z0, r, c, out, mat="shine", cut=True):
-        rows = []
-        for j in range(5):
-            row = []
-            for i in range(25):
-                a = -math.tau * i / 24
-                x, z = x0 + math.cos(a) * r * max(j, .02) / 4, z0 + math.sin(a) * r * max(j, .02) / 4
-                if cut:
-                    z = min(max(z, bag(x)), lid(x))
-                row.append(lay(x, z, out))
-            rows.append(row)
-        patch(rows, c, mat)
-    iz = cz + .008
-    disc(cx - .004 * s, iz, .046, "2b170d", .008)
-    disc(cx - .004 * s, iz, .039, "6b3d20", .0095)
-    disc(cx - .004 * s, iz, .021, "0c0706", .011)
-    disc(cx + .012, iz + .017, .0095, "ffffff", .0135, "glow", False)
-    line_on([(x, lid(x) + .002) for x in ex], [.005] + [.0125] * 17 + [.011, .009, .004] if s > 0 else [.004, .009, .011] + [.0125] * 17 + [.005], "17100d", .004)
-    line_on([(x, bag(x) - .003) for x in ex], .0045, "8a5238", .001)
-    line_on([(x, lid(x) + .024 - .004 * abs(x - cx) / w) for x in ex[2:-2]], .0045, "95593c", -.001)
-    # brows: thick near the nose, arched, thin at the end
-    bx = [.066, .095, .135, .18, .222, .26, .29]
-    bz = [1.788, 1.796, 1.805, 1.811, 1.808, 1.796, 1.778]
-    for k, dz in enumerate((-.011, .008)):
-        line_on([(s * x, z + dz * (1 - i / 7) + up * 2.5) for i, (x, z) in enumerate(zip(bx, bz))], [.008, .019, .024, .024, .021, .015, .005], BEARD, .004)
+
+for s in (-1, 1):  # what stays put
+    line_on(p, [(s * (.165 + .012 * math.sin(i / 6 * math.pi)), 1.455 + .022 * i / 6) for i in range(7)], [.003, .005, .006, .006, .005, .003, .002], "a8714f", -.002)
+    cx, cz, up, lid, bag = eye(s)
+    ex = cx + np.linspace(-1, 1, 21) * EYE
+    patch(p, [[lay(x, bag(x) + (lid(x) - bag(x)) * j / 6, .005) for x in ex] for j in range(7)], lambda i, f, v: [tuple(lin("f4eee6") * (.72 + .28 * min(1, max(0, (cz + .035 - v[k][2]) / .03)))) for k in f])
+    line_on(p, [(x, bag(x) - .003) for x in ex], .0045, "8a5238", .001)
+    line_on(p, [(x, lid(x) + .024 - .004 * abs(x - cx) / EYE) for x in ex[2:-2]], .0045, "a5683f", -.001)
+
+# ------------------------------------------------------------------ what moves
+
+SMILE = dict(w=.148, c=1.476, t=-.014, b=.066, th=.075)
+FACES = {  # mouth: half its width, its corners, how far the lips go up and down from there, and how much of the teeth shows
+    "joy": dict(w=.158, c=1.484, t=-.008, b=.1, th=.05),
+    "wow": dict(w=.066, c=1.438, t=.042, b=.054, th=.016),
+    "calm": dict(w=.112, c=1.456, t=-.016, b=.019, th=0),
+    "ouch": dict(w=.128, c=1.416, t=.046, b=-.012, th=.075),
+    "ah": dict(w=.098, c=1.455, t=.008, b=.056, th=.02),
+    "oo": dict(w=.04, c=1.438, t=.024, b=.024, th=0),
+    "firm": dict(w=.1, c=1.44, t=.006, b=.0, th=0),
+    "blink": dict(shut=1), "up": dict(brow=.034), "down": dict(brow=-.017, slope=-.02), "worry": dict(brow=.012, slope=.034), "left": dict(look=.024), "right": dict(look=-.024),
+}
+
+
+def moving(shut=0, brow=0, slope=.008, look=0, **m):
+    """Mouth, lids, irises and brows for one state of the face, always built the same way round."""
+    f, m = Piece(), {**SMILE, **m}
+    w, us = m["w"], np.linspace(-1, 1, 25)
+    top, low = lambda u: m["c"] + m["t"] * (1 - u * u), lambda u: m["c"] - m["b"] * (1 - u * u)  # noqa: E731
+    gap = lambda u: max(0, top(u) - low(u))  # noqa: E731
+    row = lambda g, out: [lay(u * w, g(u), out) for u in us]  # noqa: E731
+    patch(f, [row(lambda u: low(u) + gap(u) * j / 5, .003) for j in range(6)], "3d1114")
+    tongue = lambda u: low(u) + gap(u) * .42 * max(0, 1 - (u / .72) ** 2)  # noqa: E731
+    patch(f, [row(lambda u: low(u) + (tongue(u) - low(u)) * j / 3, .0045) for j in range(4)], "c8606a")
+    edge = lambda u: max(low(u), top(u) - m["th"] * (1 - .35 * u * u))  # noqa: E731
+    patch(f, [row(lambda u: edge(u) + (top(u) - edge(u)) * j / 3, .0062) for j in range(4)], lambda i, q, v: [tuple(lin("fbf6ec") * (1 if 5 < i % 24 < 18 else .82))] * len(q), "shine")
+    line_on(f, [(u * w, top(u) + .003) for u in us], [.004] + [.0095] * 23 + [.004], "a8604c", .004)
+    line_on(f, [(u * w, low(u) - .006) for u in us], [.004] + [.009 + .008 * (1 - abs(u)) for u in us[1:-1]] + [.004], "b9705a", .003)
+    for s in (-1, 1):
+        cx, cz, up, lid, bag = eye(s)
+        ex = cx + np.linspace(-1, 1, 21) * EYE
+
+        def disc(x0, z0, r, c, out, mat="shine", cut=True):
+            rows = []
+            for j in range(5):
+                r_ = []
+                for i in range(25):
+                    a = -math.tau * i / 24
+                    x, z = x0 + math.cos(a) * r * max(j, .02) / 4, z0 + math.sin(a) * r * max(j, .02) / 4
+                    x = min(max(x, cx - EYE * .98), cx + EYE * .98)
+                    if cut:
+                        z = min(max(z, bag(x)), lid(x))
+                    r_.append(lay(x, z, out))
+                rows.append(r_)
+            patch(f, rows, c, mat)
+        ix, iz = cx - .004 * s + look, cz + .008
+        disc(ix, iz, .046, "2b170d", .008)
+        disc(ix, iz, .039, "6b3d20", .0095)
+        disc(ix, iz, .021, "0c0706", .011)
+        disc(ix + .015, iz + .017, .0095, "ffffff", .0135 if shut < .5 else -.04, "glow", False)
+        at = lambda x: lid(x) + (bag(x) + .004 - lid(x)) * shut  # noqa: E731
+        patch(f, [[lay(x, at(x) + (lid(x) + .006 - at(x)) * j / 5, .0155 if shut else .001) for x in ex] for j in range(6)], "cf9468")
+        line_on(f, [(x, at(x) + .002) for x in ex], [.005] + [.0125] * 17 + [.011, .009, .004] if s > 0 else [.004, .009, .011] + [.0125] * 17 + [.005], "17100d", .004 + .012 * shut)
+        # brows: thick near the nose, arched, thin at the end
+        bx = [.066, .095, .135, .18, .222, .26, .29]
+        bz = [1.788, 1.796, 1.805, 1.811, 1.808, 1.796, 1.778]
+        for dz in (-.011, .008):
+            line_on(f, [(s * x, z + dz * (1 - i / 7) + up * 2.5 + brow + slope * (1 - i / 3)) for i, (x, z) in enumerate(zip(bx, bz))], [.008, .019, .024, .024, .021, .015, .005], BEARD, .004)
+    return f
+
+
+def expressions():
+    """The moving parts as one object, with a shape for every state."""
+    o = moving().build("face")
+    tidy(o)
+    o.shape_key_add(name="Basis")
+    for n, m in FACES.items():
+        v = moving(**m).v
+        assert len(v) == len(o.data.vertices), n
+        k = o.shape_key_add(name=n)
+        k.value = 0
+        for i, q in enumerate(v):
+            k.data[i].co = q
+    return o
 
 
 def main():
@@ -263,6 +316,12 @@ def main():
     bpy.context.view_layer.objects.active = body
     bpy.ops.object.join()
     tidy(body)
+    # the moving parts ride on the head bone, like the helmet
+    f, k = expressions(), FULL(rig)
+    f.vertex_groups.clear()
+    f.parent, f.parent_type, f.parent_bone = rig, "BONE", "head"
+    bpy.context.view_layer.update()
+    f.matrix_world = Matrix.Scale(k, 4)
     print("MADE spaceman", sum(len(q.vertices) - 2 for q in body.data.polygons), "triangles", [m.name for m in body.data.materials])
     return rig, body
 
@@ -294,6 +353,17 @@ if LOOK:
     c.data.type = "ORTHO"
     c.data.ortho_scale = 1.15
     s.render.resolution_x = s.render.resolution_y = 640
+    if "--faces" in ARGV:  # every mood from the front, in one go
+        keys = next(o for o in bpy.data.objects if o.name.startswith("face")).data.shape_keys.key_blocks
+        s.render.resolution_x = s.render.resolution_y = 400
+        c.data.ortho_scale = .85
+        c.location, c.rotation_euler = (0, -5, 1.47), (math.pi / 2 - .03, 0, 0)
+        for i, mood in enumerate(("", "joy+up", "wow+up", "calm", "ouch+down", "ah", "oo+up", "firm+down", "calm+blink", "ouch+worry", "joy+left", "calm+right")):
+            for k in keys[1:]:
+                k.value = float(k.name in mood.split("+"))
+            s.render.filepath = os.path.join(OUT, f"mood{i:02d}.png")
+            bpy.ops.render.render(write_still=True)
+        sys.exit()
     for i, a in enumerate((0, .6, 1.57, 3.14)):
         c.location = (math.sin(a) * 5, -math.cos(a) * 5, 1.42)
         c.rotation_euler = (math.pi / 2 - .03, 0, a)
@@ -301,4 +371,4 @@ if LOOK:
         bpy.ops.render.render(write_still=True)
 else:
     bpy.ops.object.select_all(action="SELECT")
-    bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, "spaceman.glb"), export_format="GLB", use_selection=True, export_animations=False, export_yup=True, export_vertex_color="ACTIVE", export_all_vertex_colors=False, export_tangents=False)
+    bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, "spaceman.glb"), export_format="GLB", use_selection=True, export_animations=False, export_yup=True, export_vertex_color="ACTIVE", export_all_vertex_colors=False, export_tangents=False, export_morph=True, export_morph_normal=False)

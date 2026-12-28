@@ -25,7 +25,7 @@ for (const [n, m] of Object.entries(PAINT)) m.name = n;
 /** A person, animal or machine: walks its path, turns to visitors, waves once. */
 export class Actor {
   root = new T.Group(); mixer?: T.AnimationMixer; acts: Record<string, T.AnimationAction> = {}; cur = ''; size = new T.Vector3(1, 1.7, 1); bones: Record<string, T.Object3D> = {};
-  yaw = 0; i = 0; private w = 0; private late = 0; wait = 0; busy = 0; greeted = false; home = new T.Vector3(); goal: T.Vector3 | null = null; talking = false; ready = false; onGround?: (x: number, z: number) => number; turnHead = 0; pet = false; human = false; beast = false; helmet?: T.Object3D; ph = Math.random() * 9; v = 0; loaded: Promise<unknown>; private yes!: (v: unknown) => void;
+  yaw = 0; i = 0; private w = 0; private late = 0; wait = 0; busy = 0; greeted = false; home = new T.Vector3(); goal: T.Vector3 | null = null; talking = false; ready = false; onGround?: (x: number, z: number) => number; turnHead = 0; pet = false; human = false; beast = false; helmet?: T.Object3D; /** Parts of the face that can change shape. */ moods: T.Mesh[] = []; ph = Math.random() * 9; v = 0; loaded: Promise<unknown>; private yes!: (v: unknown) => void;
   constructor(public s: ActorSpec) { this.loaded = new Promise((f) => (this.yes = f)); this.root.position.set(s.at[0], s.at[2] ?? 0, s.at[1]); this.home.copy(this.root.position); this.yaw = this.root.rotation.y = s.yaw ?? 0; }
   async load() {
     const n = this.s.model, human = PEOPLE.has(n), beast = this.beast = BEASTS.has(n), [{ root, clips, size }, mv] = await Promise.all([spawnModel(human || beast ? 'p/' + n : n, human ? undefined : this.s.h ?? 1.75, this.s.scaleBy), human ? model('p/moves') : null]);
@@ -36,7 +36,7 @@ export class Actor {
       const fix = (x: any) => { let q = seen.get(x); if (q) return q; q = x.clone(); const c = this.s.colors?.[x.name] ?? this.s.colors?.['*']; if (c) q.color.set(c); if (q.isMeshStandardMaterial) { rich(q, { own: true, scale: .5, bump: .2, stain: .15, rough: .25 }); q.envMapIntensity = 1.1; } seen.set(x, q); return q; };
       m.material = Array.isArray(m.material) ? m.material.map(fix) : fix(m.material); this.s.each?.(m);
     });
-    if (human) { this.bones.Head = this.bones.head; this.bones.Neck = this.bones.chest; this.root.traverse((o) => { if (o.name === 'helmet') this.helmet = o; }); }
+    if (human) { this.bones.Head = this.bones.head; this.bones.Neck = this.bones.chest; this.root.traverse((o) => { if (o.name === 'helmet') this.helmet = o; if ((o as T.Mesh).morphTargetInfluences?.length) this.moods.push(o as T.Mesh); }); }
     const all = [...clips, ...(mv?.animations ?? [])]; if (all.length) { this.mixer = new T.AnimationMixer(root); const names = new Set<string>(); root.traverse((o) => names.add(o.name)); for (const c of all) this.acts[c.name] ??= this.mixer.clipAction(c.tracks.every((t) => names.has(t.name.slice(0, t.name.lastIndexOf('.')))) ? c : new T.AnimationClip(c.name, c.duration, c.tracks.filter((t) => names.has(t.name.slice(0, t.name.lastIndexOf('.')))))); this.play(this.s.idle ?? (this.acts.Idle ? 'Idle' : all[0].name)); this.mixer.update(Math.random() * 6); }
     this.root.updateMatrixWorld(true); this.root.traverse((o: any) => { if (!o.isSkinnedMesh) return; const u = o.geometry.userData; if (!u.reach) { o.computeBoundingSphere(); u.reach = o.boundingSphere.clone(); u.reach.radius *= 1.5; } o.boundingSphere = u.reach.clone(); o.frustumCulled = true; });
     this.pet = !all.length; this.ready = true; this.yes(this); return this;

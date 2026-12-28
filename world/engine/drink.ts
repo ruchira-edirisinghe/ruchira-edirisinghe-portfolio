@@ -1,4 +1,5 @@
 import * as T from 'three';
+import type { Look } from './face';
 import type { Game } from './game';
 import { Painted } from './shapes';
 import { clamp, lerp } from './kit';
@@ -23,6 +24,8 @@ export class Drink {
     const p = g.player, a = p.actor!; this.head = a.bones.Head; this.yaw = from ? Math.atan2(p.pos.x - from.x, p.pos.z - from.z) : p.yaw; this.cup = cup(kind); this.cup.visible = false; a.root.add(this.cup);
     if (a.helmet) { this.helmet = a.helmet; this.p0.copy(a.helmet.position); this.q0.copy(a.helmet.quaternion); this.s0.copy(a.helmet.scale); a.root.add(a.helmet); } a.busy = 0; a.play('HelmetOff', .2, true); g.sound.hit('lever', { k: .5, rate: 1.5 });
   }
+  /** What the mouth does meanwhile, and how far the eyes are closed. */
+  get face(): [Look | null, number] { if (this.part !== 1) return ['calm', 0]; const k = this.t / SIP; return this.low > .45 ? ['oo', .7] : k > .86 ? ['ah', .75] : k > .45 ? ['joy', .3] : [null, 0]; }
   /** Straight to putting the helmet back on. */
   hurry() { if (this.part === 1 && this.t < SIP - .5) { this.next(); } }
   private next() { const a = this.g.player.actor!; this.part++; this.t = 0; if (this.part === 1) { a.play('Drink', .15, true); this.g.sound.hit('dishes', { k: .5 }); } if (this.part === 2) { a.play('HelmetOn', .15, true); this.g.sound.hit('dishes', { k: .3, rate: .8 }); } }

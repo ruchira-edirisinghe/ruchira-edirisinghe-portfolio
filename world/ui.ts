@@ -94,7 +94,7 @@ export class UI {
   private ptAt = 0;
   /** Shows what something was worth, for a moment. Nothing keeps count. */
   points(name: string, n: number) {
-    const box = $('.h-pts'), now = performance.now(), wait = Math.max(0, this.ptAt - now); this.ptAt = now + wait + 170; setTimeout(() => {
+    if (n >= 100) this.g.face.feel('joy', 1.7); const box = $('.h-pts'), now = performance.now(), wait = Math.max(0, this.ptAt - now); this.ptAt = now + wait + 170; setTimeout(() => {
       while (box.childElementCount > 3) box.firstElementChild!.remove(); const e = document.createElement('div'); e.className = n ? 'h-pt' : 'h-pt no'; e.innerHTML = `<span></span>${n ? '<b></b>' : ''}`; $('span', e).textContent = name; box.append(e); if (n) { const b = $('b', e), t0 = performance.now(), go = () => { const u = this.g.reduce ? 1 : Math.min(1, (performance.now() - t0) / 420); b.textContent = '+' + Math.round(n * (1 - (1 - u) ** 3)); if (u < 1) requestAnimationFrame(go); }; go(); } setTimeout(() => e.classList.add('out'), 1900); setTimeout(() => e.remove(), 2300);
     }, wait);
   }
