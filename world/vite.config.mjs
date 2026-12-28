@@ -22,5 +22,5 @@ export default defineConfig({
   resolve: { alias: { '@': resolve(import.meta.dirname, '..') } },
   build: { outDir: '../out', emptyOutDir: false, copyPublicDir: false, assetsDir: 'world/code', chunkSizeWarningLimit: 900, target: 'es2022' },
   server: { port: 4321, strictPort: true, fs: { allow: ['..'] }, proxy: { '^/(home|about|experience|projects|contact|links|coming-soon|errors|_next)(/|$)': 'http://localhost:3000' } },
-  plugins: [{ name: 'site-url', transformIndexHtml: (html) => html.replaceAll('%SITE%', site) }],
+  plugins: [{ name: 'site-url', transformIndexHtml: (html) => html.replaceAll('%SITE%', site).replace('%YEAR%', new Date().getFullYear()) }],
 });
