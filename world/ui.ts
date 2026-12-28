@@ -9,6 +9,8 @@ import { openMap } from './map';
 import { CREDITS } from './credits';
 import { BASE } from '../lib/base';
 import { ico } from './icons';
+import { SKINS } from './engine/decks';
+import type { Ride } from './engine/ride';
 
 export { ico };
 
@@ -37,6 +39,7 @@ export class UI {
     <button class="h-board" hidden></button><div class="h-hint h-tip" hidden></div>
     <section class="h-talk" hidden aria-live="polite"><header><b></b><span></span></header><p></p><div class="h-ch"></div></section>
     <div class="h-title" hidden><b></b><p></p></div>
+    <div class="h-pts" aria-live="polite"></div>
     <div class="h-note" role="status" hidden></div>
     <div class="h-tour" hidden><div><b></b><p></p></div><button>End the tour</button></div>`;
     document.body.insertAdjacentHTML('beforeend', '<dialog class="h-panel"></dialog><dialog class="h-map"></dialog><dialog class="h-set"></dialog><dialog class="h-page"></dialog>');
@@ -63,7 +66,7 @@ export class UI {
     const s = $('.h-stick'), k = $('i', s); let id = -1; const g = this.g;
     s.addEventListener('pointerdown', (e) => { id = e.pointerId; s.setPointerCapture(id); mv(e); }); const mv = (e: PointerEvent) => { if (e.pointerId !== id) return; const b = s.getBoundingClientRect(), r = b.width / 2; let x = (e.clientX - b.left - r) / r, y = (e.clientY - b.top - r) / r; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } g.stick.x = x; g.stick.y = -y; k.style.transform = `translate(${x * r * .55}px,${y * r * .55}px)`; };
     s.addEventListener('pointermove', mv); const up = () => { id = -1; g.stick.x = g.stick.y = 0; k.style.transform = ''; }; s.addEventListener('pointerup', up); s.addEventListener('pointercancel', up);
-    $('.h-board').onclick = () => { g.ride(!g.board?.on); g.canvas.focus(); }; const j = $('.h-jump'); j.onpointerdown = () => { g.keys.add('Space'); g.player.wish = .14; }; j.onpointerup = j.onpointerleave = () => g.keys.delete('Space'); const b = $('.h-boost'); b.onpointerdown = () => { g.keys.add('ShiftLeft'); b.classList.add('on'); }; b.onpointerup = b.onpointerleave = b.onpointercancel = () => { g.keys.delete('ShiftLeft'); b.classList.remove('on'); };
+    $('.h-board').onclick = () => { g.ride(!g.board?.on); g.canvas.focus(); }; const j = $('.h-jump'); j.onpointerdown = () => { g.keys.add('Space'); if (!g.tricks.press('Space')) g.player.wish = .14; }; j.onpointerup = j.onpointerleave = () => g.keys.delete('Space'); const b = $('.h-boost'); b.onpointerdown = () => { g.keys.add('ShiftLeft'); b.classList.add('on'); }; b.onpointerup = b.onpointerleave = b.onpointercancel = () => { g.keys.delete('ShiftLeft'); b.classList.remove('on'); };
   }
   sound(on: boolean) { on ? this.g.sound.start() : this.g.sound.stop(); const b = $('.h-bar [data-a=sound]'); b.setAttribute('aria-pressed', String(on)); b.innerHTML = ico(on ? 'on' : 'off'); keep('re-sound', on ? '1' : '0'); }
   blocking() { return this.boxes.some((d) => d.open); }
@@ -75,9 +78,9 @@ export class UI {
   /** The name of the place, large, while the camera comes down. */
   arrived(d: WorldDef) { document.body.classList.remove('away'); const c = $('.h-title'); c.hidden = true; void c.offsetWidth; $('b', c).textContent = d.name; $('p', c).textContent = d.line; c.hidden = false; c.onanimationend = (e) => { if (e.target === c) c.hidden = true; }; this.coach(); }
   /** The button for getting on and off the board, and how to ride it the first few times. */
-  riding(kind: 'snow' | 'water' | undefined, on: boolean) {
-    const b = $('.h-board'), tip = $('.h-tip'), name = kind === 'snow' ? 'skis' : 'surfboard'; b.hidden = !kind; clearTimeout(this.tipT); tip.hidden = true; if (!kind) return; b.innerHTML = `<kbd>F</kbd>${ico(on ? 'walk' : kind === 'snow' ? 'ice' : 'sea')}<span>${on ? 'Step off' : 'Ride'}</span>`; b.setAttribute('aria-label', on ? `Step off the ${name}` : `Ride the ${name}`);
-    const key = 're-tip-' + kind, n = +(keep(key) ?? 0), k = (t: string) => `<kbd>${t}</kbd>`; if (!on || n > 2) return; keep(key, String(n + 1)); tip.innerHTML = matchMedia('(pointer: coarse)').matches ? `Left pad to ${kind === 'snow' ? 'ski' : 'ride'}, hold the bolt to boost` : `${k('W')} to ${kind === 'snow' ? 'ski' : 'ride'}, hold ${k('Shift')} to boost, ${k('Space')} to hop`; this.tipT = window.setTimeout(() => { tip.hidden = false; this.tipT = window.setTimeout(() => (tip.hidden = true), 7000); }, 2600);
+  riding(kind: Ride | undefined, on: boolean) {
+    const b = $('.h-board'), tip = $('.h-tip'), name = kind === 'snow' ? 'skis' : kind === 'water' ? 'surfboard' : SKINS[this.g.w.deck ?? 'skate'].name; b.hidden = !kind; clearTimeout(this.tipT); tip.hidden = true; if (!kind) return; b.innerHTML = `<kbd>F</kbd>${ico(on ? 'walk' : kind === 'snow' ? 'ice' : kind === 'water' ? 'sea' : 'zap')}<span>${on ? 'Step off' : kind === 'wheels' ? `Ride the ${name}` : 'Ride'}</span>`; b.setAttribute('aria-label', on ? `Step off the ${name}` : `Ride the ${name}`);
+    const key = 're-tip-' + kind, n = +(keep(key) ?? 0), k = (t: string) => `<kbd>${t}</kbd>`; if (!on || n > 2) return; keep(key, String(n + 1)); tip.innerHTML = matchMedia('(pointer: coarse)').matches ? `Left pad to ${kind === 'snow' ? 'ski' : 'ride'}, hold the bolt to boost. Jump off something, then flick the pad for a trick` : `${k('W')} to ${kind === 'snow' ? 'ski' : 'ride'}, hold ${k('Shift')} to boost, ${k('Space')} to hop. In the air, ${k('W')}${k('A')}${k('S')}${k('D')} and ${k('Space')} do tricks`; this.tipT = window.setTimeout(() => { tip.hidden = false; this.tipT = window.setTimeout(() => (tip.hidden = true), 9000); }, 2600);
   }
   private tipT = 0; private step = -1;
   /** One thing to try at a time, until it has been tried. */
@@ -87,6 +90,14 @@ export class UI {
     const next = () => { if (++this.step >= S.length) { h.hidden = true; keep('re-coach', '1'); return; } yaw = g.view.yaw; h.className = 'h-hint'; h.innerHTML = S[this.step][0]; h.hidden = false; const t = setInterval(() => { if (g.mode !== 'play' && g.mode !== 'talk') return; if (!S[this.step][1]()) return; clearInterval(t); h.classList.add('ok'); h.insertAdjacentHTML('afterbegin', ico('check')); this.g.sound.hit('confirm', { k: .4 }); setTimeout(() => { h.hidden = true; setTimeout(next, 900); }, 900); }, 120); }; setTimeout(next, 1600);
   }
   toast(t: string) { this.note.textContent = t; this.note.hidden = false; clearTimeout((this.note as any).x); (this.note as any).x = setTimeout(() => (this.note.hidden = true), 3200); }
+
+  private ptAt = 0;
+  /** Shows what something was worth, for a moment. Nothing keeps count. */
+  points(name: string, n: number) {
+    const box = $('.h-pts'), now = performance.now(), wait = Math.max(0, this.ptAt - now); this.ptAt = now + wait + 170; setTimeout(() => {
+      while (box.childElementCount > 3) box.firstElementChild!.remove(); const e = document.createElement('div'); e.className = n ? 'h-pt' : 'h-pt no'; e.innerHTML = `<span></span>${n ? '<b></b>' : ''}`; $('span', e).textContent = name; box.append(e); if (n) { const b = $('b', e), t0 = performance.now(), go = () => { const u = this.g.reduce ? 1 : Math.min(1, (performance.now() - t0) / 420); b.textContent = '+' + Math.round(n * (1 - (1 - u) ** 3)); if (u < 1) requestAnimationFrame(go); }; go(); } setTimeout(() => e.classList.add('out'), 1900); setTimeout(() => e.remove(), 2300);
+    }, wait);
+  }
 
   burst(x: number, y: number, on: boolean) { this.spark.burst(x, y, on); }
   private leadOn = '';

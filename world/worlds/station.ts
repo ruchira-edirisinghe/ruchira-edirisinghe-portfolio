@@ -10,6 +10,7 @@ import { makeCobble } from './cobble';
 import { alien, ringShip, stroll } from './cast';
 import { pieces } from '../engine/assets';
 import { carousel, hoop, hunt, telescope, tiles } from './fun';
+import { ramp, rail, halo } from './park';
 import { aquarium, bed, drone, jukebox } from './deck';
 
 const R = 30, H = 12;
@@ -112,6 +113,9 @@ export default async function build(w: World, g: Game) {
     w.items.push({ id: 'bolt', name: 'Bolt', verb: 'Talk to', at: b.root.position, r: 2.5, top: 2.3, run: () => g.ui.talk('Bolt', 'Deck robot, humour set to 70 percent', ['I have polished this floor 4,012 times. Look down. That is you. You look good.', 'I was built as four planks and a sense of humour. They were not able to remove the second part.'], [{ label: 'Dance!', run: () => { b.dance(); g.sound.hit('robot'); g.sound.hit('robot', { rate: 1.3 }); } }, { label: 'Lower your humour setting', run: () => g.ui.talk('Bolt', 'Deck robot, humour set to 65 percent', ['Lowered to 65 percent. Knock knock.'], [], undefined, { f: 118, kind: 'robot', size: 1.05 }) }], undefined, { f: 118, kind: 'robot', size: 1.05 }) }); }
   await w.rest(); w.person('kalu', 'Kalu', 'Ship dog', { model: 'beagle', at: [3.8, 12], wander: 6, speed: 1.2, h: .52 }, () => { g.sound.hit('bark'); w.actors.find((a) => a.s.model === 'beagle')?.gesture('wag', 3); g.ui.toast('Kalu leans his whole weight on your leg.'); }, undefined, 'Pet');
   await w.rest(); w.person('pixel', 'Pixel', 'Ship goose', { model: 'goose', at: [-7.6, 17.4], wander: 3, speed: .6, h: .62 }, () => { g.sound.hit('creature', { rate: 1.7 }); g.ui.toast('Pixel honks once. You have been approved.'); }, undefined, 'Greet');
+
+  /* the practice yard: a board, something to jump off, a rail and a ring */
+  w.ride = 'wheels'; w.deck = 'hover'; await w.rest(); { const top = std({ color: '#39404b', roughness: .6, metalness: .2 }, { scale: .5, bump: .5, stain: .5 }), Y = { top, side: dark, lip: glow('#5fe0ff', 2.4), mark: glow('#ffb15c', 1.9) }; ramp(w, 15.8, 2.4, Math.PI, Y, { w: 3.4, L: 5, h: 1.5 }); halo(w, 15.8, 3.5, -5.2, Math.PI, '#5fe0ff', { r: 1.6, posts: dark }); ramp(w, -16.4, -14.4, 0, Y, { w: 3.6, L: 3.4, h: 1.05, flat: 2.6, down: 3.4 }); rail(w, [-3.8, .62, 16], [-3.8, .62, 9.2], { pipe: std({ color: '#dfe6ee', roughness: .2, metalness: .7 }), post: dark }, { name: 'Rail slide' }); }
 
   /* things to do on the way across */
   await w.rest(); carousel(w, g, 10.4, -9.4, { slugs: ['catalogie', 'mergio', 'deadshot', 'glacier-glide', 'nearly', 'memotack', 'dons-verdict', 'aether-dynasty'].filter((x) => D.projects[x]), id: 'spin', name: 'Project carousel', title: 'A few to start with', say: 'Eight of the thirty-nine. The rest are behind the gates.', base: dark, trim: amber });
