@@ -21,6 +21,14 @@ swap('lights_physical_pars_fragment', 'vec3 irradiance = dotNL * directLight.col
 // ---- soft shadows: the further the thing casting it, the softer the edge
 const pcf = 'float radius = shadowRadius * texelSize.x;', five = /shadow = \([\s\S]*?\) \* 0\.2;/;
 if (chunk.shadowmap_pars_fragment.includes(pcf) && five.test(chunk.shadowmap_pars_fragment)) {
+  // things that move: most places have none of their shadow, and are let go after four looks
+  const sig = 'float getShadow( sampler2DShadow shadowMap,'; if (!chunk.shadowmap_pars_fragment.includes(sig)) console.warn('shader part moved: moving shadows');
+  chunk.shadowmap_pars_fragment = chunk.shadowmap_pars_fragment.replace(sig, `float getShadowMoving( sampler2DShadow shadowMap, vec2 shadowMapSize, float shadowIntensity, float shadowBias, float shadowRadius, vec4 shadowCoord ) {
+			shadowCoord.xyz /= shadowCoord.w; shadowCoord.z += shadowBias; if ( shadowCoord.x < 0. || shadowCoord.x > 1. || shadowCoord.y < 0. || shadowCoord.y > 1. || shadowCoord.z > 1. ) return 1.;
+			vec2 px = shadowRadius / shadowMapSize; float phi = interleavedGradientNoise( gl_FragCoord.xy ) * PI2, s = 0.; for ( int i = 0; i < 4; i ++ ) s += texture( shadowMap, vec3( shadowCoord.xy + vogelDiskSample( i, 4, phi ) * px * 1.3, shadowCoord.z ) );
+			if ( s > 3.99 ) return 1.; for ( int i = 0; i < 5; i ++ ) s += texture( shadowMap, vec3( shadowCoord.xy + vogelDiskSample( i, 5, phi + 1.9 ) * px, shadowCoord.z ) ); return mix( 1., s / 9., shadowIntensity );
+		}
+		${sig}`);
   chunk.shadowmap_pars_fragment = chunk.shadowmap_pars_fragment.replace(pcf, `float phi0 = interleavedGradientNoise( gl_FragCoord.xy ) * PI2, far = 0.;
 				for ( int i = 0; i < 4; i ++ ) far += 1. - texture( shadowMap, vec3( shadowCoord.xy + vogelDiskSample( i, 4, phi0 ) * texelSize.x * shadowRadius * 2.2, shadowCoord.z - .022 ) );
 				float radius = shadowRadius * texelSize.x * mix( .55, 2.4, far * .25 );`)
