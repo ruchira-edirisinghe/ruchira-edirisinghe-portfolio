@@ -3,6 +3,7 @@ import { EffectComposer, RenderPass, EffectPass, BloomEffect, ToneMappingEffect,
 import { N8AOPostPass } from 'n8ao';
 import { Volume, MotionBlur, Grade, Rush } from './post';
 import { FINE } from './materials';
+import { grouped, note } from './thrift';
 import { early } from './early';
 import { Scope, type Night } from './scope';
 import { RUN, type Touch } from '../touch';
@@ -57,7 +58,7 @@ export class Game {
     const phone = matchMedia('(pointer: coarse)').matches; const kept = keep('re-tier') as Tier | null; tier ??= kept && kept in TIERS ? kept : undefined; this.tier = tier ?? (phone ? 'low' : guess(r)); this.lampN = phone ? 4 : 8; this.room = phone ? 2 : ((navigator as any).deviceMemory ?? 8) >= 8 ? 5 : 3; r.debug.checkShaderErrors = import.meta.env.DEV; this.auto = !tier; this.q = TIERS[this.tier];
     for (const k of JSON.parse(keep('re-found') ?? '[]')) this.found.add(k);
     this.ring = new T.Mesh(new T.RingGeometry(.82, 1, 48).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: '#fff', transparent: true, depthWrite: false, toneMapped: false })); this.ring.visible = false; this.ring.renderOrder = 4; this.scene.add(this.puffs.o, this.ring, this.trail.o);
-    warmLight(r); this.post(); this.input(); addEventListener('resize', () => (this.resized = true));
+    grouped(r); warmLight(r); this.post(); this.input(); addEventListener('resize', () => (this.resized = true));
   }
   def(id: string): WorldDef { return WORLDS.find((w) => w.id === id)!; }
   /** The picture's finishing steps: contact shade, light in the air, motion blur, bloom, film response and colour. */
@@ -293,7 +294,7 @@ export class Game {
   private wd = 0; private wide = 0; talkTo: T.Vector3 | null = null;
   nearest() { let b: Item | null = null, bs = 1e9; const p = this.player; for (const i of this.w.items) { if (i.hidden) continue; const dx = i.at.x - p.pos.x, dz = i.at.z - p.pos.z, d = Math.hypot(dx, dz); if (d > i.r || Math.abs(i.at.y - p.pos.y) > 3.5) continue; let a = Math.abs(((Math.atan2(dx, dz) - p.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI); if (d < .8) a = 0; if (a > (this.board?.on ? 2.6 : 1.9)) continue; const s = d + a * .8; if (s < bs) { bs = s; b = i; } } this.focus = b; }
 
-  draw(dt: number) { if (this.resized) { this.resized = false; this.size(); } const r = this.r; r.info.reset(); const sm = r.shadowMap; sm.autoUpdate = true; this.scene.matrixWorldAutoUpdate = false; this.scene.updateMatrixWorld(); this.w.baked?.tick(dt, this); this.w.grove.tick(this); this.w.sift?.update(this.cam, this.q.fine ? 1 : .6, this.opt.detail ? this.px : 0, this.cut); const jump = this.cut; if (jump) this.behind.clear(); this.cut = false; if (this.q.mirror && this.opt.mirror && this.spare < 3 && this.w.mirror && (jump || ++this.turnM % (this.spare ? 3 : 2) === 0) && this.w.mirror.render(r, this.scene, this.cam, this.q.mirror)) sm.autoUpdate = false; this.comp.render(dt); }
+  draw(dt: number) { if (this.frames % 400 === 60) note(this.r, this.scene); if (this.resized) { this.resized = false; this.size(); } const r = this.r; r.info.reset(); const sm = r.shadowMap; sm.autoUpdate = true; this.scene.matrixWorldAutoUpdate = false; this.scene.updateMatrixWorld(); this.w.baked?.tick(dt, this); this.w.grove.tick(this); this.w.sift?.update(this.cam, this.q.fine ? 1 : .6, this.opt.detail ? this.px : 0, this.cut); const jump = this.cut; if (jump) this.behind.clear(); this.cut = false; if (this.q.mirror && this.opt.mirror && this.spare < 3 && this.w.mirror && (jump || ++this.turnM % (this.spare ? 3 : 2) === 0) && this.w.mirror.render(r, this.scene, this.cam, this.q.mirror)) sm.autoUpdate = false; this.comp.render(dt); }
   private turnM = 0; private shade?: { enabled: boolean };
   /** Building a world costs frames, so while one is on show another is only built behind an open page, never in the middle of a walk. */
   private read = 0; get free() { return this.read > .8; }
