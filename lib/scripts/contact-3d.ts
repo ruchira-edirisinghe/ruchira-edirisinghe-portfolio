@@ -155,9 +155,22 @@ function stage(host, { fov, target, from, hostFrame = false }) {
 
   const scene = new THREE.Scene();
   const pmrem = new THREE.PMREMGenerator(renderer);
-  const env = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  scene.environment = env;
+  let env = null;
   scene.environmentIntensity = 0.55;
+  /** The soft light of a room. Its shaders are costly, so they are built in the
+   *  background first; used straight away they hold up everything on screen. */
+  const light = async () => {
+    const room = new RoomEnvironment(), p = pmrem, view = new THREE.PerspectiveCamera(90, 1, 0.1, 100);
+    try {
+      p._setSize(256);
+      const t = p._allocateTargets(), tone = renderer.toneMapping;
+      const build = (o) => { renderer.setRenderTarget(t); renderer.toneMapping = THREE.NoToneMapping; const q = renderer.compileAsync(o, view); renderer.setRenderTarget(null); renderer.toneMapping = tone; return q; };
+      await Promise.all([build(room), ...[p._blurMaterial, p._ggxMaterial].filter(Boolean).map((m) => build(new THREE.Mesh(p._lodMeshes[0].geometry, m)))]);
+      t.dispose();
+    } catch { /* built on the spot instead */ }
+    env = pmrem.fromScene(room, 0.04).texture;
+    scene.environment = env;
+  };
 
   scene.add(new THREE.HemisphereLight(0xe4eeff, 0x2a1650, 0.85));
   const key = new THREE.DirectionalLight(0xffffff, 2.4);
@@ -216,7 +229,7 @@ function stage(host, { fov, target, from, hostFrame = false }) {
     return true;
   };
 
-  return { renderer, scene, camera, env, pmrem, ro, spin, root, fitTo, lowerRes };
+  return { renderer, scene, camera, light, get env() { return env; }, pmrem, ro, spin, root, fitTo, lowerRes };
 }
 
 function disposeAll(root) {
@@ -1232,7 +1245,7 @@ export function mountFigure(host, kind, base = '/models/contact/') {
   const onMotion = () => { if (still.matches && api) drawStill(); schedule(); };
   still.addEventListener('change', onMotion);
 
-  const ready = setup.build(st, base).then(async (built) => {
+  const ready = Promise.all([setup.build(st, base), st.light()]).then(async ([built]) => {
     if (dead) return;
     api = built;
     api.frame(0, 0.016);
@@ -1262,7 +1275,7 @@ export function mountFigure(host, kind, base = '/models/contact/') {
     document.removeEventListener('visibilitychange', onVis);
     still.removeEventListener('change', onMotion);
     disposeAll(st.scene);
-    st.env.dispose();
+    st.env?.dispose();
     st.pmrem.dispose();
     st.renderer.dispose();
     st.renderer.forceContextLoss(); // free the GPU context now, not at GC

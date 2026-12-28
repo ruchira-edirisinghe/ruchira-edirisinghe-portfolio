@@ -38,6 +38,7 @@
    as a gimmick, one that lags behind it reads as depth.
    ══════════════════════════════════════════════════════════════════ */
 
+import { isCovered } from '@/lib/cosmic/controller';
 import * as THREE from 'three';
 import type { Bag } from './_util';
 
@@ -398,7 +399,10 @@ export function mountSpaceField(bag: Bag, canvas: HTMLCanvasElement): void {
      the compile log synchronously, which is what forces that wait. */
   renderer.debug.checkShaderErrors = process.env.NODE_ENV !== 'production';
   for (const s of shooters) s.line.visible = true;
-  renderer.compileAsync(scene, camera).catch(() => {});
+  // Nothing is drawn until they are built: a draw would wait for them, and
+  // hold up everything else on the graphics card, the preloader included.
+  let built = false, drawn = false;
+  renderer.compileAsync(scene, camera).catch(() => {}).then(() => { built = true; if (reduceMotion) renderer.render(scene, camera); });
   for (const s of shooters) s.line.visible = false;
 
   /* ── Sizing ───────────────────────────────────────────────────── */
@@ -411,7 +415,7 @@ export function mountSpaceField(bag: Bag, canvas: HTMLCanvasElement): void {
     auroraMat.uniforms.uAspect.value = w / h;
     // Under reduced motion there is no loop to pick the new size up on the next
     // frame, so the one static frame has to be redrawn here.
-    if (reduceMotion) renderer.render(scene, camera);
+    if (reduceMotion && built) renderer.render(scene, camera);
   }
   resize();
   bag.on(window, 'resize', resize);
@@ -442,7 +446,9 @@ export function mountSpaceField(bag: Bag, canvas: HTMLCanvasElement): void {
 
   function frame(now: number) {
     raf = requestAnimationFrame(frame);
-    if (!running) return;
+    // (under the preloader or a page change one frame is enough)
+    if (!running || !built || (drawn && isCovered())) return;
+    drawn = true;
     // Throttle to FRAME_MS. Everything here drifts slowly, so 30fps reads the
     // same as 60 - but rAF fires at the display's refresh (120/144Hz on many
     // laptops), and every frame this canvas changes, each backdrop-filter glass

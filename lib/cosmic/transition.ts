@@ -21,15 +21,15 @@
    reload that isn't a session's first page starts covered from the head
    script (.pt-cover) and does the same, waiting on the page's initial load.
    The hold is capped (HOLD_CAP_MS) on top of the manager's own timeouts, so a
-   slow asset never strands the visitor. On a session's first page the stage
-   is set up and every sky baked during the intro, which waits for them, so no
-   transition later has anything to prepare; otherwise that happens when the
-   browser is idle. A slow frame never skips an animation ahead (tween). Without
+   slow asset never strands the visitor. The stage is set up, and the two skies
+   the next transition needs are baked, when the browser is idle. It draws and
+   tweens in a thread of its own, so the router rendering the next page doesn't
+   hold it up, and a slow frame never skips an animation ahead. Without
    WebGL, or with reduced motion, a plain panel fades in and out with the
    monogram on it.
    ════════════════════════════════════════ */
-import { cover, onTagline, reveal, setTagline } from './controller';
-import { collectImages, collectInitial, startLoad, trackCritical, type LoadingProgressManager } from './progress';
+import { cover, onTagline, reveal, setTagline, whenRevealed } from './controller';
+import { collectImages, collectInitial, startLoad, type LoadingProgressManager } from './progress';
 import { LiquidStage, logoBox, PALETTES } from './liquid';
 
 const IN_MS = 1050;
@@ -41,7 +41,6 @@ const FORM_COVERED = 0.32; // how far the monogram has gathered once the page is
 
 type Phase = 'idle' | 'covering' | 'holding' | 'revealing';
 const inOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
-const easeOut = (t: number) => 1 - Math.pow(1 - t, 3);
 /** Any sky but `not`. */
 const otherSky = (not: number) => (not + 1 + Math.floor(Math.random() * (PALETTES.length - 1))) % PALETTES.length;
 
@@ -79,7 +78,7 @@ export class PageTransitions {
   private covered: Promise<void> = Promise.resolve();
   private reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
   private stage: LiquidStage | null = null;
-  private tried = false;
+  private making: Promise<void> | null = null;
   /** The sky the last transition left, and the one the next will pour into (baked ahead). */
   private sky = Math.floor(Math.random() * PALETTES.length);
   private next = otherSky(this.sky);
@@ -88,43 +87,39 @@ export class PageTransitions {
   /** When the destination's tagline came up (0: none yet, or the page has none). */
   private tagAt = 0;
   private offTag: () => void;
+  private offIntro: () => void = () => {};
 
   constructor(private root: HTMLElement, private push: (href: string) => void) {
     // Timed from when it first appears (a page re-rendering sets it again).
     this.offTag = onTagline((t) => { this.tagAt = !t ? 0 : this.tagAt || performance.now(); });
     this.layout();
     window.addEventListener('resize', this.layout);
-    // Under the intro: set everything up now, while the first load is being
-    // waited on anyway. Otherwise when the browser has nothing better to do.
-    if (document.documentElement.classList.contains('intro')) this.ensure();
-    else {
-      const idle = window.requestIdleCallback ?? ((fn: () => void) => window.setTimeout(fn, 1500));
-      this.idleId = idle(() => { if (this.alive) this.ensure(); }, { timeout: 4000 });
-    }
+    // When the browser has nothing better to do, and not under the intro.
+    const idle = window.requestIdleCallback ?? ((fn: () => void) => window.setTimeout(fn, 1500));
+    this.offIntro = whenRevealed(() => { this.idleId = idle(() => { if (this.alive) void this.ensure(); }, { timeout: 4000 }); });
   }
 
   get busy() { return this.phase !== 'idle'; }
 
-  /** The stage, set up the first time it's needed (null without WebGL or with reduced motion). */
+  /** Sets the stage up the first time it's needed (there is none without WebGL or with reduced motion). */
   private ensure() {
-    if (this.tried) return this.stage;
-    this.tried = true;
-    if (!this.reduce) this.stage = LiquidStage.create(this.root.querySelector<HTMLCanvasElement>('.pt-gl')!, 'monogram');
-    if (this.stage) {
-      this.stage.onFirstFrame = () => this.root.classList.add('is-gl');
-      this.stage.onLost = () => {
-        this.stage = null;
-        this.root.classList.remove('is-gl');
-        this.root.classList.add('no-gl');
-        this.set('--f', this.phase === 'idle' ? 0 : 1);
-      };
-      // Bake every sky while nothing is happening, so a click never waits on one
-      // (and the intro counts them in its load).
-      const baking = this.stage.prebake(PALETTES.map((_, i) => (this.sky + i) % PALETTES.length));
-      if (document.documentElement.classList.contains('intro')) trackCritical('transition skies', baking, null, 1);
-    } else this.root.classList.add('no-gl');
-    this.layout();
-    return this.stage;
+    return (this.making ??= (async () => {
+      const s = this.reduce ? null : await LiquidStage.create(this.root.querySelector<HTMLCanvasElement>('.pt-gl')!, 'monogram');
+      if (!this.alive) { s?.destroy(); return; }
+      if (s) {
+        s.onFirstFrame = () => this.root.classList.add('is-gl');
+        s.onLost = () => {
+          this.stage = null;
+          this.root.classList.remove('is-gl');
+          this.root.classList.add('no-gl');
+          this.set('--f', this.phase === 'idle' ? 0 : 1);
+        };
+        this.stage = s;
+        // Baked while nothing is happening, so a click never waits on a sky.
+        void s.prebake([this.sky, this.next]);
+      } else this.root.classList.add('no-gl');
+      this.layout();
+    })());
   }
 
   /** Keeps the stage and the tagline (under the monogram) fitted to the window. */
@@ -138,11 +133,13 @@ export class PageTransitions {
   /** A link was clicked: flood, then navigate. */
   go(href: string) {
     if (this.busy) { this.push(href); return; }
-    this.begin('covering');
-    const s = this.stage;
-    if (s) { s.in = 0; s.form = 0; }
-    this.covered = this.tween(this.reduce ? 150 : IN_MS, (k) => {
-      if (s) { s.in = inOut(k); s.form = FORM_COVERED * easeOut(k); } else this.set('--f', k);
+    this.phase = 'covering';
+    this.covered = this.ensure().then(() => {
+      this.begin('covering', { in: 0, form: 0 });
+      const s = this.stage;
+      if (!s) return this.tween(this.reduce ? 150 : IN_MS, (k) => this.set('--f', k));
+      void s.to({ form: FORM_COVERED }, IN_MS, 'cubicOut');
+      return s.to({ in: 1 }, IN_MS, 'cubic');
     }).then(() => {
       if (!this.alive) return;
       this.root.dataset.state = 'holding';
@@ -154,7 +151,6 @@ export class PageTransitions {
   routeChanged() {
     if (this.phase === 'idle') {
       // Back/forward or a programmatic change: be flooded already.
-      this.begin('holding');
       this.covers();
     }
     if (this.routed) return;
@@ -164,17 +160,31 @@ export class PageTransitions {
 
   /** A full page load that isn't the session's first (.pt-cover from the head script). */
   initial() {
-    this.begin('holding');
     this.covers();
     this.routed = true;
     this.hold(true);
   }
 
+  /** Flooded already. The plain cover is up at once, until the liquid has drawn a frame. */
   private covers() {
-    if (this.stage) { this.stage.in = 1; this.stage.form = FORM_COVERED; this.stage.draw(); } else this.set('--f', 1);
+    this.root.classList.add('is-wait');
+    this.set('--f', 1);
+    this.begin('holding', { in: 1, form: FORM_COVERED });
+    void this.ensure().then(() => {
+      if (this.phase === 'idle' || !this.stage) return;
+      this.scenes({ in: 1, form: FORM_COVERED });
+      return this.stage.frame();
+    }).then(() => this.root.classList.remove('is-wait'));
   }
 
-  private begin(phase: Phase) {
+  private scenes(v: { in: number; form: number }) {
+    const s = this.stage;
+    if (!s) return;
+    s.show(this.sky, this.next, { mix: 0, out: 0, flash: 0, angle: Math.random() * Math.PI * 2, ...v });
+    s.run(true);
+  }
+
+  private begin(phase: Phase, v: { in: number; form: number }) {
     this.phase = phase;
     this.routed = false;
     cover();
@@ -184,13 +194,7 @@ export class PageTransitions {
     this.set('--p', 0);
     document.documentElement.classList.add('pt-busy');
     holdScroll(true);
-    const s = this.ensure();
-    if (s) {
-      s.show(s.palette(this.sky), s.palette(this.next));
-      s.mix = 0; s.out = 0; s.flash = 0;
-      s.angle = Math.random() * Math.PI * 2;
-      s.start();
-    }
+    this.scenes(v);
   }
 
   private async hold(initial: boolean) {
@@ -214,10 +218,7 @@ export class PageTransitions {
         const goal = s.complete ? 1 : Math.min(s.progress, 0.99);
         shown += (goal - shown) * Math.min(1, dt * 7);
         this.set('--p', shown);
-        if (this.stage) {
-          this.stage.mix = inOut(shown);
-          this.stage.form = FORM_COVERED + (1 - FORM_COVERED) * shown;
-        }
+        this.stage?.chase({ mix: inOut(shown), form: FORM_COVERED + (1 - FORM_COVERED) * shown }, 16);
         const t = now - start;
         const read = !this.tagAt || now - this.tagAt >= TAG_MS;
         if ((s.complete && t >= MIN_HOLD_MS && shown > 0.985 && read) || t > HOLD_CAP_MS) return resolve();
@@ -226,7 +227,7 @@ export class PageTransitions {
       step();
     });
     this.set('--p', 1);
-    if (this.stage) { this.stage.mix = 1; this.stage.form = 1; }
+    void this.stage?.to({ mix: 1, form: 1 }, 120, 'sineOut');
     this.open();
   }
 
@@ -237,14 +238,18 @@ export class PageTransitions {
     reveal();
     holdScroll(false); // like .re-open: scrolling during the drain isn't ignored
     const s = this.stage;
-    await this.tween(this.reduce ? 200 : OUT_MS, (k) => {
-      if (s) { s.flash = Math.min(1, k * 1.8); s.out = inOut(k); s.form = 1 - 0.4 * k * k; } else this.set('--f', 1 - k);
-    });
+    if (s) {
+      void s.to({ flash: 1 }, OUT_MS / 1.8, 'linear');
+      void s.to({ form: 0.6 }, OUT_MS, 'quadIn');
+      await s.to({ out: 1 }, OUT_MS, 'cubic');
+    } else await this.tween(this.reduce ? 200 : OUT_MS, (k) => this.set('--f', 1 - k));
     if (!this.alive) return;
-    this.stage?.stop();
+    this.stage?.run(false);
+    if (this.stage) this.set('--f', 0);
     // This sky stays for the next flood; pick (and bake) the one after.
     this.sky = this.next;
     this.next = otherSky(this.sky);
+    void this.stage?.prebake([this.next]);
     this.phase = 'idle';
     this.root.dataset.state = 'idle';
     document.documentElement.classList.remove('pt-busy', 'pt-cover');
@@ -274,6 +279,7 @@ export class PageTransitions {
     this.alive = false;
     holdScroll(false);
     this.offTag();
+    this.offIntro();
     window.cancelIdleCallback?.(this.idleId);
     window.removeEventListener('resize', this.layout);
     this.stage?.destroy();
