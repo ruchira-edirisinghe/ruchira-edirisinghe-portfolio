@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { defineConfig } from 'vite';
 
-const site = (process.env.NEXT_PUBLIC_SITE_URL || 'https://ruchiraedirisinghe.vercel.app').replace(/\/+$/, '');
+const site = (process.env.NEXT_PUBLIC_SITE_URL || 'https://ruchiraedirisinghe.com').replace(/\/+$/, '');
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH || '';
 
 // Every model carries a mark of its contents in its address, so a browser never
