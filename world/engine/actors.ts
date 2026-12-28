@@ -12,7 +12,7 @@ const V = new T.Vector3(), turn = (a: number, b: number, k: number) => { let d =
 /** Everybody made by art/people.py. They share one skeleton, one set of moves and three materials. */
 export const WOMEN = new Set(['captain', 'mechanic', 'scholar', 'pupil', 'cook', 'walker', 'commuter', 'archivist', 'curator', 'painter']);
 const PEOPLE = new Set([...WOMEN, 'spaceman', 'sailor', 'keeper', 'vendor', 'driver', 'officer', 'fisher', 'guide', 'student', 'boy', 'climber', 'pilot', 'engineer', 'vikk', 'blip', 'zuri', 'ooru']);
-const PAINT: Record<string, T.Material> = {
+export const PAINT: Record<string, T.Material> = {
   soft: new T.MeshStandardMaterial({ vertexColors: true, roughness: .66 }), shine: new T.MeshStandardMaterial({ vertexColors: true, roughness: .12, envMapIntensity: 1.5 }),
   glow: new T.MeshBasicMaterial({ vertexColors: true, color: new T.Color(2.6, 2.6, 2.6), toneMapped: false }),
   // clear glass: only what it reflects is added to the picture
