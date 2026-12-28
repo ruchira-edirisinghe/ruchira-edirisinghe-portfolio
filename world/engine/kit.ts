@@ -20,6 +20,15 @@ float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*vn(p);p=p*2.03+17.7;
 float fbm3(vec3 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*vn3(p);p=p*2.03+17.7;a*=.5;}return s;}
 `;
 
+/** The same noise painted once, 64 steps wide, for patterns that are looked up on every point of the screen. */
+export const PAINTED = { value: null as T.Texture | null };
+export const LOOKUP = 'uniform sampler2D nT;float fbmT(vec2 p){return texture2D(nT,p/64.+.5).r;}';
+export function paintNoise(r: T.WebGLRenderer) {
+  const t = new T.WebGLRenderTarget(1024, 1024, { format: T.RedFormat, type: T.HalfFloatType, depthBuffer: false, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter, magFilter: T.LinearFilter, wrapS: T.MirroredRepeatWrapping, wrapT: T.MirroredRepeatWrapping }), was = r.getRenderTarget();
+  const m = new T.ShaderMaterial({ depthTest: false, depthWrite: false, vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: 'varying vec2 v;' + NOISE + 'void main(){gl_FragColor=vec4(fbm((v-.5)*64.),0.,0.,1.);}' }), o = new T.Mesh(new T.PlaneGeometry(2, 2), m); o.frustumCulled = false;
+  r.setRenderTarget(t); r.render(o, new T.Camera()); r.setRenderTarget(was); m.dispose(); o.geometry.dispose(); t.texture.userData.keep = true; PAINTED.value = t.texture;
+}
+
 /** Adds shader code to a standard material without losing its lighting. */
 export function patch(m: T.Material, key: string, fn: (s: any) => void) {
   const prev = m.onBeforeCompile, pk = m.customProgramCacheKey?.bind(m);
@@ -41,9 +50,9 @@ const worldPos = (s: any) => {
 };
 /** Large soft stains, so tiled photographs never look tiled. */
 export const grime = <M extends T.Material>(m: M, amount = 0.35, scale = 0.12) => patch(m, 'grime', (s) => {
-  worldPos(s); s.uniforms.gK = { value: new T.Vector2(amount, scale) };
-  s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec2 gK;').replace('#include <map_fragment>', `#include <map_fragment>
-  float gA=fbm(vWp.xz*gK.y+vWp.y*gK.y*1.7);
+  worldPos(s); s.uniforms.gK = { value: new T.Vector2(amount, scale) }; s.uniforms.nT = PAINTED;
+  s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec2 gK;' + LOOKUP).replace('#include <map_fragment>', `#include <map_fragment>
+  float gA=fbmT(vWp.xz*gK.y+vWp.y*gK.y*1.7);
   diffuseColor.rgb*=mix(1.,.45+gA*1.15,gK.x);`)
     .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
   roughnessFactor=clamp(roughnessFactor*(1.+(gA-.5)*gK.x*1.4),.04,1.);`);

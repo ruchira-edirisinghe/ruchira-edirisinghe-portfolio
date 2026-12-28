@@ -25,7 +25,7 @@ import { Bodies } from './bodies';
 import { prime } from './ready';
 import { Route, Trail, length } from './route';
 import type { Toy } from './physics';
-import { clamp, lerp } from './kit';
+import { clamp, lerp, paintNoise } from './kit';
 import { WORLDS, type WorldDef } from '../worlds';
 import type { UI } from '../ui';
 
@@ -58,7 +58,7 @@ export class Game {
     const phone = matchMedia('(pointer: coarse)').matches; const kept = keep('re-tier') as Tier | null; tier ??= kept && kept in TIERS ? kept : undefined; this.tier = tier ?? (phone ? 'low' : guess(r)); this.lampN = phone ? 4 : 8; this.room = phone ? 2 : ((navigator as any).deviceMemory ?? 8) >= 8 ? 5 : 3; r.debug.checkShaderErrors = import.meta.env.DEV; this.auto = !tier; this.q = TIERS[this.tier];
     for (const k of JSON.parse(keep('re-found') ?? '[]')) this.found.add(k);
     this.ring = new T.Mesh(new T.RingGeometry(.82, 1, 48).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: '#fff', transparent: true, depthWrite: false, toneMapped: false })); this.ring.visible = false; this.ring.renderOrder = 4; this.scene.add(this.puffs.o, this.ring, this.trail.o);
-    grouped(r); warmLight(r); this.post(); this.input(); addEventListener('resize', () => (this.resized = true));
+    grouped(r); warmLight(r); paintNoise(r); this.post(); this.input(); addEventListener('resize', () => (this.resized = true));
   }
   def(id: string): WorldDef { return WORLDS.find((w) => w.id === id)!; }
   /** The picture's finishing steps: contact shade, light in the air, motion blur, bloom, film response and colour. */
