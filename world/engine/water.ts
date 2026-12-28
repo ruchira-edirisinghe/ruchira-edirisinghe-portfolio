@@ -51,7 +51,7 @@ export const mirrors = list;
 export function ocean(o: { size?: [number, number]; seg?: number; deep?: string; shallow?: string; amp?: number; mirror?: Mirror; shore?: string; foam?: number; k?: number; far?: boolean }) {
   const { size = [300, 300], seg = 120, deep = '#04121c', shallow = '#0e4a55', amp = .25, mirror, shore = '100.', foam = 1, k = 1 } = o;
   const g = new T.PlaneGeometry(size[0], size[1], seg, seg); g.rotateX(-Math.PI / 2);
-  const m = new T.MeshStandardMaterial({ color: deep, roughness: .07, metalness: 0, envMapIntensity: k });
+  const m = new T.MeshStandardMaterial({ color: deep, roughness: .11, metalness: 0, envMapIntensity: k });
   const c = new T.Color(shallow), t = { value: 0 };
   patch(m, `oc${amp}${shore}${foam}${mirror ? 1 : 0}${shallow}`, (s) => {
     s.uniforms.oT = t; if (mirror) { s.uniforms.mT = mirror.tex; s.uniforms.mM = { value: mirror.mat }; s.uniforms.mOn = mirror.on; }
@@ -66,7 +66,7 @@ export function ocean(o: { size?: [number, number]; seg?: number; deep?: string;
       .replace('#include <opaque_fragment>', `
       {vec3 V2=normalize(cameraPosition-vWp);float nv=clamp(dot(on,V2),0.,1.);float fr=.02+.98*pow(1.-nv,5.);
       float sh=${shore};float sc=clamp(1.-sh/9.,0.,1.);vec3 body=mix(outgoingLight,vec3(${c.r.toFixed(4)},${c.g.toFixed(4)},${c.b.toFixed(4)})*(.5+wv(op)*.4),clamp(.25+sc,0.,.85));outgoingLight=body;
-      ${mirror ? `vec4 mp=mM*vec4(vWp.x,${mirror.y.toFixed(3)},vWp.z,1.);vec2 mu=mp.xy/mp.w+on.xz*.16;vec3 mc=textureLod(mT,mu,1.5).rgb;outgoingLight=mix(outgoingLight,min(mc,vec3(8.)),mOn*clamp(fr*.85+.04,0.,.72));` : ''}
+      ${mirror ? `vec4 mp=mM*vec4(vWp.x,${mirror.y.toFixed(3)},vWp.z,1.);vec2 mu=mp.xy/mp.w+on.xz*.16;vec3 mc=textureLod(mT,mu,1.5).rgb;outgoingLight=mix(outgoingLight,min(mc,vec3(8.)),mOn*clamp(fr*.46+.02,0.,.36));` : ''}
       float fl=vn(op*2.2+oT*.3)*.6+vn(op*7.+oT*.5)*.4;float ln=sin(sh*1.3+oT*1.1+vn(op*.3)*4.);float fo=smoothstep(4.5,0.,sh)*smoothstep(.35,.75,fl+ln*.35)+smoothstep(.62,.9,wv(op)*.8+fl*.4)*.25;
       outgoingLight+=vec3(.75,.85,.9)*fo*${foam.toFixed(2)}*(.12+.5*length(directLight.color));}
       #include <opaque_fragment>`.replace('directLight.color', 'reflectedLight.indirectDiffuse+reflectedLight.directDiffuse'));
