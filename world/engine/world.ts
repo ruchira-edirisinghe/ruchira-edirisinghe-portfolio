@@ -5,6 +5,7 @@ import { own, spawnModel, surface, texture } from './assets';
 import { Mirror } from './water';
 import { wormhole } from './portal';
 import { bakeSky, hdrSky, starField, type Hdr, type SkySpec } from './sky';
+import type { Ride } from './ride';
 import { Physics, type Shape } from './physics';
 import { rich } from './materials';
 import type { Air, Look } from './post';
@@ -31,7 +32,7 @@ const shrink = (() => { const m = new T.ShaderMaterial({ depthTest: false, depth
 /** Everything one dimension owns: its scenery, people, colliders and things to do. */
 export class World {
   root = new T.Group(); kit = new Kit(this.root); actors: Actor[] = []; items: Item[] = []; cols: Col[] = []; tick: ((dt: number, t: number) => void)[] = [];
-  mirror?: Mirror; ground: (x: number, z: number) => number = () => 0; bound: (p: T.Vector3) => void = () => {};
+  /** What there is to ride here. */ ride?: Ride; mirror?: Mirror; ground: (x: number, z: number) => number = () => 0; bound: (p: T.Vector3) => void = () => {};
   spawn = { x: 0, z: 0, yaw: Math.PI }; cam = { dist: 4.8, h: 1.5, pitch: .12, fov: 58 }; shots: Shot[] = []; gate?: { x: number; z: number; yaw: number }; mood: Mood = { music: 'station' }; air?: Air; tone: Look = {}; phys!: Physics; stepOn: (x: number, z: number) => Step | undefined = () => undefined; plan: Plan = { r: 22, land: [] }; /** Where the camera starts on arrival: how far behind, above and beside. */ crane: [number, number, number] = [20, 11, 5];
   sun?: T.DirectionalLight; fog?: T.FogExp2; env = 1; exposure = 1; sat = 0; bloom = 1; gravity = 1; bg?: T.Texture; envTex?: T.Texture; far = 1600; arrivals: Record<string, { x: number; z: number; yaw: number }> = {}; loads: Promise<unknown>[] = []; sky?: T.WebGLRenderTarget;
   lamps?: Lamps; sift?: Sift; hurry = true; private since = 0;
