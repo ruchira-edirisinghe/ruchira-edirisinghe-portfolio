@@ -32,6 +32,9 @@ html:not(.ready):not(.no3d) #gate { visibility: hidden; }
 .g-say { position: absolute; left: 0; top: 0; width: max-content; max-width: 240px; padding: 11px 18px; border-radius: 22px 22px 22px 5px; background: var(--dark); color: #fff; font-weight: 700; line-height: 1.35; translate: 34px -105%; transform-origin: 0 0; pointer-events: none; }
 .g-say.pop { animation: pop .45s var(--out); } @keyframes pop { from { scale: .6; opacity: 0; } }
 
+/* the same last line as the website */
+#copy { position: fixed; right: var(--edge); bottom: calc(10px + var(--sa-b)); z-index: 5; display: flex; align-items: center; gap: 8px; font-size: 11.5px; font-weight: 600; line-height: 16px; color: #ffffffc4; text-shadow: 0 1px 6px #000c; pointer-events: none; } #copy img { height: 13px; width: auto; filter: drop-shadow(0 1px 3px #000a); } html:not(.ready):not(.no3d) #copy { opacity: 0; }
+
 /* pointer */
 .spark { position: fixed; inset: 0; pointer-events: none; z-index: 60; }
 .cur { position: fixed; left: 0; top: 0; z-index: 61; pointer-events: none; opacity: 0; transition: opacity .2s; }
@@ -142,6 +145,7 @@ input[type='range'] { appearance: none; width: 130px; height: 28px; background: 
   .h-board { right: 30px; bottom: calc(122px + var(--sa-b)); width: 50px; height: 50px; padding: 0; justify-content: center; } .h-board :is(kbd, span) { display: none; }
 }
 @media (max-width: 900px) {
+  #copy { right: 0; left: 0; bottom: calc(5px + var(--sa-b)); justify-content: center; font-size: 10.5px; } .h-talk { bottom: calc(28px + var(--sa-b)); }
   .h-tl { flex-direction: column; align-items: start; gap: 8px; top: calc(14px + var(--sa-t)); } .h-logo img { width: 112px; } .h-place { font-size: .8rem; line-height: 34px; padding: 0 13px; }
   .h-tr { top: calc(12px + var(--sa-t)); flex-direction: column; align-items: end; } .h-tr .msw { order: -1; } #hud .msw > * { height: 34px; padding: 0 10px; } #hud .msw span { font-size: .78rem; padding-left: 6px; } .h-bar > * { width: 40px; height: 36px; } .h-lead { top: calc(112px + var(--sa-t)); height: 40px; } .h-note { top: calc(112px + var(--sa-t)); }
   .p-in { padding: 22px 20px 26px; } .p-in > .p-x { right: 12px; top: 12px; } .h-talk { padding: 18px 20px; } .h-talk p { font-size: 1rem; }
