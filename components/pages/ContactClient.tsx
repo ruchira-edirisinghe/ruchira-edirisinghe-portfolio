@@ -14,7 +14,7 @@ import { copyText } from '@/lib/copy';
    (lib/scripts/contact-3d.ts); without WebGL the vector planet and astronaut
    stand in for them. */
 
-const EMAIL = 'ruchira.ed@proton.me';
+const EMAIL = 'hello@ruchiraedirisinghe.com';
 const PHONE = '+94 77 400 9851';
 
 const ARROW = <path d="M7 17 17 7M8 7h9v9" />;

@@ -31,6 +31,9 @@ async function leave(g: Game | null, href: string) {
 }
 addEventListener('pageshow', (e) => { if (e.persisted) location.reload(); });
 
+/** Visits and page speed, as on the website's pages (app/layout.tsx). */
+const count = () => Promise.all([import('@vercel/analytics'), import('@vercel/speed-insights')]).then(([a, s]) => { a.inject(); s.injectSpeedInsights(); }).catch(() => {});
+
 async function boot() {
   if (!hasGL()) { html.classList.remove('intro'); return fail('This browser cannot show the 3D world, but the website has everything.'); }
   let g!: Game, ui!: UI; const at = q.get('at') ?? '', [w, stop] = at.split('/');
@@ -41,7 +44,7 @@ async function boot() {
     g = new Game($<HTMLCanvasElement>('#world'), (q.get('q') as any) || undefined); ui = new UI(g); g.ui = ui; ui.onLoad = step; ui.leave = (h) => leave(g, h); ui.data = await data; (window as any).__g = g;
     await g.open(first.id); g.mode = 'gate'; requestAnimationFrame(g.loop); html.classList.add('ready'); status.textContent = '';
   })();
-  world.catch(() => html.classList.remove('intro')); await Promise.all([intro(world), world]); requestAnimationFrame(() => gate.classList.add('in'));
+  world.catch(() => html.classList.remove('intro')); await Promise.all([intro(world), world]); requestAnimationFrame(() => gate.classList.add('in')); if (import.meta.env.PROD && !/^(localhost|127\.)/.test(location.hostname)) setTimeout(count, 1500);
 
   const me = g.player.actor!, bubble = (t: string, voice = false) => { say.hidden = !t; say.textContent = t; if (t) { say.classList.remove('pop'); void say.offsetWidth; say.classList.add('pop'); } if (t && voice) g.sound.say(t, { f: 172, size: .95 }); }, HI = 'Hi! Which way shall we go?';
   const head = () => { if (g.mode !== 'gate') return; const h = me.bones.Head; if (h) { const v = h.getWorldPosition(g.player.pos.clone()); v.y += 1.08; v.project(g.cam); say.style.transform = `translate(${Math.min((v.x * .5 + .5) * innerWidth, innerWidth - say.offsetWidth - 46)}px,${Math.max((.5 - v.y * .5) * innerHeight, say.offsetHeight * 1.05 + (innerHeight < 561 ? 50 : innerWidth < 901 ? name.offsetTop + name.offsetHeight + 6 : 0))}px)`; } requestAnimationFrame(head); };

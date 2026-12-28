@@ -5,6 +5,11 @@
   "buildCommand": "npm run build && npm test",
   "outputDirectory": "out",
   "trailingSlash": true,
+  "functions": {
+    "api/cv.ts": {
+      "includeFiles": "private/**"
+    }
+  },
   "rewrites": [
     {
       "source": "/google49d7cf1a338c5916.html",
@@ -109,6 +114,11 @@
     }
   ],
   "redirects": [
+    {
+      "source": "/docs/Ruchira_Edirisinghe_CV.pdf",
+      "destination": "/about/?cv",
+      "permanent": false
+    },
     {
       "source": "/projects/web",
       "destination": "/projects/development/",
