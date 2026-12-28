@@ -16,6 +16,6 @@ export class Painted {
 export function loft(L: number, wide: (u: number) => number, thick: (u: number) => number, rise: (u: number) => number, N = 44, M = 20) {
   const p: number[] = [], ix: number[] = [], pw = (v: number, e: number) => Math.sign(v) * Math.pow(Math.abs(v), e);
   for (let i = 0; i <= N; i++) { const u = i / N * 2 - 1, w = wide(u), t = thick(u), y = rise(u); for (let j = 0; j < M; j++) { const a = j / M * Math.PI * 2; p.push(u * L / 2, y + pw(Math.sin(a), .55) * t, pw(Math.cos(a), .8) * w); } }
-  for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) { const a = i * M + j, b = i * M + (j + 1) % M, c = a + M, d = b + M; ix.push(a, b, c, b, d, c); }
+  for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) { const a = i * M + j, b = i * M + (j + 1) % M, c = a + M, d = b + M; ix.push(a, c, b, b, c, d); }
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setIndex(ix); g.computeVertexNormals(); return g;
 }
