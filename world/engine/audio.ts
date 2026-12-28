@@ -1,3 +1,4 @@
+import { marked } from './early';
 /**
  * Sound. Recorded footsteps, doors, water, animals and buttons, each played a
  * little differently every time and placed where it happens; a loop or two of
@@ -38,7 +39,7 @@ export class Sound {
   private room(s: number) { const c = this.ctx!, n = c.sampleRate * s, ir = c.createBuffer(2, n, c.sampleRate); for (let k = 0; k < 2; k++) { const q = ir.getChannelData(k); let l = 0; for (let i = 0; i < n; i++) { const a = 1 - i / n, w = .25 + .6 * a; l += ((Math.random() * 2 - 1) - l) * w; q[i] = l * a * a * a * Math.min(1, i / 300); } } return ir; }
   private async load() {
     try {
-      const [ix, bin] = await Promise.all([fetch(BASE + 'sfx.json').then((r) => r.json() as Promise<Record<string, [number, number][]>>), fetch(BASE + 'sfx.bin').then((r) => r.arrayBuffer())]);
+      const [ix, bin] = await Promise.all([fetch(marked(BASE + 'sfx.json')).then((r) => r.json() as Promise<Record<string, [number, number][]>>), fetch(marked(BASE + 'sfx.bin')).then((r) => r.arrayBuffer())]);
       await Promise.all(Object.entries(ix).map(async ([n, l]) => { this.bank[n] = await Promise.all(l.map(([o, s]) => this.ctx!.decodeAudioData(bin.slice(o, o + s)))); }));
     } catch (e) { console.warn('sounds missing', e); }
   }

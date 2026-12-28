@@ -1,3 +1,4 @@
+import { marked } from './early';
 import * as T from 'three';
 import { SVGLoader } from 'three/addons/loaders/SVGLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -16,8 +17,9 @@ const place = (g: T.BufferGeometry, k: number, cx: number, cy: number, depth: nu
 
 /** Any of the prepared words as solid letters, centred, `height` metres tall. */
 export async function words(text: string, height: number, mat: T.Material | T.Material[], depth = .35) {
-  letters ??= fetch('/world/letters.json').then((r) => r.json());
+  letters ??= fetch(marked('/world/letters.json')).then((r) => r.json());
   const L = await letters, w = L[text], cap = L._.cap, d = cap * depth;
+  if (!w) { console.warn('no letters for', text); const none = new T.Mesh(new T.BufferGeometry(), mat as T.Material); none.visible = false; (none as any).width = 0; return none; }
   const g = extrude(`<svg><path d="${w.d}"/></svg>`, d, cap * .02, 4)!;
   const m = new T.Mesh(place(g, height / cap, w.w / 2, -cap / 2, d), mat as T.Material); m.castShadow = true;
   (m as any).width = w.w * height / cap; return m;

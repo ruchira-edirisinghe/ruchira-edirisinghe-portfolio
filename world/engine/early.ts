@@ -1,8 +1,8 @@
 import NEEDS from '../needs.json';
 
 declare const __MARKS__: Record<string, string>; const MARKS = __MARKS__;
-/** A model's address with the mark of its contents. */
-export const marked = (u: string) => { const m = /^\/world\/m\/(.+)\.glb$/.exec(u); return m ? `${u}?${MARKS[m[1]] ?? ''}` : u; };
+/** A model's or data file's address with the mark of its contents. */
+export const marked = (u: string) => { const m = MARKS[u.replace('/world/', '')]; return m ? `${u}?${m}` : u; };
 
 /**
  * Files on their way before anything has asked for them. A world finds out what
