@@ -27,7 +27,7 @@ const data = readFileSync('public/world/data.json', 'utf8'), refs = new Set([...
 const src = walk('world').filter((f) => f.endsWith('.ts')).map((f) => readFileSync(f, 'utf8')).join('\n');
 for (const [, u] of src.matchAll(/href: '(\/[^']*)'/g)) refs.add(u); for (const [, u] of src.matchAll(/["'(](\/(?:Images|docs|world\/(?:img|fonts))\/[^"')]+)/g)) refs.add(u);
 for (const u of refs) if (!existsSync(file(base + u.split('#')[0]))) bad.push(`the 3D world points at ${u}`);
-for (const re of [/w\.put\('(\w+)'/g, /model: '(\w+)'/g, /spawnModel\('(\w+)'/g]) for (const [, m] of src.matchAll(re)) if (!existsSync(`public/world/m/${m}.glb`)) bad.push(`missing model ${m}`);
+for (const re of [/w\.put\('(\w+)'/g, /model: '(\w+)'/g, /spawnModel\('(\w+)'/g]) for (const [, m] of src.matchAll(re)) if (![`${m}.glb`, `p/${m}.glb`].some((f) => existsSync(`public/world/m/${f}`))) bad.push(`missing model ${m}`);
 for (const [, t] of src.matchAll(/(?:pbr|surface)\('(\w+)'/g)) if (!existsSync(`public/world/t/${t}_d.webp`)) bad.push(`missing texture ${t}`);
 console.log(`${pages.length} pages checked, 3D world ${(walk(join(root, 'world')).reduce((a, f) => a + statSync(f).size, 0) / 1048576).toFixed(1)} MB in all`);
 if (bad.length) { console.error([...new Set(bad)].slice(0, 60).join('\n') + `\n${bad.length} problems`); process.exit(1); } console.log('All good');
