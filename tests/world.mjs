@@ -18,6 +18,9 @@ for (const w of worlds) {
     for (const i of w.items) { if (/^(link|gate)-/.test(i.id)) continue; try { i.run(); } catch (e) { out.broken.push(`${i.id}: ${e.message}`); } g.ui.closeAll(); } g.mode = 'play'; return out; });
   for (const s of w.stops) if (!r.ids.includes(s)) bad.push(`${w.id}: the map points at "${s}", which is not there`);
   r.stuck.forEach((s) => bad.push(`${w.id}: cannot get close to ${s}`)); r.broken.forEach((s) => bad.push(`${w.id}: ${s}`)); if (w.id !== 'station' && !r.gates.includes('station')) bad.push(`${w.id}: no way back to the ship`);
+  const rides = { ice: 'snow', sea: 'water' }[w.id], on = await page.evaluate(() => { const g = window.__g; return [g.w.ride, !!g.board?.on]; }); if (on[0] !== rides || on[1] !== !!rides) bad.push(`${w.id}: should ${rides ? 'start on a board' : 'be on foot'}`);
+  if (rides) { await page.evaluate(() => { const g = window.__g, s = g.w.spawn; g.stand(s.x, s.z, s.yaw); g.keys.add('KeyW'); }); await page.waitForTimeout(2500); const v = await page.evaluate(() => { const g = window.__g, v = g.player.speed; g.keys.clear(); g.ride(false); return v; }); if (!(v > 2)) bad.push(`${w.id}: the board barely moves (${v.toFixed(1)} m/s)`); }
+  if (w.id === 'station') { const back = await page.evaluate(async () => { const g = window.__g, h = g.player.actor.helmet, was = h.parent; const d = g.drink('mug'); const off = h.parent !== was; await d; return off && h.parent === was && g.mode === 'play'; }); if (!back) bad.push('station: the helmet does not come off and go back on for a drink'); }
   const dup = r.ids.filter((x, i) => r.ids.indexOf(x) !== i); if (dup.length) bad.push(`${w.id}: ids used twice: ${dup}`); r.ids.forEach((i) => all.add(w.id + '/' + i));
   console.log(`${w.id.padEnd(8)} ${r.ids.length} things to do, gates to ${r.gates.join(', ')} (${((Date.now() - t) / 1000).toFixed(1)} s)`);
 }
