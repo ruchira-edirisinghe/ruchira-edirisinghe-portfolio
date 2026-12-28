@@ -1,4 +1,5 @@
 import type { Game } from './engine/game';
+import { Touch } from './touch';
 import type { World, Item } from './engine/world';
 import type { Actor } from './engine/actors';
 import { WORLDS, type WorldDef } from './worlds';
@@ -37,7 +38,8 @@ export class UI {
     <div class="h-tag" hidden></div>
     <div class="h-hint" hidden></div>
     <div class="h-stick" aria-hidden="true"><i></i></div>
-    <button class="h-jump" aria-label="Jump">${ico('up')}</button><button class="h-boost" aria-label="Boost">${ico('zap')}</button>
+    <button class="h-jump" aria-label="Jump">${ico('jump')}<small>Jump</small></button><button class="h-boost" aria-label="Boost">${ico('zap')}<small>Boost</small></button>
+    <div class="h-coach" hidden aria-live="polite"><i>${ico('finger')}</i><p></p></div>
     <button class="h-board" hidden></button><div class="h-hint h-tip" hidden></div>
     <section class="h-talk" hidden aria-live="polite"><header><b></b><span></span></header><p></p><div class="h-ch"></div></section>
     <div class="h-title" hidden><b></b><p></p></div>
@@ -59,16 +61,14 @@ export class UI {
   }
   get boxes() { return [this.panelBox, this.mapBox, this.setBox, this.pageBox]; }
   /** Popups rise from below and sink back the same way. */
-  open(d: HTMLDialogElement) { this.prompt.hidden = true; this.tag.hidden = true; this.lastFocus = null; d.classList.remove('out'); if (!d.open) { d.showModal(); this.g.sound.hit(d === this.mapBox ? 'paper' : 'open', { k: .7 }); } this.g.keys.clear(); this.g.stick.x = this.g.stick.y = 0; this.g.sound.hush(true); }
+  open(d: HTMLDialogElement) { this.prompt.hidden = true; this.tag.hidden = true; this.lastFocus = null; d.classList.remove('out'); if (!d.open) { d.showModal(); this.g.sound.hit(d === this.mapBox ? 'paper' : 'open', { k: .7 }); } this.g.keys.clear(); this.g.pad?.drop(); this.g.stick.x = this.g.stick.y = 0; this.g.sound.hush(true); }
   shut(d: HTMLDialogElement, quiet = false) {
     if (!d.open || d.classList.contains('out')) return; const g = this.g; d.classList.add('out'); g.paused = false; g.last = 0; if (!quiet) g.sound.hit('close', { k: .6 });
     setTimeout(() => { d.close(); d.classList.remove('out'); if (d === this.pageBox) d.innerHTML = ''; if (!this.blocking()) { g.sound.hush(false); g.keys.clear(); g.canvas.focus(); } }, g.reduce || quiet ? 0 : d === this.pageBox ? 420 : 260);
   }
   touch() {
-    const s = $('.h-stick'), k = $('i', s); let id = -1; const g = this.g;
-    s.addEventListener('pointerdown', (e) => { id = e.pointerId; s.setPointerCapture(id); mv(e); }); const mv = (e: PointerEvent) => { if (e.pointerId !== id) return; const b = s.getBoundingClientRect(), r = b.width / 2; let x = (e.clientX - b.left - r) / r, y = (e.clientY - b.top - r) / r; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } g.stick.x = x; g.stick.y = -y; k.style.transform = `translate(${x * r * .55}px,${y * r * .55}px)`; };
-    s.addEventListener('pointermove', mv); const up = () => { id = -1; g.stick.x = g.stick.y = 0; k.style.transform = ''; }; s.addEventListener('pointerup', up); s.addEventListener('pointercancel', up);
-    $('.h-board').onclick = () => { g.ride(!g.board?.on); g.canvas.focus(); }; const j = $('.h-jump'); j.onpointerdown = () => { g.keys.add('Space'); if (!g.tricks.press('Space')) g.player.wish = .14; }; j.onpointerup = j.onpointerleave = () => g.keys.delete('Space'); const b = $('.h-boost'); b.onpointerdown = () => { g.keys.add('ShiftLeft'); b.classList.add('on'); }; b.onpointerup = b.onpointerleave = b.onpointercancel = () => { g.keys.delete('ShiftLeft'); b.classList.remove('on'); };
+    const g = this.g; if (matchMedia('(any-pointer: coarse)').matches) g.pad = new Touch(g, $('.h-stick'), { jump: $('.h-jump'), boost: $('.h-boost') });
+    $('.h-board').onclick = () => { g.ride(!g.board?.on); g.canvas.focus(); };
   }
   sound(on: boolean) { on ? this.g.sound.start() : this.g.sound.stop(); const b = $('.h-bar [data-a=sound]'); b.setAttribute('aria-pressed', String(on)); b.innerHTML = ico(on ? 'on' : 'off'); keep('re-sound', on ? '1' : '0'); }
   blocking() { return this.boxes.some((d) => d.open); }
@@ -81,15 +81,20 @@ export class UI {
   arrived(d: WorldDef) { document.body.classList.remove('away'); const c = $('.h-title'); c.hidden = true; void c.offsetWidth; $('b', c).textContent = d.name; $('p', c).textContent = d.line; c.hidden = false; c.onanimationend = (e) => { if (e.target === c) c.hidden = true; }; this.coach(); }
   /** The button for getting on and off the board, and how to ride it the first few times. */
   riding(kind: Ride | undefined, on: boolean) {
-    const b = $('.h-board'), tip = $('.h-tip'), name = kind === 'snow' ? 'skis' : kind === 'water' ? 'surfboard' : SKINS[this.g.w.deck ?? 'skate'].name; b.hidden = !kind; clearTimeout(this.tipT); tip.hidden = true; if (!kind) return; b.innerHTML = `<kbd>F</kbd>${ico(on ? 'walk' : kind === 'snow' ? 'ice' : kind === 'water' ? 'sea' : WHEEL[this.g.w.deck ?? 'skate'])}<span>${on ? 'Step off' : kind === 'wheels' ? `Ride the ${name}` : 'Ride'}</span>`; b.setAttribute('aria-label', on ? `Step off the ${name}` : `Ride the ${name}`);
-    const key = 're-tip-' + kind, n = +(keep(key) ?? 0), k = (t: string) => `<kbd>${t}</kbd>`; if (!on || n > 2) return; keep(key, String(n + 1)); tip.innerHTML = matchMedia('(pointer: coarse)').matches ? `Left pad to ${kind === 'snow' ? 'ski' : 'ride'}, hold the bolt to boost. Jump off something, then flick the pad for a trick` : `${k('W')} to ${kind === 'snow' ? 'ski' : 'ride'}, hold ${k('Shift')} to boost, ${k('Space')} to hop. In the air, ${k('W')}${k('A')}${k('S')}${k('D')} and ${k('Space')} do tricks`; this.tipT = window.setTimeout(() => { tip.hidden = false; this.tipT = window.setTimeout(() => (tip.hidden = true), 9000); }, 2600);
+    const b = $('.h-board'), tip = $('.h-tip'), name = kind === 'snow' ? 'skis' : kind === 'water' ? 'surfboard' : SKINS[this.g.w.deck ?? 'skate'].name; b.hidden = !kind; clearTimeout(this.tipT); tip.hidden = true; if (!kind) return; b.innerHTML = `<kbd>F</kbd>${ico(on ? 'walk' : kind === 'snow' ? 'ice' : kind === 'water' ? 'sea' : WHEEL[this.g.w.deck ?? 'skate'])}<span>${on ? 'Step off' : kind === 'wheels' ? `Ride the ${name}` : 'Ride'}</span><small>${on ? 'Walk' : 'Ride'}</small>`; b.setAttribute('aria-label', on ? `Step off the ${name}` : `Ride the ${name}`);
+    const key = 're-tip-' + kind, n = +(keep(key) ?? 0), k = (t: string) => `<kbd>${t}</kbd>`; if (!on || n > 2) return; keep(key, String(n + 1)); tip.innerHTML = matchMedia('(pointer: coarse)').matches ? 'Jump, then flick your left thumb any way for a trick' : `${k('W')} to ${kind === 'snow' ? 'ski' : 'ride'}, hold ${k('Shift')} to boost, ${k('Space')} to hop. In the air, ${k('W')}${k('A')}${k('S')}${k('D')} and ${k('Space')} do tricks`; this.tipT = window.setTimeout(() => { tip.hidden = false; this.tipT = window.setTimeout(() => (tip.hidden = true), 9000); }, 2600);
   }
   private tipT = 0; private step = -1;
   /** One thing to try at a time, until it has been tried. */
   coach() {
-    if (keep('re-coach') === '1' || this.step >= 0 || this.g.board?.on) return; const g = this.g, h = $('.h-hint'), touch = matchMedia('(pointer: coarse)').matches, k = (t: string) => `<kbd>${t}</kbd>`; let yaw = 0;
-    const S: [string, () => boolean][] = touch ? [['Move with the left pad', () => g.player.speed > 1], ['Drag to look around', () => Math.abs(g.view.yaw - yaw) > .4], ['Tap anything to walk to it', () => !!g.goal]] : [[`Hold ${k('W')} to walk`, () => g.player.speed > 1], ['Drag to look around', () => Math.abs(g.view.yaw - yaw) > .4], [`Hold ${k('Shift')} to boost, ${k('Space')} to jump`, () => g.player.air || g.boost.k > .4], [`Press ${k('M')} for the map`, () => this.mapBox.open]];
+    if (keep('re-coach') === '1' || this.step >= 0 || this.g.board?.on) return; const g = this.g, h = $('.h-hint'), touch = matchMedia('(pointer: coarse)').matches, k = (t: string) => `<kbd>${t}</kbd>`; let yaw = 0; if (touch) return this.teach();
+    const S: [string, () => boolean][] = [[`Hold ${k('W')} to walk`, () => g.player.speed > 1], ['Drag to look around', () => Math.abs(g.view.yaw - yaw) > .4], [`Hold ${k('Shift')} to boost, ${k('Space')} to jump`, () => g.player.air || g.boost.k > .4], [`Press ${k('M')} for the map`, () => this.mapBox.open]];
     const next = () => { if (++this.step >= S.length) { h.hidden = true; keep('re-coach', '1'); return; } yaw = g.view.yaw; h.className = 'h-hint'; h.innerHTML = S[this.step][0]; h.hidden = false; const t = setInterval(() => { if (g.mode !== 'play' && g.mode !== 'talk') return; if (!S[this.step][1]()) return; clearInterval(t); h.classList.add('ok'); h.insertAdjacentHTML('afterbegin', ico('check')); this.g.sound.hit('confirm', { k: .4 }); setTimeout(() => { h.hidden = true; setTimeout(next, 900); }, 900); }, 120); }; setTimeout(next, 1600);
+  }
+  /** On a phone: a finger shows each movement where it is made, until it has been made. */
+  private teach() {
+    const g = this.g, c = $('.h-coach'); let yaw = 0, n = this.step = 0; const S: [string, string, () => boolean][] = [['walk', 'Slide to walk, further to run', () => g.player.speed > 1.2], ['look', 'Drag to look around', () => Math.abs(g.view.yaw - yaw) > .5], ['tap', 'Tap a place or a person to go there', () => !!g.goal]];
+    const next = () => { if (n >= S.length) { keep('re-coach', '1'); return; } const [k, t, done] = S[n++]; yaw = g.view.yaw; c.className = 'h-coach ' + k; $('p', c).textContent = t; c.hidden = false; const go = setInterval(() => { if (g.mode !== 'play' || !done()) return; clearInterval(go); c.classList.add('ok'); g.sound.hit('confirm', { k: .4 }); setTimeout(() => { c.hidden = true; setTimeout(next, 700); }, 450); }, 120); }; setTimeout(next, 2600);
   }
   toast(t: string) { this.note.textContent = t; this.note.hidden = false; clearTimeout((this.note as any).x); (this.note as any).x = setTimeout(() => (this.note.hidden = true), 3200); }
 
