@@ -64,6 +64,11 @@ html:not(.ready):not(.no3d) #gate { visibility: hidden; }
 .h-tag { position: absolute; left: 0; top: 0; font-size: .82rem; font-weight: 700; line-height: 1.3; padding: 5px 13px; border-radius: 99px; white-space: nowrap; }
 .h-lead { position: absolute; left: 50%; top: calc(18px + var(--sa-t)); translate: -50% 0; display: flex; align-items: center; gap: 10px; height: 46px; padding: 0 16px; border-radius: 99px; font-weight: 600; font-size: .92rem; white-space: nowrap; } .h-lead svg:last-child { width: 17px; opacity: .7; }
 .h-note { width: max-content; max-width: 88vw; position: absolute; left: 50%; top: calc(84px + var(--sa-t)); translate: -50% 0; padding: 12px 22px; border-radius: 18px; font-weight: 600; animation: up .4s var(--out); }
+/* what a trick was worth */
+.h-pts { position: absolute; left: 50%; top: calc(max(19%, 138px) + var(--sa-t)); translate: -50% 0; display: grid; justify-items: center; gap: 4px; width: max-content; max-width: calc(100vw - 32px); }
+.h-pt { display: flex; align-items: baseline; gap: 14px; animation: pt .5s var(--out); transition: opacity .4s, transform .4s; text-shadow: 0 2px 14px #000a, 0 1px 3px #0008; } .h-pt span { font-weight: 700; white-space: nowrap; font-size: clamp(1.1rem, 1.9vw, 1.6rem); } .h-pt b { font: 400 clamp(1.7rem, 3.4vw, 2.9rem)/1.1 'Epic Pro', Montserrat; color: color-mix(in srgb, var(--w) 72%, #fff); font-variant-numeric: tabular-nums; } .h-pt.no { opacity: .92; } .h-pt.out { opacity: 0; transform: translateY(-14px); }
+@keyframes pt { from { opacity: 0; transform: translateY(18px) scale(.7); } 60% { transform: translateY(0) scale(1.08); } }
+.h-tip { bottom: calc(clamp(24px, 6vh, 56px) + 62px + var(--sa-b)); flex-wrap: wrap; justify-content: center; }
 .h-stick, .h-jump, .h-boost { display: none; }
 .h-board { position: absolute; right: var(--edge); bottom: calc(clamp(24px, 6vh, 56px) + var(--sa-b)); display: flex; align-items: center; gap: 9px; padding: 11px 18px 11px 11px; border-radius: 99px; background: var(--pill); font-weight: 600; } .h-board[hidden] { display: none; } .h-board svg { width: 20px; height: 20px; } .h-board:hover { background: #2b2438; }
 body:has(.h-tip:not([hidden])) .h-hint:not(.h-tip) { display: none; }
@@ -77,8 +82,9 @@ body:has(.h-tip:not([hidden])) .h-hint:not(.h-tip) { display: none; }
 @keyframes title { 0%, 8% { opacity: 0; transform: translateY(40px); } 30%, 72% { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(-14px); } }
 .h-tour { position: absolute; left: var(--edge); right: var(--edge); bottom: calc(36px + var(--sa-b)); display: flex; justify-content: space-between; align-items: end; gap: 20px; text-shadow: 0 2px 16px #000; } .h-tour b { display: block; font: 400 clamp(1.8rem, 4.6vw, 3.9rem)/1.05 'Epic Pro', Montserrat; text-transform: uppercase; } .h-tour p { font-size: 1.1rem; max-width: 46ch; margin-top: 8px; } .h-tour button { padding: 13px 22px; font-weight: 700; border-radius: 99px; white-space: nowrap; text-shadow: none; }
 .touring :is(.h-tr, .h-tl, .h-hint, .h-stick, .h-jump, .h-boost, .h-board), .away :is(.h-stick, .h-jump, .h-boost, .h-board, .h-hint, .h-lead, .h-tag, .h-tr), .busy :is(.h-stick, .h-jump, .h-boost, .h-board, .h-hint, .h-prompt, .h-tag) { display: none !important; }
-body:has(.h-title:not([hidden])) :is(.h-hint, .h-tag) { visibility: hidden; }
+body:has(.h-title:not([hidden])) :is(.h-hint, .h-tag, .h-pts) { visibility: hidden; }
 @media (max-height: 480px) { .h-prompt, .h-hint { bottom: calc(20px + var(--sa-b)) !important; } }
+@media (max-height: 480px) and (pointer: coarse) { .h-hint { max-width: calc(100vw - 340px); } }
 
 /* popups: dark cards that rise from below */
 dialog { border: 0; padding: 0; color: var(--ink); background: var(--paper); max-width: none; max-height: none; }
@@ -148,7 +154,7 @@ input[type='range'] { appearance: none; width: 130px; height: 28px; background: 
 @media (max-width: 900px) {
   #copy { right: 0; left: 0; bottom: calc(5px + var(--sa-b)); justify-content: center; font-size: 10.5px; } .h-talk { bottom: calc(28px + var(--sa-b)); }
   .h-tl { flex-direction: column; align-items: start; gap: 8px; top: calc(14px + var(--sa-t)); } .h-logo img { width: 112px; } .h-place { font-size: .8rem; line-height: 34px; padding: 0 13px; }
-  .h-tr { top: calc(12px + var(--sa-t)); flex-direction: column; align-items: end; } .h-tr .msw { order: -1; } #hud .msw > * { height: 34px; padding: 0 10px; } #hud .msw span { font-size: .78rem; padding-left: 6px; } .h-bar > * { width: 40px; height: 36px; } .h-lead { top: calc(112px + var(--sa-t)); height: 40px; } .h-note { top: calc(112px + var(--sa-t)); }
+  .h-tr { top: calc(12px + var(--sa-t)); flex-direction: column; align-items: end; } .h-tr .msw { order: -1; } #hud .msw > * { height: 34px; padding: 0 10px; } #hud .msw span { font-size: .78rem; padding-left: 6px; } .h-bar > * { width: 40px; height: 36px; } .h-lead { top: calc(112px + var(--sa-t)); height: 40px; } .h-note { top: calc(112px + var(--sa-t)); } .h-pts { top: calc(max(24%, 172px) + var(--sa-t)); }
   .p-in { padding: 32px 24px 34px; } .p-in > .p-x { right: 14px; top: 20px; } .p-in h3 { margin-top: 30px; } .p-in dl { grid-template-columns: 1fr 1fr; gap: 10px; } .p-in dl > div { padding: 14px 16px; } .h-talk { padding: 22px 24px 24px; } .h-talk p { font-size: 1rem; }
   .p-grid { grid-template-columns: 1fr 1fr; gap: 12px; } .p-grid.plain { grid-template-columns: 1fr; } .p-grid.plain > * { padding: 18px 12px; } .p-grid:not(.plain) > * { padding: 8px 8px 16px; } .p-grid:not(.plain) :is(b, span) { padding: 0 7px; } .cr ul { grid-template-columns: 1fr; } .p-bars div { grid-template-columns: 124px 1fr 28px; } .s-cols { grid-template-columns: 1fr; }  .p-in .s-say { min-height: 0; }
   .h-tour { flex-direction: column; align-items: start; }

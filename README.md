@@ -57,8 +57,8 @@ The address `/` starts aboard Horizon Station and asks one question: the 3D worl
   </tr>
 </table>
 
-The seventh is the Cloud Gallery (graphic design). Every world has its own map, music and people to talk to,
-and the borrowed parts are listed in [CREDITS.md](CREDITS.md) and under About in the world.
+The seventh is the Cloud Gallery (graphic design). Every world has its own map, music, animals and people to
+talk to, and the borrowed parts are listed in [CREDITS.md](CREDITS.md) and under About in the world.
 
 | Do this | On a computer | On a phone |
 |---|---|---|
@@ -66,8 +66,13 @@ and the borrowed parts are listed in [CREDITS.md](CREDITS.md) and under About in
 | Look | Drag | Drag |
 | Use or talk | <kbd>E</kbd>, or click it | Tap it |
 | Jump | <kbd>Space</kbd> | Arrow button |
-| Put on or take off the skis, get on or off the surfboard | <kbd>F</kbd> | Board button |
+| Get on or off the skis or board | <kbd>F</kbd> | Board button |
+| Tricks in the air | <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> or <kbd>Space</kbd> while in the air | Flick the stick or tap the arrow while in the air |
 | Map | <kbd>M</kbd> | Map button |
+
+There is a board for every world: skis on the ice, a surfboard on the sea and a skateboard or something odder
+elsewhere. Ramps, rails, rings and small games are spread around, such as a dish run, falling stars and lost
+pages. Each trick shows its points as you land it. They are only for fun and are never added up.
 
 Settings covers graphics quality, shadows, reflections, motion blur, sound, look speed and text size.
 Quality is picked for the device and adjusts while you play. `/?at=colombo` opens a world directly and
@@ -173,7 +178,7 @@ second terminal and open **http://localhost:4321**.
 | `npm run dev:world` | Starts the 3D world; the website's pages come from `npm run dev`. |
 | `npm run build` | Builds the website and the 3D world into `out/`. |
 | `npm test` | Checks every built page, link and 3D file. |
-| `npm run test:world` | Walks through all seven worlds in a browser. Serve `out/` first. |
+| `npm run test:world` | Walks through all seven worlds in a browser. Serve `out/` first. `ONLY=ice,sea` walks through just those. |
 | `npm run images:check` | Shows what the image optimiser would change, without changing anything. |
 | `npm run images` | Resizes images and creates the small `-card` versions. |
 | `npm run images:webp` | Converts images to WebP and updates every reference to them. |
@@ -221,6 +226,7 @@ world/                  The 3D world  →  /
 styles/                 CSS, one file per page
 public/                 Images, audio, models and documents that get deployed
 └─ world/               Models, textures and text (data.json) of the 3D world
+art/                    Scripts that shape the people and animals in Blender
 scripts/                The image optimiser and WebP converter
 tests/                  Browser checks for the site and the 3D world
 docs/readme/            The screenshots in this README
