@@ -13,7 +13,7 @@ import { Baked, movers } from './bake';
  * frame, which is what makes a gate open at once and a turn of the head smooth.
  */
 export async function prime(w: World, g: Game) {
-  const r = g.r, S = new T.Scene(), root = w.root, HID = 7, NOW = 8; w.lamps = new Lamps(root, g.lampN); w.lamps.update(new T.Vector3(w.spawn.x, 2, w.spawn.z), 0, true); const moves = movers(w, g); await w.rest(); const lean = (w.lean = new Lean(w, moves)); await lean.join(); pack(root); await w.rest(); w.baked = new Baked(w, g, moves); if (w.sun) w.sun.castShadow = g.opt.shadow; w.baked.light.castShadow = g.opt.shadow;
+  const r = g.r, S = new T.Scene(), root = w.root, HID = 7, NOW = 8; w.lamps = new Lamps(root, g.lampN); w.lamps.update(new T.Vector3(w.spawn.x, 2, w.spawn.z), 0, true); const moves = movers(w, g); await w.rest(); const lean = (w.lean = new Lean(w, moves)); await lean.join(); lean.bones(); pack(root); await w.rest(); w.baked = new Baked(w, g, moves); if (w.sun) w.sun.castShadow = g.opt.shadow; w.baked.light.castShadow = g.opt.shadow;
   S.environment = w.envTex ?? null; S.fog = g.air && w.air ? null : w.fog ?? null; S.add(root); root.updateMatrixWorld(true);
   const seen = new Set<any>(), tex: T.Texture[] = [], mats = new Set<T.Material>(), things: T.Object3D[] = [], lights: T.Object3D[] = [], add = (t: any) => { if (t?.isTexture && !t.isRenderTargetTexture && !seen.has(t) && t.image && t.version > 0) { seen.add(t); tex.push(t); } };
   root.traverse((o: any) => { if (o.isLight) lights.push(o); if (o.material && !o.userData.joined) { things.push(o); for (const m of [o.material].flat()) if (m && !mats.has(m)) { mats.add(m); for (const v of Object.values<any>(m)) add(v); for (const u of Object.values<any>(m.uniforms ?? {})) add(u?.value); } } });

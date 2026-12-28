@@ -57,7 +57,7 @@ export class Baked {
     if (map && map.width !== size) { map.depthTexture?.dispose(); map.dispose(); map = null; } l.shadow.map = map; l.shadow.mapSize.set(size, size); l.shadow.radius = size / (e * 2) * .09; const c = l.shadow.camera; c.left = c.bottom = -e; c.right = c.top = e; c.near = 1; c.far = 320; c.updateProjectionMatrix();
     l.target.position.set(at[0], 0, at[1]); l.position.copy(l.target.position).addScaledVector(s.userData.dir, 170); l.updateMatrixWorld(); l.target.updateMatrixWorld();
     const masks = this.still.map((o) => o.layers.mask); this.moving.forEach((o) => (o.castShadow = false)); this.still.forEach((o) => { o.castShadow = on; o.layers.enable(0); }); w.root.updateMatrixWorld(true);
-    const sm = r.shadowMap, was = r.getRenderTarget(), auto = sm.autoUpdate; sm.autoUpdate = true; l.shadow.needsUpdate = true; s.shadow.autoUpdate = false; r.setRenderTarget(POST); FULL.on = true; r.render(g.scene, ALL); FULL.on = false; s.shadow.autoUpdate = true; sm.autoUpdate = auto; r.setRenderTarget(was); map = l.shadow.map as T.WebGLRenderTarget;
+    const sm = r.shadowMap, was = r.getRenderTarget(), auto = sm.autoUpdate; sm.autoUpdate = true; l.shadow.needsUpdate = true; s.shadow.needsUpdate = !s.shadow.map; s.shadow.autoUpdate = false; r.setRenderTarget(POST); FULL.on = true; r.render(g.scene, ALL); FULL.on = false; s.shadow.autoUpdate = true; sm.autoUpdate = auto; r.setRenderTarget(was); map = l.shadow.map as T.WebGLRenderTarget;
     this.moving.forEach((o) => (o.castShadow = true)); this.still.forEach((o, i) => { o.castShadow = !on; o.layers.mask = masks[i]; }); this.again = 0; this.ready = true;
   }
   /** Hands the map on to the next world. */

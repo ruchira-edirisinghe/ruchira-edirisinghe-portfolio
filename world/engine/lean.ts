@@ -9,6 +9,9 @@ const tris = (g: T.BufferGeometry) => (g.index ? g.index.count : g.attributes.po
 /** One number that changes when a thing is moved, turned, resized or hidden. */
 export const mark = (o: T.Object3D) => { const m = o.matrixWorld.elements; return m[12] * 3.1 + m[13] * 5.7 + m[14] * 7.3 + m[0] * 11.9 + m[1] * 13.3 + m[2] * 17.1 + m[5] * 19.7; };
 const shown = (o: T.Object3D | null) => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
+/** The same material for instanced shapes. With one for both, its shader would be looked up again at every change from one to the other. */
+const twins = new WeakMap<T.Material, T.Material>();
+export function many(m: T.Material) { let t = twins.get(m); if (!t) { const u = m.userData; m.userData = {}; t = m.clone(); m.userData = t.userData = u; if (Object.hasOwn(m, 'onBeforeCompile')) t.onBeforeCompile = m.onBeforeCompile; if (Object.hasOwn(m, 'customProgramCacheKey')) t.customProgramCacheKey = m.customProgramCacheKey; twins.set(m, t); } return t; }
 interface Joined { o: T.Mesh; at: number; mat: unknown; out: () => void }
 
 /**
@@ -36,10 +39,11 @@ export class Lean {
     }
   }
   private cells(l: T.Mesh[], split: boolean) { if (!split) return [l]; const c = new Map<string, T.Mesh[]>(); for (const o of l) { if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); P.copy(o.geometry.boundingSphere!.center).applyMatrix4(o.matrixWorld); const k = Math.round(P.x / CELL) + ',' + Math.round(P.z / CELL); (c.get(k) ?? c.set(k, []).get(k)!).push(o); } return [...c.values()]; }
-  private like(q: T.Mesh, o: T.Mesh) { q.castShadow = o.castShadow; q.receiveShadow = o.receiveShadow; q.renderOrder = o.renderOrder; this.w.root.add(q); q.updateMatrixWorld(true); }
-  private hold(o: T.Mesh, out: () => void) { this.all.push({ o, at: mark(o), mat: o.material, out }); o.userData.joined = true; o.layers.mask = 0; }
+  private like(q: T.Mesh, o: T.Mesh) { q.castShadow = o.castShadow; q.receiveShadow = o.receiveShadow; q.renderOrder = o.renderOrder; this.w.root.add(q); if (q.matrixAutoUpdate) q.updateMatrix(); q.matrixAutoUpdate = false; q.updateMatrixWorld(true); }
+  /** Sets a thing aside: it keeps its place in the world but is no longer walked past on every frame. */
+  private hold(o: T.Mesh, out: () => void) { this.all.push({ o, at: mark(o), mat: o.material, out }); const c = o.parent!.children, i = c.indexOf(o); if (!o.children.length && i >= 0) c.splice(i, 1); o.userData.joined = true; o.layers.mask = 0; }
   private copies(l: T.Mesh[]) {
-    const q = new T.InstancedMesh(l[0].geometry, l[0].material, l.length); l.forEach((o, i) => { q.setMatrixAt(i, o.matrixWorld); this.hold(o, () => { q.setMatrixAt(i, NO); q.instanceMatrix.needsUpdate = true; }); }); q.computeBoundingSphere(); q.userData.size = l[0].geometry.boundingSphere!.radius; this.like(q, l[0]);
+    const q = new T.InstancedMesh(l[0].geometry, many(l[0].material as T.Material), l.length); l.forEach((o, i) => { q.setMatrixAt(i, o.matrixWorld); this.hold(o, () => { q.setMatrixAt(i, NO); q.instanceMatrix.needsUpdate = true; }); }); q.computeBoundingSphere(); q.userData.size = l[0].geometry.boundingSphere!.radius; this.like(q, l[0]);
   }
   private async merge(l: T.Mesh[]) {
     const parts = l.map((o) => o.geometry.clone().applyMatrix4(o.matrixWorld)); await this.w.rest(); const g = mergeGeometries(parts); if (!g) return; const q = new T.Mesh(g, l[0].material); let at = 0, big = 0;
@@ -53,9 +57,11 @@ export class Lean {
     if (c.size < 2) return; const parts: T.Mesh[] = []; for (const l of c.values()) { const q = new T.BufferGeometry(); for (const n in g.attributes) q.setAttribute(n, g.attributes[n]); q.setIndex(new T.BufferAttribute(new Uint32Array(l), 1)); const b = new T.Box3(), v = new T.Vector3(); for (const i of l) b.expandByPoint(v.fromBufferAttribute(p, i)); q.boundingBox = b; const s = (q.boundingSphere = b.getBoundingSphere(new T.Sphere())); void s; const e = new T.Mesh(q, o.material); e.userData.piece = true; e.matrixAutoUpdate = false; e.matrix.copy(m); parts.push(e); this.like(e, o); }
     this.hold(o, () => parts.forEach((e) => e.removeFromParent()));
   }
+  /** Bones are not looked through for things to draw, unless something hangs on them. They move all the same. */
+  bones() { const bare = (o: T.Object3D): boolean => !(o as any).isMesh && !(o as any).isPoints && !(o as any).isLight && o.children.every(bare), go = (o: T.Object3D) => { if ((o as any).isBone && bare(o)) o.visible = false; else o.children.forEach(go); }; for (const a of this.w.actors) go(a.root); }
   /** Looks at a few of the joined things each frame. */
   watch() {
-    for (let j = Math.ceil(this.all.length / 12); j > 0; j--) { this.i = (this.i + 1) % this.all.length; const e = this.all[this.i]; if (mark(e.o) === e.at && e.o.material === e.mat && shown(e.o)) continue; e.out(); this.all.splice(this.i, 1); e.o.userData.joined = false; e.o.layers.mask = 3; this.onOut(e.o); if (!this.all.length) return; }
+    for (let j = Math.ceil(this.all.length / 12); j > 0; j--) { this.i = (this.i + 1) % this.all.length; const e = this.all[this.i], p = e.o.parent; if (p) { if (e.o.matrixAutoUpdate) e.o.updateMatrix(); e.o.matrixWorld.multiplyMatrices(p.matrixWorld, e.o.matrix); } if (mark(e.o) === e.at && e.o.material === e.mat && shown(e.o)) continue; e.out(); this.all.splice(this.i, 1); if (p && !p.children.includes(e.o)) p.children.push(e.o); e.o.userData.joined = false; e.o.layers.mask = 3; this.onOut(e.o); if (!this.all.length) return; }
   }
   /** Keeps the originals out of the picture after something has touched every layer. */
   hide() { this.all.forEach((e) => (e.o.layers.mask = 0)); }
