@@ -11,7 +11,7 @@ import { BentoCard, BRAND, ZEN_CHANNELS as CHANNELS } from '@/components/BentoCa
    Burgundia title over a numbered glass panel, like the About page's tech stack.
    Every link opens on the first tap. */
 
-const EMAIL = 'ruchira.ed@proton.me';
+const EMAIL = 'hello@ruchiraedirisinghe.com';
 const WHATSAPP = 'https://wa.me/94774009851';
 const VCARD = '/ruchira-edirisinghe.vcf';
 
