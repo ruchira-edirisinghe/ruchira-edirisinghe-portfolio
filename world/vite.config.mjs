@@ -9,10 +9,10 @@ import { PAGES } from '../lib/site';
 const site = (process.env.NEXT_PUBLIC_SITE_URL || 'https://ruchiraedirisinghe.com').replace(/\/+$/, '');
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH || '';
 
-// Every model carries a mark of its contents in its address, so a browser never
-// pairs a model it kept from an earlier visit with newer code.
-const models = resolve(import.meta.dirname, '../public/world/m');
-const marks = Object.fromEntries(readdirSync(models, { recursive: true }).filter((f) => f.endsWith('.glb')).map((f) => [f.replaceAll('\\', '/').slice(0, -4), createHash('sha1').update(readFileSync(resolve(models, f))).digest('hex').slice(0, 6)]));
+// Every model and data file carries a mark of its contents in its address, so a
+// browser never pairs one it kept from an earlier visit with newer code.
+const files = resolve(import.meta.dirname, '../public/world');
+const marks = Object.fromEntries(readdirSync(files, { recursive: true }).filter((f) => /\.(glb|json|bin)$/.test(f)).map((f) => [f.replaceAll('\\', '/'), createHash('sha1').update(readFileSync(resolve(files, f))).digest('hex').slice(0, 6)]));
 
 // The code the first screen needs is asked for with the page itself, instead of
 // one step after another once each piece has been read.

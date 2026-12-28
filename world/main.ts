@@ -2,7 +2,7 @@ import '../styles/cosmic.css';
 import '../styles/mode-switch.css';
 import type { Data, UI } from './ui';
 import type { Game } from './engine/game';
-import { early } from './engine/early';
+import { early, marked } from './engine/early';
 import { WORLDS } from './worlds';
 
 /**
@@ -39,7 +39,7 @@ async function boot() {
   let g!: Game, ui!: UI; const at = q.get('at') ?? '', [w, stop] = at.split('/');
   const first = WORLDS.find((d) => d.id === w) ?? WORLDS[0]; early(first.id, true); void first.load();
   const world = (async () => {
-    const data: Promise<Data> = fetch('/world/data.json').then((r) => r.json());
+    const data: Promise<Data> = fetch(marked('/world/data.json')).then((r) => r.json());
     const [{ Game }, { UI }] = await Promise.all([import('./engine/game'), import('./ui'), document.fonts.load('20px "Epic Pro"'), document.fonts.load('20px Burgundia'), document.fonts.load('600 20px Montserrat'), document.fonts.load("800 20px Gemunu", 'ක')]);
     g = new Game($<HTMLCanvasElement>('#world'), (q.get('q') as any) || undefined); ui = new UI(g); g.ui = ui; ui.onLoad = step; ui.leave = (h) => leave(g, h); ui.data = await data; (window as any).__g = g;
     await g.open(first.id); g.mode = 'gate'; requestAnimationFrame(g.loop); html.classList.add('ready'); status.textContent = '';
