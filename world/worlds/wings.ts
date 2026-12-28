@@ -33,13 +33,17 @@ type Mats = Record<'stone' | 'wood' | 'wood2' | 'marble' | 'gold' | 'brass' | 'r
 export async function wings(w: World, g: Game, m: Mats, W2: number) {
   const k = w.kit, r = rnd(19), { stone, wood, wood2, marble, gold, brass, red, dark, candle } = m, Z = DOOR;
 
+  /* from the hall a room is only seen through its door, and from the ones beside it not at all */
+  for (const { s, to: { x, z, r }, name } of DOORS) { const slope = 4.1 / (Math.abs(x) - r - W2); w.rooms[name] = { x, z, r, sees: (e) => { const off = Math.abs(e.z - z), deep = e.x * s - W2; return deep < .5 ? off < 2.4 + slope * Math.max(0, -deep) : (e.x * s < Math.abs(x) && off < 3) || Math.hypot(e.x - x, e.z - z) < r + 3; } }; }
+
   /* the passages, and what is cut over their doors */
-  await w.rest(); for (const { s, to: C, name } of DOORS) {
+  const lit: [number, number, number][] = []; await w.rest(); for (const { s, to: C, name } of DOORS) {
     await w.rest(); const Z = C.z, x0 = W2, x1 = Math.abs(C.x) - C.r + .35, L = x1 - x0, X = s * (x0 + L / 2); k.box(marble, L + .5, .5, 3.9, X, -.5, Z); k.box(red, L + 2, .02, 1.7, X, 0, Z); for (const e of [-1, 1]) { k.box(gold, L + 2, .024, .06, X, 0, Z + e * .8); k.box(stone, L, 5.4, .6, X, 0, Z + e * 2.15); k.box(wood, L, 1.2, .1, X, 0, Z + e * 1.82); k.box(gold, L, .05, .13, X, 1.2, Z + e * 1.82); } k.box(stone, L, .6, 4.9, X, 5, Z);
-    for (let i = 0; i < 2; i++) { const x = s * (x0 + L * (.28 + i * .5)); for (const e of [-1, 1]) { k.box(brass, .12, .3, .1, x, 2.1, Z + e * 1.8); k.tube(brass, [[x, 2.2, Z + e * 1.78], [x, 2.14, Z + e * 1.55], [x, 2.3, Z + e * 1.5]], .025, 10, 8); k.cyl(candle, .045, .05, .2, x, 2.3, Z + e * 1.5, 12); } w.root.add(flames([[x, 2.58, Z - 1.5], [x, 2.58, Z + 1.5]], .13)); if (i) w.point('#ffb068', 16, x, 2.7, Z, 9); }
+    for (let i = 0; i < 2; i++) { const x = s * (x0 + L * (.28 + i * .5)); for (const e of [-1, 1]) { k.box(brass, .12, .3, .1, x, 2.1, Z + e * 1.8); k.tube(brass, [[x, 2.2, Z + e * 1.78], [x, 2.14, Z + e * 1.55], [x, 2.3, Z + e * 1.5]], .025, 10, 8); k.cyl(candle, .045, .05, .2, x, 2.3, Z + e * 1.5, 12); } lit.push([x, 2.58, Z - 1.5], [x, 2.58, Z + 1.5]); if (i) w.point('#ffb068', 16, x, 2.7, Z, 9); }
     /* a pointed arch on both faces of the door */ for (const x of [s * (W2 - .9), s * x1]) { const c = new T.CatmullRomCurve3([[-1.8, 0], [-1.8, 2.3], [-1.45, 3.35], [0, 4.25], [1.45, 3.35], [1.8, 2.3], [1.8, 0]].map(([z, y]) => new T.Vector3(x, y, Z + z)), false, 'catmullrom', .25); k.geo(gold, new T.TubeGeometry(c, 90, .1, 12)); const sh = new T.Shape(); sh.moveTo(-2.05, 0); sh.lineTo(-2.05, 5.05); sh.lineTo(2.05, 5.05); sh.lineTo(2.05, 0); sh.lineTo(1.8, 0); const P = c.getPoints(60).map((p) => new T.Vector2(p.z - Z, p.y)); [...P].reverse().forEach((p) => sh.lineTo(p.x, p.y)); k.geo(wood2, new T.ExtrudeGeometry(sh, { depth: .3, bevelEnabled: false }).translate(0, 0, -.15), x, 0, Z, Math.PI / 2); }
     const t = await words(name, .3, gold, .06); t.position.set(s * (W2 - 1.09), 4.5, Z); t.rotation.y = -s * Math.PI / 2; w.root.add(t); w.point('#ffdca0', 9, s * (W2 - 2.2), 4.7, Z, 6);
   }
+  w.root.add(flames(lit, .13));
 
   /* ---- the observatory */
   await w.rest(); { const { x: X, r: R } = WEST, n = 20, B = R * Math.tan(Math.PI / n) * 2, shelves: { x: number; y: number; z: number; ry: number; w: number }[] = [], night = glow('#5a6cff', .8), floor = pbr('marble_01', 4.5, { color: '#8f8a94' }); k.geo(floor, disc(R + .4, 90), X, 0, Z); for (const [q, t] of [[3.4, .04], [11.2, .05], [11.6, .02]]) k.geo(gold, new T.TorusGeometry(q, t, 8, 150), X, .005, Z, 0, Math.PI / 2);
