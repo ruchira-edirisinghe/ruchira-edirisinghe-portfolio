@@ -79,6 +79,17 @@ export class MotionBlur extends Effect {
   }
 }
 
+/** The rush into a gate: the picture is drawn out towards the edges and its colours come apart. */
+export class Rush extends Effect {
+  constructor() {
+    super('Rush', `uniform float k;
+      void mainImage(const in vec4 a,const in vec2 uv,out vec4 o){vec2 d=uv-.5;float r=dot(d,d)*2.;vec3 s=vec3(0.);float j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
+        for(int i=0;i<7;i++){float t=(float(i)+j)/7.;float b=k*r*(.05+.13*t);s.r+=texture2D(inputBuffer,.5+d*(1.-b*1.55-k*r*.035)).r;s.g+=texture2D(inputBuffer,.5+d*(1.-b)).g;s.b+=texture2D(inputBuffer,.5+d*(1.-b*.45+k*r*.035)).b;}
+        o=vec4(s/7.,a.a);}`, { attributes: EffectAttribute.CONVOLUTION, blendFunction: BlendFunction.SRC, uniforms: new Map<string, T.Uniform>([['k', new T.Uniform(0)]]) });
+  }
+  set k(v: number) { this.uniforms.get('k')!.value = v; }
+}
+
 export interface Look { shadows?: string; lights?: string; lift?: number; gamma?: number; gain?: number; contrast?: number; sat?: number; grain?: number; fringe?: number }
 /** The final colour: a tint for the darks and one for the brights, contrast, grain and a trace of lens fringe. */
 export class Grade extends Effect {
