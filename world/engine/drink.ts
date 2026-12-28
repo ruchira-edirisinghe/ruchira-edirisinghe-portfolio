@@ -27,7 +27,7 @@ export class Drink {
   hurry() { if (this.part === 1 && this.t < SIP - .5) { this.next(); } }
   private next() { const a = this.g.player.actor!; this.part++; this.t = 0; if (this.part === 1) { a.play('Drink', .15, true); this.g.sound.hit('dishes', { k: .5 }); } if (this.part === 2) { a.play('HelmetOn', .15, true); this.g.sound.hit('dishes', { k: .3, rate: .8 }); } }
   update(dt: number) {
-    const g = this.g, p = g.player, a = p.actor!, R = a.root; this.t += dt; let d = (this.yaw - p.yaw) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; p.yaw += d * clamp(dt * 7); a.mixer!.update(dt); g.pose(); R.updateMatrixWorld(true); I.copy(R.matrixWorld).invert();
+    const g = this.g, p = g.player, a = p.actor!, R = a.root; this.t += dt; let d = (this.yaw - p.yaw) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; p.yaw += d * clamp(dt * 7); a.animate(dt); g.pose(); R.updateMatrixWorld(true); I.copy(R.matrixWorld).invert();
     if (this.part === 0 && this.t >= OFF || this.part === 1 && this.t >= SIP) this.next(); else if (this.part === 2 && this.t >= ON) return this.finish();
     if (this.helmet) this.carry(this.part === 0 ? this.t / OFF : this.part === 1 ? 1 : 1 - this.t / ON); this.pour(dt);
   }

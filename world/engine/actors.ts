@@ -42,10 +42,19 @@ export class Actor {
     const a = this.acts[n]; if (!a || this.cur === n) return; const o = this.acts[this.cur];
     a.reset(); a.timeScale = PACE[n] ?? 1; a.setLoop(once ? T.LoopOnce : T.LoopRepeat, once ? 1 : Infinity); a.clampWhenFinished = once; a.fadeIn(fade).play(); o?.fadeOut(fade); this.cur = n;
   }
+  private bent = new Map<T.Object3D, T.Quaternion>();
+  /**
+   * Moves the recorded animation on. Turns added on top of it with `bend` are taken
+   * off first: the mixer leaves a bone alone while its recording holds still, so
+   * they would otherwise add up from frame to frame and wring the neck.
+   */
+  animate(dt: number) { this.bent.forEach((q, b) => b.quaternion.copy(q)); this.mixer?.update(dt); this.bent.forEach((q, b) => q.copy(b.quaternion)); }
+  /** Turns a bone a little further than its recording has it, for this frame only. */
+  bend(b: T.Object3D, axis: T.Vector3, a: number) { if (!this.bent.has(b)) this.bent.set(b, b.quaternion.clone()); b.parent!.updateWorldMatrix(true, false); b.quaternion.premultiply(QB.setFromAxisAngle(AB.copy(axis).applyQuaternion(b.parent!.getWorldQuaternion(QB).invert()), a)); }
   gesture(n: string, secs?: number) { const a = this.acts[n]; if (a) { this.play(n, .28, true); this.busy = secs ?? Math.min(6, a.getClip().duration - .3); } else if (this.pet) this.busy = secs ?? 1; }
   update(dt: number, t: number, player: T.Vector3) {
     if (!this.ready) return; const s = this.s, p = this.root.position, d = Math.hypot(player.x - p.x, player.z - p.z), idle = this.talking && this.acts.Talk ? 'Talk' : s.idle ?? 'Idle', walk = s.walk ?? 'Walk';
-    if (d < 46) this.mixer?.update(dt); if (this.busy > 0) { this.busy -= dt; if (this.busy <= 0) this.play(idle, .35); }
+    if (d < 46) this.animate(dt); if (this.busy > 0) { this.busy -= dt; if (this.busy <= 0) this.play(idle, .35); }
     const near = d < 3.4 && s.look !== false && !s.still; let v = 0; if (near && !this.greeted) { this.greeted = true; this.gesture(s.wave ?? 'Wave'); }
     if ((near && !(s.path && s.speed && s.speed > 3)) || this.talking) { if (this.busy <= 0) this.play(idle, .35); if (!s.still) this.yaw = turn(this.yaw, Math.atan2(player.x - p.x, player.z - p.z), clamp(dt * 4)); }
     else if (s.path || s.wander) {
@@ -61,7 +70,7 @@ export class Actor {
     if (this.onGround) p.y = this.onGround(p.x, p.z) + (s.at[2] ?? 0); if (s.bob) p.y = this.home.y + Math.sin(t * 1.3 + this.home.x) * s.bob; this.root.rotation.y = this.yaw;
     // the head follows the visitor a little before the body does
     const h = this.bones.Head, nk = this.bones.Neck; let want = 0; if (d < 6 && s.look !== false) { let a = (Math.atan2(player.x - p.x, player.z - p.z) - this.yaw) % (Math.PI * 2); if (a > Math.PI) a -= Math.PI * 2; if (a < -Math.PI) a += Math.PI * 2; want = Math.abs(a) < 1.7 ? clamp(a, -.85, .85) : 0; } this.turnHead += (want - this.turnHead) * clamp(dt * 4);
-    if (h && nk && !this.pet && Math.abs(this.turnHead) > .01) for (const b of [nk, h]) { b.parent!.updateWorldMatrix(true, false); AX.set(0, 1, 0).applyQuaternion(b.parent!.getWorldQuaternion(QT).invert()); b.quaternion.premultiply(QT.setFromAxisAngle(AX, this.turnHead * .5)); }
+    if (h && nk && !this.pet && Math.abs(this.turnHead) > .01) for (const b of [nk, h]) this.bend(b, UP, this.turnHead * .5);
     if (this.pet && d < 40) this.critter(dt, t, v);
   }
   private rest = new Map<T.Object3D, T.Quaternion>(); private legs?: { b: T.Object3D; s: number; k: number }[]; private tails: T.Object3D[] = []; private heads: T.Object3D[] = [];
@@ -74,4 +83,4 @@ export class Actor {
 }
 /** The pack breathes fast; standing about should be calm. */
 const PACE: Record<string, number> = { Idle: .5, Air: .8 };
-const AX = new T.Vector3(), QT = new T.Quaternion(), EU = new T.Euler();
+const UP = new T.Vector3(0, 1, 0), AB = new T.Vector3(), QB = new T.Quaternion(), QT = new T.Quaternion(), EU = new T.Euler();
