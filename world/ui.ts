@@ -19,6 +19,8 @@ export const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '
 export interface Choice { label: string; run: () => void }
 export interface Project { slug: string; title: string; tagline: string; accent: string; cover: string; label: string; tags: string[]; facts: { label: string; value: string }[]; shots: { src: string; caption: string }[]; play?: string; live?: string; href: string; portrait?: boolean }
 export interface Data { projects: Record<string, Project>; games: string[]; own: string[]; client: string[]; gallery: any[]; about: any; experience: any; contact: any; stack: any[]; github: any; person: any }
+/** The picture on the button that calls each board. */
+const WHEEL = { skate: 'wheel', hover: 'station', carpet: 'wand', brush: 'brush', panel: 'signal' } as const;
 const keep = (k: string, v?: string) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch { /* private window */ } return null; };
 
 /** Every piece of on-screen interface laid over the world. */
@@ -79,7 +81,7 @@ export class UI {
   arrived(d: WorldDef) { document.body.classList.remove('away'); const c = $('.h-title'); c.hidden = true; void c.offsetWidth; $('b', c).textContent = d.name; $('p', c).textContent = d.line; c.hidden = false; c.onanimationend = (e) => { if (e.target === c) c.hidden = true; }; this.coach(); }
   /** The button for getting on and off the board, and how to ride it the first few times. */
   riding(kind: Ride | undefined, on: boolean) {
-    const b = $('.h-board'), tip = $('.h-tip'), name = kind === 'snow' ? 'skis' : kind === 'water' ? 'surfboard' : SKINS[this.g.w.deck ?? 'skate'].name; b.hidden = !kind; clearTimeout(this.tipT); tip.hidden = true; if (!kind) return; b.innerHTML = `<kbd>F</kbd>${ico(on ? 'walk' : kind === 'snow' ? 'ice' : kind === 'water' ? 'sea' : 'zap')}<span>${on ? 'Step off' : kind === 'wheels' ? `Ride the ${name}` : 'Ride'}</span>`; b.setAttribute('aria-label', on ? `Step off the ${name}` : `Ride the ${name}`);
+    const b = $('.h-board'), tip = $('.h-tip'), name = kind === 'snow' ? 'skis' : kind === 'water' ? 'surfboard' : SKINS[this.g.w.deck ?? 'skate'].name; b.hidden = !kind; clearTimeout(this.tipT); tip.hidden = true; if (!kind) return; b.innerHTML = `<kbd>F</kbd>${ico(on ? 'walk' : kind === 'snow' ? 'ice' : kind === 'water' ? 'sea' : WHEEL[this.g.w.deck ?? 'skate'])}<span>${on ? 'Step off' : kind === 'wheels' ? `Ride the ${name}` : 'Ride'}</span>`; b.setAttribute('aria-label', on ? `Step off the ${name}` : `Ride the ${name}`);
     const key = 're-tip-' + kind, n = +(keep(key) ?? 0), k = (t: string) => `<kbd>${t}</kbd>`; if (!on || n > 2) return; keep(key, String(n + 1)); tip.innerHTML = matchMedia('(pointer: coarse)').matches ? `Left pad to ${kind === 'snow' ? 'ski' : 'ride'}, hold the bolt to boost. Jump off something, then flick the pad for a trick` : `${k('W')} to ${kind === 'snow' ? 'ski' : 'ride'}, hold ${k('Shift')} to boost, ${k('Space')} to hop. In the air, ${k('W')}${k('A')}${k('S')}${k('D')} and ${k('Space')} do tricks`; this.tipT = window.setTimeout(() => { tip.hidden = false; this.tipT = window.setTimeout(() => (tip.hidden = true), 9000); }, 2600);
   }
   private tipT = 0; private step = -1;

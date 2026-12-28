@@ -84,6 +84,7 @@ body:has(.h-tip:not([hidden])) .h-hint:not(.h-tip) { display: none; }
 .touring :is(.h-tr, .h-tl, .h-hint, .h-stick, .h-jump, .h-boost, .h-board), .away :is(.h-stick, .h-jump, .h-boost, .h-board, .h-hint, .h-lead, .h-tag, .h-tr), .busy :is(.h-stick, .h-jump, .h-boost, .h-board, .h-hint, .h-prompt, .h-tag) { display: none !important; }
 body:has(.h-title:not([hidden])) :is(.h-hint, .h-tag, .h-pts) { visibility: hidden; }
 @media (max-height: 480px) { .h-prompt, .h-hint { bottom: calc(20px + var(--sa-b)) !important; } }
+@media (max-height: 480px) and (pointer: coarse) { .h-hint { max-width: calc(100vw - 340px); } }
 
 /* popups: dark cards that rise from below */
 dialog { border: 0; padding: 0; color: var(--ink); background: var(--paper); max-width: none; max-height: none; }
