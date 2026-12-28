@@ -2,8 +2,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { PDFDocumentProxy } from 'pdfjs-dist/legacy/build/pdf.mjs';
-import { BASE } from '@/lib/base';
-import { CV_FILE, CV_SORRY, getCv, saveCv } from '@/lib/cv';
+import { CV_FILE, CV_SORRY, saveCv } from '@/lib/cv';
+import { type PageInfo, ZOOMS, cvPages, paintCv, preloadCv } from '@/lib/cv-pages';
 import { lockScroll, unlockScroll } from '@/lib/scroll-lock';
 import { prefersReducedMotion } from '@/lib/scripts/_util';
 import '@/styles/cv-viewer.css';
@@ -14,57 +14,6 @@ import '@/styles/cv-viewer.css';
    the PDF stay clickable through boxes laid over each page. pdf.js itself only
    loads the first time the CV is opened (or when the CV popup warms it up).
    Styles: styles/cv-viewer.css. */
-
-interface PageLink { href: string; label: string; x: number; y: number; w: number; h: number; newTab: boolean }
-interface PageInfo { w: number; h: number; links: PageLink[] }
-
-// Links that point at this portfolio stay on whichever copy of it is open.
-const SITE_HOSTS = ['ruchiraedirisinghe.com', 'www.ruchiraedirisinghe.com', 'ruchiraedirisinghe.vercel.app'];
-const ZOOMS = [1, 1.25, 1.5, 2, 2.5];
-const MAX_CANVAS = 4096;
-
-let cvDoc: Promise<PDFDocumentProxy> | null = null;
-
-/** Start fetching the PDF (and pdf.js) ahead of time. */
-export function preloadCv(): Promise<PDFDocumentProxy> {
-  if (!cvDoc) {
-    const p = (async () => {
-      const [pdfjs, file] = await Promise.all([import('pdfjs-dist/legacy/build/pdf.mjs'), getCv()]);
-      if (!pdfjs.GlobalWorkerOptions.workerSrc) {
-        pdfjs.GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/legacy/build/pdf.worker.min.mjs', import.meta.url).toString();
-      }
-      // No WebAssembly: the site's CSP doesn't allow compiling it, and this
-      // PDF has nothing that needs the wasm decoders.
-      return pdfjs.getDocument({ data: await file.arrayBuffer(), useWasm: false, verbosity: pdfjs.VerbosityLevel.ERRORS }).promise;
-    })();
-    p.catch(() => { cvDoc = null; });
-    cvDoc = p;
-  }
-  return cvDoc;
-}
-
-function toLink(url: string, rect: number[], vp: { width: number; height: number; convertToViewportPoint: (x: number, y: number) => number[] }): PageLink | null {
-  let href = url;
-  let newTab = true;
-  let label = url;
-  try {
-    const u = new URL(url);
-    if (u.protocol === 'mailto:') { label = `Email ${u.pathname}`; newTab = false; }
-    else if (u.protocol === 'tel:') { label = `Call ${decodeURIComponent(u.pathname)}`; newTab = false; }
-    else if (!/^https?:$/.test(u.protocol)) return null;
-    else if (SITE_HOSTS.includes(u.hostname)) { href = BASE + u.pathname + u.search + u.hash; label = `Open ${u.pathname + u.search + u.hash}`; newTab = false; }
-    else label = `Open ${u.hostname.replace(/^www\./, '')}${u.pathname.replace(/\/$/, '')}`;
-  } catch { return null; }
-  const [x1, y1] = vp.convertToViewportPoint(rect[0], rect[1]);
-  const [x2, y2] = vp.convertToViewportPoint(rect[2], rect[3]);
-  return {
-    href, label, newTab,
-    x: (Math.min(x1, x2) / vp.width) * 100,
-    y: (Math.min(y1, y2) / vp.height) * 100,
-    w: (Math.abs(x2 - x1) / vp.width) * 100,
-    h: (Math.abs(y2 - y1) / vp.height) * 100,
-  };
-}
 
 /** One page: a placeholder of the right shape until its canvas is drawn.
     Redrawn (off screen, then swapped in) when the width changes. */
@@ -80,15 +29,8 @@ function CvPage({ doc, n, total, info, width }: { doc: PDFDocumentProxy; n: numb
       try {
         const page = await doc.getPage(n);
         if (dead) return;
-        // Sharp at the device's resolution, with room for a pinch-zoom on phones.
-        const ratio = Math.min(3, Math.max(2, window.devicePixelRatio || 1));
-        const scale = Math.min((width * ratio) / info.w, MAX_CANVAS / info.w);
-        const vp = page.getViewport({ scale });
         const canvas = document.createElement('canvas');
-        canvas.width = Math.round(vp.width);
-        canvas.height = Math.round(vp.height);
-        canvas.setAttribute('aria-hidden', 'true');
-        task = page.render({ canvas, viewport: vp });
+        task = paintCv(page, canvas, width);
         await task.promise;
         if (dead || !holder.current) return;
         holder.current.replaceChildren(canvas);
@@ -170,17 +112,7 @@ export default function CvViewer({ open, onClose, title }: {
     (async () => {
       try {
         const d = await preloadCv();
-        const info: PageInfo[] = [];
-        for (let n = 1; n <= d.numPages; n++) {
-          const page = await d.getPage(n);
-          const vp = page.getViewport({ scale: 1 });
-          const annots = await page.getAnnotations();
-          const links = annots
-            .filter((a: { subtype?: string; url?: string }) => a.subtype === 'Link' && a.url)
-            .map((a: { url: string; rect: number[] }) => toLink(a.url, a.rect, vp))
-            .filter((l: PageLink | null): l is PageLink => !!l);
-          info.push({ w: vp.width, h: vp.height, links });
-        }
+        const info = await cvPages(d);
         if (dead) return;
         setDoc(d);
         setPages(info);
