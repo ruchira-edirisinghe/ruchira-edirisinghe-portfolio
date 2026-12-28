@@ -48,9 +48,10 @@ const GOOGLE_FONTS_HREF =
 
 // Before first paint: a session's first page gets the liquid intro
 // (.intro), any later full load starts under the page transition's cover
-// (.pt-cover), and crawlers get neither (lib/cosmic/controller.ts).
+// (.pt-cover), and crawlers get neither (lib/cosmic/controller.ts). A page shown
+// over the 3D world (.in-world) leaves its own top bar out (mode-switch.css).
 const INTRO_GATE =
-  "try{var d=document.documentElement;if(!/bot|crawl|spider|slurp|lighthouse|headlesschrome|preview/i.test(navigator.userAgent))d.classList.add(sessionStorage.getItem('re-intro')?'pt-cover':'intro')}catch(e){}";
+  "try{var d=document.documentElement;if(self!==top)d.classList.add('in-world');if(!/bot|crawl|spider|slurp|lighthouse|headlesschrome|preview/i.test(navigator.userAgent))d.classList.add(sessionStorage.getItem('re-intro')?'pt-cover':'intro')}catch(e){}";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),

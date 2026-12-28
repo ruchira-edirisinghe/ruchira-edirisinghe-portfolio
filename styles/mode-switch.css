@@ -36,3 +36,7 @@ body:is(.menu-open, .modal-open, .modal-active) .msw-site { visibility: hidden; 
 @media (prefers-reduced-motion: reduce) { .msw-site { animation-duration: 0.01ms; animation-delay: 0s; } .msw span { transition: none; } }
 /* The home page has no phone top bar, so the switch takes the corner. */
 @media (max-width: 900px) { body:not(:has(#mobile-topbar)) .msw-site { right: 16px; } }
+
+/* A page shown over the 3D world: the world draws the way back and the switch
+   in this same glass and plays its own music, so the page leaves these out. */
+.in-world :is(#navbar-wrap, #music-btn, #music-btn-desktop, #mobile-topbar, #mobile-menu, .back-link, .msw-site) { display: none !important; }
