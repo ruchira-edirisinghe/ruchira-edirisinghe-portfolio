@@ -229,10 +229,17 @@ export class Game {
     if (l > .1) this.goal = null; else if (this.goal && this.mode === 'play') { const g = this.goal, end = g.i?.at ?? g.p!, W = (g.path ??= this.route.find(p.pos, end).slice(1)); while (W.length > 1 && Math.hypot(W[0].x - p.pos.x, W[0].z - p.pos.z) < .5) W.shift(); const at = W.length > 1 ? W[0] : end, dx = at.x - p.pos.x, dz = at.z - p.pos.z, d = Math.hypot(end.x - p.pos.x, end.z - p.pos.z); if (g.i ? d < g.i.r * .8 : d < .35) { this.goal = null; if (g.i) { this.focus = g.i; this.use(); } } else { dir = Math.atan2(dx, dz); l = 1; left = W.length > 1 ? Math.max(d, 3) : d; run = d > 6; this.stuck = Math.hypot(V.x, V.z) < .5 ? this.stuck + dt : 0; if (this.stuck > 1.1) { this.goal = null; this.stuck = 0; } } }
     this.boost.update(dt, k.has('ShiftLeft') && l > .1 || k.has('ShiftRight') && l > .1); return { l, dir, run, left };
   }
+  /** Held up by something slim, the visitor is eased past it on whichever side is free. False if there is no way past. */
+  slip(fx: number, fz: number, by: number, reach: number) {
+    const p = this.player, w = this.w, free = (x: number, z: number, off: number) => { SPOT.set(x, p.pos.y, z); w.collide(SPOT, SUIT, HEAD); return Math.hypot(SPOT.x - x, SPOT.z - z) < off && w.floor(x, z, p.pos.y) < p.pos.y + .62; };
+    for (const side of [this.slid, -this.slid]) { const sx = fz * side, sz = -fx * side; if (![.45, .7, .95].some((o) => free(p.pos.x + sx * o + fx * reach, p.pos.z + sz * o + fz * reach, .04)) || !free(p.pos.x + sx * by, p.pos.z + sz * by, by * .6)) continue; p.pos.copy(SPOT); this.slid = side; return true; }
+    return false;
+  }
+  private slid = 1;
   /** Moves the visitor by their velocity, round whatever is in the way. */
   slide(dt: number) {
     const p = this.player, V = p.vel, w = this.w;
-    if (p.speed > .02) { const n = Math.max(1, Math.ceil(p.speed * dt / .15)); for (let i = 0; i < n; i++) { const x = p.pos.x, z = p.pos.z; p.pos.x += V.x * dt / n; p.pos.z += V.z * dt / n; w.collide(p.pos, SUIT, HEAD); if (w.floor(p.pos.x, p.pos.z, p.pos.y) > p.pos.y + .62) { p.pos.x = x; p.pos.z = z; V.x *= .2; V.z *= .2; break; } const mx = p.pos.x - x, mz = p.pos.z - z, m = Math.hypot(mx, mz), e = p.speed * dt / n; if (m < e * .97) { V.x = mx * n / dt; V.z = mz * n / dt; } } }
+    if (p.speed > .02) { const n = Math.max(1, Math.ceil(p.speed * dt / .15)); for (let i = 0; i < n; i++) { const x = p.pos.x, z = p.pos.z; p.pos.x += V.x * dt / n; p.pos.z += V.z * dt / n; w.collide(p.pos, SUIT, HEAD); if (w.floor(p.pos.x, p.pos.z, p.pos.y) > p.pos.y + .62) { p.pos.x = x; p.pos.z = z; V.x *= .2; V.z *= .2; break; } const mx = p.pos.x - x, mz = p.pos.z - z, m = Math.hypot(mx, mz), e = p.speed * dt / n; if (m < e * .97) { if (m < e * .85 && this.slip(V.x / p.speed, V.z / p.speed, Math.max(e * .8, 2.4 * dt / n), .6)) { V.x *= .97; V.z *= .97; } else { V.x = mx * n / dt; V.z = mz * n / dt; } } } }
   }
   /**
    * One step of the visitor. Speed is a real velocity that builds and fades, more
@@ -316,5 +323,5 @@ export class Game {
   adapt(dt: number) { if (document.hidden || dt > 2 || (this.rest += dt) < 2) return; this.ft.push(dt); if (this.ft.length < 60 && !(this.ft.length > 5 && this.rest > 3.4)) return; this.rest = 2; const m = this.ft.sort((a, b) => a - b)[Math.floor(this.ft.length * .6)]; this.ft = []; if (m < 1 / 50) return; if (this.spare < 3) { this.relax(m > 1 / 26 ? 3 : this.spare + 1); this.rest = 1; } else { if (this.q !== TIERS.low) this.dropTier = true; if (m > 1 / 34 && matchMedia('(pointer: coarse)').matches) keep('re-weak', '1'); } }
 }
 /** Metres per second on foot with the jets on. */
-const BOOST = 8.8, GRIP: Partial<Record<Step, number>> = { snow: .72, wet: .8, sand: .78 }, FAR = new T.Vector3(1e4, 0, 1e4), DIR = new T.Vector3(), SIDE = new T.Vector3();
+const BOOST = 8.8, GRIP: Partial<Record<Step, number>> = { snow: .72, wet: .8, sand: .78 }, FAR = new T.Vector3(1e4, 0, 1e4), DIR = new T.Vector3(), SIDE = new T.Vector3(), SPOT = new T.Vector3();
 export { model };
