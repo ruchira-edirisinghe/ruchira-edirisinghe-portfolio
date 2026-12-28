@@ -193,11 +193,57 @@ def made(rig):
         pose(rig, t, f, lean=5, head=(13, -5 * s1(k), 2), hand={"l": (.25, -.5, .9), "r": mix((-.25, -.5, .9), (-.02, -.54, 1.0), x)})
     add("Read", 120, page)
 
+    out += skis(rig, t)
+    free(rig, t)
+    return out
+
+
+def free(rig, t):
     for e in t.values():
         bpy.data.objects.remove(e, do_unlink=True)
     for b in rig.pose.bones:
         for c in list(b.constraints):
             b.constraints.remove(c)
+
+
+def skis(rig, t):
+    """
+    On two skis with a pole in each hand, facing the way they run. Ski and SkiTuck are not played but dialled:
+    their first key is a full turn to the right, the middle runs straight and the last is a full turn to the left.
+    SkiPush is dialled through one shove of both poles.
+    """
+    out = []
+    add = lambda *a: out.append(clip(rig, t, *a))  # noqa: E731
+    wide = {"l": (.22, .0, .145), "r": (-.22, .0, .145)}
+    both = lambda x, y, z: {"l": (x, y, z), "r": (-x, y, z)}  # noqa: E731
+
+    def stand(f, k):
+        b = math.sin(k * TAU)
+        pose(rig, t, f, lean=7 + 1.5 * b, hips=(0, .02, -.035 + .01 * b), head=(2 - 2 * b, 0, 0), hand=both(.6, -.36, .86 + .015 * b), foot=wide, elbow=both(1., .3, .8))
+    add("SkiStand", 60, stand)
+
+    def turn(f, k, lean, drop, x, y, z, out_=.12):
+        c = k * 2 - 1
+        q = abs(c)
+        # hips into the turn, shoulders level, the outer hand forward and the inner one low
+        hand = {"l": (x - .02 * c, y + .1 * c, z - .1 * c), "r": (-x - .02 * c, y - .1 * c, z + .1 * c)}
+        pose(rig, t, f, lean=lean, hips=(out_ * c, .07 + .02 * q, -drop - .03 * q), roll=-13 * c, twist=-8 * c, head=(2, 20 * c, 3 * c), hand=hand,
+             foot={"l": (.22, .03 * -c, .145), "r": (-.22, .03 * c, .145)}, elbow=both(1., .35, .75))
+    add("Ski", 20, lambda f, k: turn(f, k, 22, .1, .6, -.36, .92))
+    add("SkiTuck", 20, lambda f, k: turn(f, k, 46, .17, .26, -.66, .86, .1))
+
+    def push(f, k):
+        # up and forwards with both hands, then the whole body falls onto the poles
+        up = ease(k / .24) * (1 - ease((k - .24) / .2))
+        down = ease((k - .24) / .36) * (1 - ease((k - .68) / .32))
+        hand = both(*mix(mix((.6, -.36, .92), (.44, -.6, 1.3), up), (.56, .3, .66), down))
+        pose(rig, t, f, lean=20 - 12 * up + 26 * down, hips=(0, .05 + .06 * down, -.08 + .05 * up - .1 * down), head=(4 - 6 * down, 0, 0), hand=hand, foot=wide, elbow=both(1., .5, .9))
+    add("SkiPush", 30, push)
+
+    def hop(f, k):
+        a = ease(k / .3) * (1 - ease((k - .72) / .28))
+        pose(rig, t, f, lean=20 + 16 * a, hips=(0, .05, -.1 + .02 * a), head=(0, 0, 0), hand=both(.6 + .14 * a, -.3, .92 + .22 * a), foot={"l": (.22, .04 * a, .145 + .13 * a), "r": (-.22, .04 * a, .145 + .13 * a)}, elbow=both(1., .35, .75))
+    add("SkiHop", 20, hop)
     return out
 
 
@@ -236,7 +282,10 @@ def use(rig, a):
 
 
 def export(rig, anims, out):
-    acts = everything(rig, anims)
+    write(rig, everything(rig, anims), os.path.join(out, "moves.glb"))
+
+
+def write(rig, acts, path):
     rig.animation_data.action = None
     while rig.animation_data.nla_tracks:
         rig.animation_data.nla_tracks.remove(rig.animation_data.nla_tracks[0])
@@ -250,6 +299,6 @@ def export(rig, anims, out):
     bpy.ops.object.select_all(action="DESELECT")
     rig.select_set(True)
     bpy.context.view_layer.objects.active = rig
-    bpy.ops.export_scene.gltf(filepath=os.path.join(out, "moves.glb"), export_format="GLB", use_selection=True, export_animations=True, export_animation_mode="NLA_TRACKS", export_force_sampling=True, export_optimize_animation_size=True, export_yup=True)
+    bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", use_selection=True, export_animations=True, export_animation_mode="NLA_TRACKS", export_force_sampling=True, export_optimize_animation_size=True, export_yup=True)
     print("MOVES", [a.name for a in acts])
     bpy.data.objects.remove(rig, do_unlink=True)
