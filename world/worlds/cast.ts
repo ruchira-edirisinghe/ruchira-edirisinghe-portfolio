@@ -18,8 +18,8 @@ export function slabRobot(w: World) {
 
 /** A slab robot that walks its round, stops for whoever comes near and turns to face them. */
 export function stroll(w: World, g: Game, at: [number, number][], pace = 1.1) {
-  const b = slabRobot(w), pts = at.map((q) => new T.Vector3(q[0], 0, q[1])), p = b.root.position; let i = 0, wait = 0, v = 0; w.root.add(b.root); p.copy(pts[0]);
-  w.tick.push((dt, t) => { const me = g.player.pos, near = Math.hypot(p.x - me.x, p.z - me.z) < 2.6, d = pts[i].clone().sub(p); d.y = 0; v += ((near || wait > 0 ? 0 : pace) - v) * clamp(dt * 4); wait -= dt; if (d.length() < .2) { i = (i + 1) % pts.length; wait = 1.5; } else { d.normalize(); p.addScaledVector(d, v * dt); const to = near ? Math.atan2(me.x - p.x, me.z - p.z) : Math.atan2(d.x, d.z); let q = (to - b.root.rotation.y) % TAU; if (q > Math.PI) q -= TAU; if (q < -Math.PI) q += TAU; b.root.rotation.y += q * clamp(dt * 3); } p.y = w.ground(p.x, p.z); b.update(dt, t, v, g.mode === 'talk' && near); });
+  const b = slabRobot(w), pts = at.map((q) => new T.Vector3(q[0], 0, q[1])), p = b.root.position; let i = 0, wait = 0, v = 0; w.root.add(b.root); p.copy(pts[0]); const aside = new T.Vector3(); w.bodies.push({ p, r: .5, h: 1.9, push: (x, z) => { if (Math.hypot(x, z) > aside.length()) aside.set(x, 0, z); } });
+  w.tick.push((dt, t) => { if (aside.lengthSq() > .02) { p.addScaledVector(aside, dt); aside.multiplyScalar(Math.exp(-dt * 5)); w.collide(p, .45); } const me = g.player.pos, near = Math.hypot(p.x - me.x, p.z - me.z) < 2.6, d = pts[i].clone().sub(p); d.y = 0; v += ((near || wait > 0 ? 0 : pace) - v) * clamp(dt * 4); wait -= dt; if (d.length() < .2) { i = (i + 1) % pts.length; wait = 1.5; } else { d.normalize(); p.addScaledVector(d, v * dt); const to = near ? Math.atan2(me.x - p.x, me.z - p.z) : Math.atan2(d.x, d.z); let q = (to - b.root.rotation.y) % TAU; if (q > Math.PI) q -= TAU; if (q < -Math.PI) q += TAU; b.root.rotation.y += q * clamp(dt * 3); } p.y = w.ground(p.x, p.z); b.update(dt, t, v, g.mode === 'talk' && near); });
   return b;
 }
 

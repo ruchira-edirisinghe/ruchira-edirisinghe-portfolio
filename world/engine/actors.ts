@@ -2,6 +2,7 @@ import * as T from 'three';
 import { model, spawnModel } from './assets';
 import { clamp } from './kit';
 import { rich } from './materials';
+import type { Voice } from './audio';
 
 export interface ActorSpec {
   model: string; at: [number, number, number?]; yaw?: number; h?: number;
@@ -51,6 +52,12 @@ export class Actor {
   animate(dt: number) { this.unbend(); this.mixer?.update(dt); this.bent.forEach((q, b) => q.copy(b.quaternion)); }
   /** Turns a bone a little further than its recording has it, for this frame only. */
   bend(b: T.Object3D, axis: T.Vector3, a: number) { if (!this.bent.has(b)) this.bent.set(b, b.quaternion.clone()); b.parent!.updateWorldMatrix(true, false); b.quaternion.premultiply(QB.setFromAxisAngle(AB.copy(axis).applyQuaternion(b.parent!.getWorldQuaternion(QB).invert()), a)); }
+  /** How much room they take up, their voice, and what keeps them out of the walls. */
+  r = 0; voice?: Voice; solid?: (p: T.Vector3) => void; private nudge = new T.Vector3(); private astray = false; private yaw0 = 0; private seen = false; private back = false;
+  /** Busy at something, sitting or tied to a spot: other people have to go round. */
+  get fixed() { return !!this.s.still || (!!this.s.idle && this.s.idle !== 'Idle' && !this.s.path && !this.s.wander); }
+  /** Pushes them aside; the push runs out by itself. */
+  shove(x: number, z: number) { const n = this.nudge, l = Math.hypot(x, z); if (l > n.length()) n.set(x, 0, z); if (!this.s.path && !this.s.wander) this.astray = true; }
   private go = 0; private beat = 0;
   gesture(n: string, secs?: number) { const a = this.acts[n]; if (a) { this.play(n, .28, true); this.busy = secs ?? Math.min(6, a.getClip().duration - .3); } else if (this.pet) this.busy = secs ?? 1; }
   /** Turns towards a direction, gathering and losing speed like something with weight. */
@@ -60,17 +67,19 @@ export class Actor {
     // people far away are moved on every few frames, which nobody can see from there
     if (d < 46) { this.late += dt; if (d < 16 || ++this.beat % (d < 28 ? 2 : 3) === 0) { this.animate(this.late); this.late = 0; } } if (this.busy > 0) { this.busy -= dt; if (this.busy <= 0) this.play(idle, .35); }
     const near = d < 3.4 && s.look !== false && !s.still; let v = 0; if (near && !this.greeted) { this.greeted = true; this.gesture(s.wave ?? 'Wave'); }
-    if ((near && !(s.path && s.speed && s.speed > 3)) || this.talking) { if (this.busy <= 0 && this.go < .2) this.play(idle, .35); if (!s.still) this.face(Math.atan2(player.x - p.x, player.z - p.z), dt, 3.6); }
-    else if (s.path || s.wander) {
+    if (!this.seen) { this.seen = true; this.yaw0 = this.yaw; } const nudged = this.nudge.lengthSq() > .04; if (nudged) { p.addScaledVector(this.nudge, dt); this.nudge.multiplyScalar(Math.exp(-dt * 5)); this.solid?.(p); if (this.busy <= 0 && !this.pet) this.play(walk, .15); }
+    if (nudged) v = 0; else if ((near && !(s.path && s.speed && s.speed > 3)) || this.talking) { if (this.busy <= 0 && this.go < .2) this.play(idle, .35); if (!s.still) this.face(Math.atan2(player.x - p.x, player.z - p.z), dt, 3.6); }
+    else if (s.path || s.wander || this.astray) {
       if (this.wait > 0) { this.wait -= dt; if (this.busy <= 0 && this.go < .2) this.play(idle, .35); } else {
-        if (!this.goal) { if (s.path) { const q = s.path[this.i++ % s.path.length]; this.goal = new T.Vector3(q[0], 0, q[1]); } else { const a = Math.random() * 6.28, r = Math.random() * s.wander!; this.goal = new T.Vector3(this.home.x + Math.cos(a) * r, 0, this.home.z + Math.sin(a) * r); } }
+        if (!this.goal) { if (this.astray) this.goal = new T.Vector3(this.home.x, 0, this.home.z); else if (s.path) { const q = s.path[this.i++ % s.path.length]; this.goal = new T.Vector3(q[0], 0, q[1]); } else { const a = Math.random() * 6.28, r = Math.random() * s.wander!; this.goal = new T.Vector3(this.home.x + Math.cos(a) * r, 0, this.home.z + Math.sin(a) * r); } }
         const dx = this.goal.x - p.x, dz = this.goal.z - p.z, l = Math.hypot(dx, dz); v = s.speed ?? 1.2;
         const hasty = !!s.speed && s.speed > 2.4;
-          if (l < (hasty ? .7 : .3)) { this.goal = null; this.wait = hasty ? 0 : 1 + Math.random() * 4; if (!hasty) v = 0; } else { const off = this.face(Math.atan2(dx, dz), dt); v *= clamp(1.15 - off * .8, .12, 1); if (!hasty) v = Math.min(v, .35 + l * 1.3); }
+          if (l < (hasty ? .7 : .3)) { this.goal = null; this.wait = hasty ? 0 : 1 + Math.random() * 4; if (!hasty) v = 0; if (this.astray) { this.astray = false; this.wait = 0; this.back = true; } } else { const off = this.face(Math.atan2(dx, dz), dt); v *= clamp(1.15 - off * .8, .12, 1); if (!hasty) v = Math.min(v, .35 + l * 1.3); }
       }
     }
+    else if (this.back) { if (this.busy <= 0 && this.go < .2) this.play(idle, .35); if (this.face(this.yaw0, dt, 3) < .03) this.back = false; }
     // speed builds up and runs out; the feet keep up with whatever it is
-    this.go += (v - this.go) * (1 - Math.exp(-dt * (v > this.go ? 3.2 : 5.5))); if (this.go > .03 && (s.path || s.wander)) {
+    this.go += (v - this.go) * (1 - Math.exp(-dt * (v > this.go ? 3.2 : 5.5))); if (this.go > .03 && (s.path || s.wander || this.astray || this.back)) {
       if (this.goal) { const dx = this.goal.x - p.x, dz = this.goal.z - p.z, l = Math.hypot(dx, dz) || 1, m = .55; const hx = Math.sin(this.yaw) * m + dx / l * (1 - m), hz = Math.cos(this.yaw) * m + dz / l * (1 - m); p.x += hx * this.go * dt; p.z += hz * this.go * dt; } else { p.x += Math.sin(this.yaw) * this.go * dt; p.z += Math.cos(this.yaw) * this.go * dt; }
       if (this.busy <= 0 && this.go > .28) this.play(walk, .35); const a = this.acts[walk]; if (a) a.timeScale = this.human ? clamp(this.go / (this.size.y * .6), .55, 2) : clamp(this.go / (this.size.y * .76), .5, 2);
     }
