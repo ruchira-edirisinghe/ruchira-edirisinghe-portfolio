@@ -39,4 +39,5 @@ body:is(.menu-open, .modal-open, .modal-active) .msw-site { visibility: hidden; 
 
 /* A page shown over the 3D world: the world draws the way back and the switch
    in this same glass and plays its own music, so the page leaves these out. */
-.in-world :is(#navbar-wrap, #music-btn, #music-btn-desktop, #mobile-topbar, #mobile-menu, .back-link, .msw-site) { display: none !important; }
+.in-world :is(#navbar-wrap, #music-btn, #music-btn-desktop, #mobile-topbar, #mobile-menu, .back-link, .msw-site, .lx-back) { display: none !important; }
+.in-world .lx-pill .lx-bar { grid-template-columns: auto minmax(0, 1fr) auto; }
