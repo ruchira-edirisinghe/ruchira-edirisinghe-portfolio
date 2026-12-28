@@ -11,6 +11,7 @@ import AboutChannels from '@/components/about/AboutChannels';
 import AboutVoices from '@/components/about/AboutVoices';
 import AboutHero from '@/components/about/AboutHero';
 import CvViewer, { preloadCv } from '@/components/about/CvViewer';
+import { CV_FILE, CV_SORRY, saveCv } from '@/lib/cv';
 import { initAbout } from '@/lib/scripts/about';
 import { initStackComb } from '@/lib/scripts/stack-comb';
 import SectionPill from '@/components/pages/showcase/launch/SectionPill';
@@ -26,12 +27,13 @@ const SECTIONS = [
   { id: 'words', nav: 'Testimonials' },
 ];
 
-const CV_SRC = '/docs/Ruchira_Edirisinghe_CV.pdf';
-const CV_FILE = 'Ruchira_Edirisinghe_CV.pdf';
-
 export default function AboutClient() {
   const [isCvModalOpen, setIsCvModalOpen] = useState(false);
   const [isCvViewerOpen, setIsCvViewerOpen] = useState(false);
+  const [cvState, setCvState] = useState<'' | 'saving' | 'failed'>('');
+
+  // /about/?cv opens the CV straight away (the 3D world and old links to the PDF use it).
+  useEffect(() => { if (new URLSearchParams(window.location.search).has('cv')) setIsCvViewerOpen(true); }, []);
 
   useEffect(() => {
     const disposers = [initAbout(), initStackComb()];
@@ -40,7 +42,9 @@ export default function AboutClient() {
 
   // Warm up the viewer while the CV popup is open, so "View PDF" opens fast.
   useEffect(() => {
-    if (isCvModalOpen) preloadCv(CV_SRC).catch(() => {});
+    if (!isCvModalOpen) return;
+    setCvState('');
+    preloadCv().catch(() => {});
   }, [isCvModalOpen]);
 
   return (
@@ -70,12 +74,12 @@ export default function AboutClient() {
               <p className="xg-kicker">Curriculum Vitae</p>
               <h2 id="cv-title" className="xg-title">Ruchira Edirisinghe</h2>
               <p className="xg-detail">UI/UX Engineer &amp; Game Developer</p>
-              <p id="cv-desc" className="xg-desc">
-                Have a look at my CV <strong>right here</strong>, or save a copy as a PDF.
+              <p id="cv-desc" className="xg-desc" aria-live="polite">
+                {cvState === 'failed' ? CV_SORRY : <>Have a look at my CV <strong>right here</strong>, or save a copy as a PDF.</>}
               </p>
               <div className="xg-dest">
                 <svg className="xg-lock" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><path d="M14 3v5h5" /></svg>
-                <span>Ruchira_Edirisinghe_CV.pdf</span>
+                <span>{CV_FILE}</span>
               </div>
               <div className="xg-actions">
                 <button
@@ -86,23 +90,21 @@ export default function AboutClient() {
                   View PDF
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>
                 </button>
-                <a
+                <button
+                  type="button"
                   className="xg-btn is-go"
-                  href={CV_SRC}
-                  download={CV_FILE}
                   data-autofocus
-                  onClick={() => setIsCvModalOpen(false)}
+                  disabled={cvState === 'saving'}
+                  onClick={() => { setCvState('saving'); saveCv().then(() => { setCvState(''); setIsCvModalOpen(false); }, () => setCvState('failed')); }}
                 >
                   Download
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14" /></svg>
-                </a>
+                </button>
               </div>
             </Sheet>
             <CvViewer
               open={isCvViewerOpen}
               onClose={() => setIsCvViewerOpen(false)}
-              src={CV_SRC}
-              fileName={CV_FILE}
               title="Ruchira Edirisinghe's CV"
             />
 

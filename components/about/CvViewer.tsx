@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { PDFDocumentProxy } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { BASE } from '@/lib/base';
+import { CV_FILE, CV_SORRY, getCv, saveCv } from '@/lib/cv';
 import { lockScroll, unlockScroll } from '@/lib/scroll-lock';
 import { prefersReducedMotion } from '@/lib/scripts/_util';
 import '@/styles/cv-viewer.css';
@@ -22,25 +23,24 @@ const SITE_HOSTS = ['ruchiraedirisinghe.com', 'www.ruchiraedirisinghe.com', 'ruc
 const ZOOMS = [1, 1.25, 1.5, 2, 2.5];
 const MAX_CANVAS = 4096;
 
-const docs = new Map<string, Promise<PDFDocumentProxy>>();
+let cvDoc: Promise<PDFDocumentProxy> | null = null;
 
 /** Start fetching the PDF (and pdf.js) ahead of time. */
-export function preloadCv(src: string): Promise<PDFDocumentProxy> {
-  let p = docs.get(src);
-  if (!p) {
-    p = (async () => {
-      const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
+export function preloadCv(): Promise<PDFDocumentProxy> {
+  if (!cvDoc) {
+    const p = (async () => {
+      const [pdfjs, file] = await Promise.all([import('pdfjs-dist/legacy/build/pdf.mjs'), getCv()]);
       if (!pdfjs.GlobalWorkerOptions.workerSrc) {
         pdfjs.GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/legacy/build/pdf.worker.min.mjs', import.meta.url).toString();
       }
       // No WebAssembly: the site's CSP doesn't allow compiling it, and this
       // PDF has nothing that needs the wasm decoders.
-      return pdfjs.getDocument({ url: src, useWasm: false, verbosity: pdfjs.VerbosityLevel.ERRORS }).promise;
+      return pdfjs.getDocument({ data: await file.arrayBuffer(), useWasm: false, verbosity: pdfjs.VerbosityLevel.ERRORS }).promise;
     })();
-    p.catch(() => docs.delete(src));
-    docs.set(src, p);
+    p.catch(() => { cvDoc = null; });
+    cvDoc = p;
   }
-  return p;
+  return cvDoc;
 }
 
 function toLink(url: string, rect: number[], vp: { width: number; height: number; convertToViewportPoint: (x: number, y: number) => number[] }): PageLink | null {
@@ -121,11 +121,9 @@ function CvPage({ doc, n, total, info, width }: { doc: PDFDocumentProxy; n: numb
   );
 }
 
-export default function CvViewer({ open, onClose, src, fileName, title }: {
+export default function CvViewer({ open, onClose, title }: {
   open: boolean;
   onClose: () => void;
-  src: string;
-  fileName: string;
   title: string;
 }) {
   const [mounted, setMounted] = useState(open);
@@ -133,6 +131,7 @@ export default function CvViewer({ open, onClose, src, fileName, title }: {
   const [doc, setDoc] = useState<PDFDocumentProxy | null>(null);
   const [pages, setPages] = useState<PageInfo[] | null>(null);
   const [failed, setFailed] = useState(false);
+  const [sorry, setSorry] = useState('');
   const [fit, setFit] = useState(0);
   const [zoom, setZoom] = useState(0);
   const [attempt, setAttempt] = useState(0);
@@ -160,14 +159,17 @@ export default function CvViewer({ open, onClose, src, fileName, title }: {
     return () => window.clearTimeout(t);
   }, [closing]);
 
+  const save = () => { setSorry(''); saveCv().catch(() => { setSorry(CV_SORRY); if (!pages) setFailed(true); }); };
+
   // Load the document and each page's size and links once.
   useEffect(() => {
     if (!mounted || pages) return;
     let dead = false;
     setFailed(false);
+    setSorry('');
     (async () => {
       try {
-        const d = await preloadCv(src);
+        const d = await preloadCv();
         const info: PageInfo[] = [];
         for (let n = 1; n <= d.numPages; n++) {
           const page = await d.getPage(n);
@@ -187,7 +189,7 @@ export default function CvViewer({ open, onClose, src, fileName, title }: {
       }
     })();
     return () => { dead = true; };
-  }, [mounted, pages, src, attempt]);
+  }, [mounted, pages, attempt]);
 
   // Freeze the page, take focus, and keep Escape and Tab inside - while open,
   // not while it fades out, so a late or missed animationend never leaves the
@@ -268,7 +270,7 @@ export default function CvViewer({ open, onClose, src, fileName, title }: {
         <div className="cvv-file">
           <svg className="cvv-file-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><path d="M14 3v5h5" /></svg>
           <div className="cvv-file-text">
-            <p className="cvv-name">{fileName}</p>
+            <p className="cvv-name">{CV_FILE}</p>
             <p className="cvv-meta" aria-live="polite">
               {failed ? 'Couldn’t load' : pages ? `${total} ${total === 1 ? 'page' : 'pages'}` : 'Loading…'}
             </p>
@@ -284,10 +286,10 @@ export default function CvViewer({ open, onClose, src, fileName, title }: {
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12" /></svg>
             </button>
           </div>
-          <a className="cvv-btn cvv-dl" href={src} download={fileName} aria-label="Download the PDF">
+          <button type="button" className="cvv-btn cvv-dl" aria-label="Download the PDF" onClick={save}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14" /></svg>
             <span>Download</span>
-          </a>
+          </button>
           <button ref={closeBtn} type="button" className="cvv-btn cvv-x" aria-label="Close" onClick={() => closeRef.current()}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
           </button>
@@ -298,9 +300,9 @@ export default function CvViewer({ open, onClose, src, fileName, title }: {
         {failed ? (
           <div className="cvv-state">
             <p className="cvv-state-title">The CV couldn’t be shown here.</p>
-            <p className="cvv-state-text">You can still open it in a new tab or save a copy.</p>
+            <p className="cvv-state-text">{sorry || 'You can try again, or save a copy instead.'}</p>
             <div className="cvv-state-actions">
-              <a className="cvv-btn" href={src} target="_blank" rel="noopener noreferrer">Open the PDF</a>
+              <button type="button" className="cvv-btn" onClick={save}>Save a copy</button>
               <button type="button" className="cvv-btn" onClick={() => setAttempt((a) => a + 1)}>Try again</button>
             </div>
           </div>

@@ -1,4 +1,4 @@
-"""Prints cv.html to public/docs/Ruchira_Edirisinghe_CV.pdf (A4, two pages).
+"""Prints cv.html to private/Ruchira_Edirisinghe_CV.pdf (A4, two pages).
 
     py -m pip install playwright pypdf
     py cv/render.py
@@ -15,7 +15,7 @@ PERSON = '<svg viewBox="0 0 24 24" fill="none" stroke="#f6b23a" stroke-width="2.
 MAIL = '<svg viewBox="0 0 24 24" fill="none" stroke="#c98612" stroke-width="2" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>'
 html = (D/'cv.html').read_text(encoding='utf-8').replace('{{PERSON}}', PERSON).replace('{{MAIL}}', MAIL)
 (D/'.cv.build.html').write_text(html, encoding='utf-8')
-out = sys.argv[1] if len(sys.argv) > 1 else str(D.parent/'public'/'docs'/'Ruchira_Edirisinghe_CV.pdf')
+out = sys.argv[1] if len(sys.argv) > 1 else str(D.parent/'private'/'Ruchira_Edirisinghe_CV.pdf')
 with sync_playwright() as p:
     br = p.chromium.launch(channel='msedge')
     pg = br.new_page(viewport={'width': 900, 'height': 1300})
