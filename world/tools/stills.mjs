@@ -15,7 +15,7 @@ const take = async (id) => {
   await page.evaluate(([shot, u]) => { const g = window.__g, s = g.w.shots[shot], end = s.look2 ?? s.look, at = (a, b) => a.map((v, i) => v + (b[i] - v) * u); g.w.shots = [{ from: at(s.from, s.to), to: at(s.from, s.to), look: at(s.look, end) }]; g.shotI = 0; g.shotT = 0; g.shotDur = 999; g.mode = 'shot'; g.player.actor.root.visible = false; }, [shot, u]);
   await page.waitForTimeout(2500); const png = await page.screenshot(); await page.close();
   await sharp(png).resize(512, 512, { fit: 'cover' }).webp({ quality: 74 }).toFile(`${out}/${id}.webp`);
-  if (id === 'station') { await sharp(png).resize(1600).webp({ quality: 70 }).toFile(`${out}/start.webp`); await sharp(png).resize(1200, 630, { fit: 'cover' }).jpeg({ quality: 84, mozjpeg: true }).toFile('public/world/og.jpg'); }
+  if (id === 'station') { await sharp(png).resize(1200, 630, { fit: 'cover' }).jpeg({ quality: 84, mozjpeg: true }).toFile('public/world/og.jpg'); }
   console.log(id);
 };
 for (let i = 0; i < ids.length; i += 3) await Promise.all(ids.slice(i, i + 3).map(take));
