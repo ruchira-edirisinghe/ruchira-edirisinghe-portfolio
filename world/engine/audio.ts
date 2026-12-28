@@ -5,7 +5,9 @@ import { marked } from './early';
  * the place itself; and a piece of music for every world, mixed under it all.
  */
 export type Bed = { n: string; k?: number; at?: [number, number, number]; r?: number };
-/** The station plays the same song as the website, a touch lower so it sits level with the other worlds. */
+/** How loud each kind of sound is with its slider at the top. The limiter keeps the sum from clipping. */
+const MIX = { music: .5, beds: .95, fx: 1.5, voice: 1.3 };
+/** The station plays the same song as the website, kept low under everything that happens there. */
 const SONG = '/audio/ambient.mp3';
 export interface Mood { music: string; beds?: Bed[]; step?: Step; wet?: number }
 export type Step = 'stone' | 'sand' | 'metal' | 'wood' | 'snow' | 'wet';
@@ -26,15 +28,17 @@ export class Sound {
   start() {
     if (!this.ctx) {
       const c = (this.ctx = new AudioContext({ latencyHint: 'interactive' })), G = (v: number, to: AudioNode) => { const g = c.createGain(); g.gain.value = v; g.connect(to); return g; };
-      const lim = c.createDynamicsCompressor(); lim.threshold.value = -9; lim.ratio.value = 9; lim.attack.value = .004; lim.release.value = .2; lim.connect(c.destination); this.out = G(0, lim);
+      const lim = c.createDynamicsCompressor(); lim.threshold.value = -9; lim.ratio.value = 9; lim.attack.value = .004; lim.release.value = .2; this.out = G(0, lim);
+      // what still slips past the limiter is rounded off just under full scale instead of crackling
+      const cap = c.createWaveShaper(); cap.curve = Float32Array.from({ length: 4097 }, (_, i) => { const x = (i / 2048 - 1) * 2, a = Math.abs(x); return Math.sign(x) * (a < .7 ? a : .7 + .27 * Math.tanh((a - .7) / .27)); }); cap.connect(c.destination); lim.connect(G(.5, cap));
       this.duck = c.createBiquadFilter(); this.duck.type = 'lowpass'; this.duck.frequency.value = 20000; this.duck.connect(this.out);
-      this.music = G(.5 * this.lv.music, this.duck); this.beds = G(.7 * this.lv.fx, this.duck); this.fx = G(this.lv.fx, this.out); this.rev = c.createConvolver(); this.rev.buffer = this.room(2.6); this.wet = G(.22, this.out); this.rev.connect(this.wet); this.loading = this.load();
+      this.music = G(MIX.music * this.lv.music, this.duck); this.beds = G(MIX.beds * this.lv.fx, this.duck); this.fx = G(MIX.fx * this.lv.fx, this.out); this.rev = c.createConvolver(); this.rev.buffer = this.room(2.6); this.wet = G(.22, this.out); this.rev.connect(this.wet); this.loading = this.load();
     }
     this.ctx.resume(); this.on = true; this.out.gain.setTargetAtTime(.9 * this.vol, this.ctx.currentTime, .5); if (this.mood && !this.loops.length) this.play(this.mood);
   }
   /** How loud music, sounds and voices are, 0 to 1. */
   lv = { music: 1, fx: 1, voice: 1 };
-  level(k: 'music' | 'fx' | 'voice', v: number) { this.lv[k] = v; if (!this.ctx) return; const t = this.ctx.currentTime; if (k === 'music') this.music.gain.setTargetAtTime(.5 * v, t, .05); if (k === 'fx') { this.beds.gain.setTargetAtTime(.7 * v, t, .05); this.fx.gain.setTargetAtTime(v, t, .05); } }
+  level(k: 'music' | 'fx' | 'voice', v: number) { this.lv[k] = v; if (!this.ctx) return; const t = this.ctx.currentTime; if (k === 'music') this.music.gain.setTargetAtTime(MIX.music * v, t, .05); if (k === 'fx') { this.beds.gain.setTargetAtTime(MIX.beds * v, t, .05); this.fx.gain.setTargetAtTime(MIX.fx * v, t, .05); } }
   stop() { this.on = false; if (this.ctx) { this.out.gain.setTargetAtTime(0, this.ctx.currentTime, .12); setTimeout(() => { if (!this.on) this.ctx?.suspend(); }, 700); } }
   private room(s: number) { const c = this.ctx!, n = c.sampleRate * s, ir = c.createBuffer(2, n, c.sampleRate); for (let k = 0; k < 2; k++) { const q = ir.getChannelData(k); let l = 0; for (let i = 0; i < n; i++) { const a = 1 - i / n, w = .25 + .6 * a; l += ((Math.random() * 2 - 1) - l) * w; q[i] = l * a * a * a * Math.min(1, i / 300); } } return ir; }
   private async load() {
@@ -63,7 +67,7 @@ export class Sound {
   }
   play(m: Mood) {
     this.mood = m; if (!this.ctx || !this.on) return; this.turn++; this.loops.forEach((l) => l.stop()); this.loops = []; const keep = (l: Loop | null) => { if (l) this.loops.push(l); }; this.wet.gain.setTargetAtTime(m.wet ?? .22, this.ctx.currentTime, .6);
-    this.loop('m-' + m.music, m.music === 'station' ? .86 : 1, this.music).then(keep); for (const b of m.beds ?? []) this.loop('l-' + b.n, b.k ?? .5, this.beds, b).then(keep);
+    this.loop('m-' + m.music, m.music === 'station' ? .43 : 1, this.music).then(keep); for (const b of m.beds ?? []) this.loop('l-' + b.n, b.k ?? .5, this.beds, b).then(keep);
   }
   /** Follows something that keeps making a noise, such as an engine. */
   async follow(n: string, k: number, r = 5) { if (!this.ctx || !this.on) return null; const l = await this.loop('l-' + n, k, this.beds, { n, at: [0, -999, 0], r }); if (l) this.loops.push(l); return l && ((at: { x: number; y: number; z: number }, rate = 1) => { if (!l.p) return; const t = this.ctx!.currentTime; l.p.positionX.setTargetAtTime(at.x, t, .05); l.p.positionY.setTargetAtTime(at.y, t, .05); l.p.positionZ.setTargetAtTime(at.z, t, .05); void rate; }); }
@@ -97,7 +101,7 @@ export class Sound {
    */
   say(text: string, v: Voice) {
     this.quiet(); const c = this.ctx; if (!c || !this.on) return 0; const t0 = c.currentTime + .03, size = v.size ?? 1, rate = v.rate ?? 1, kind = v.kind ?? 'person', out = c.createGain(), amp = c.createGain(), src: AudioScheduledSourceNode[] = [];
-    out.gain.value = (kind === 'ghost' ? .5 : .85) * this.lv.voice; out.connect(this.out); const send = c.createGain(); send.gain.value = kind === 'ghost' ? 1.6 : kind === 'alien' ? .7 : .25; out.connect(send).connect(this.rev); amp.gain.value = 0;
+    out.gain.value = (kind === 'ghost' ? .5 : .85) * MIX.voice * this.lv.voice; out.connect(this.out); const send = c.createGain(); send.gain.value = kind === 'ghost' ? 1.6 : kind === 'alien' ? .7 : .25; out.connect(send).connect(this.rev); amp.gain.value = 0;
     const osc = (type: OscillatorType, mul: number, k: number) => { const o = c.createOscillator(), g = c.createGain(); o.type = type; g.gain.value = k; o.connect(g).connect(amp); o.start(t0); src.push(o); return { o, mul }; };
     const os = kind === 'robot' ? [osc('square', 1, .3), osc('square', 1.5, .12)] : kind === 'alien' ? [osc('sawtooth', 1, .34), osc('triangle', 1.498, .3), osc('sawtooth', .502, .16)] : [osc('sawtooth', 1, .42), osc('sawtooth', 1.006, .16)];
     const vib = c.createOscillator(), vg = c.createGain(); vib.frequency.value = kind === 'alien' ? 11 : kind === 'ghost' ? 4 : 5.2; vg.gain.value = v.f * (kind === 'alien' ? .07 : kind === 'robot' ? 0 : .012); vib.connect(vg); os.forEach((x) => vg.connect(x.o.frequency)); vib.start(t0); src.push(vib);
