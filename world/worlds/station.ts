@@ -1,6 +1,7 @@
 import * as T from 'three';
 import type { World } from '../engine/world';
 import type { Game } from '../engine/game';
+import { NIGHTS } from '../engine/scope';
 import { boxGeo, canvasTex, clamp, glow, Kit, mat4, panels, pbr, rnd, std, textCanvas, TAU } from '../engine/kit';
 import { leaf } from '../engine/materials';
 import { blackHole, starField } from '../engine/sky';
@@ -110,7 +111,7 @@ export default async function build(w: World, g: Game) {
   await w.rest(); w.person('kumari', 'Kumari', 'Flight engineer', { model: 'mechanic', at: [9, -1.5], wander: 4 }, ['I keep the ring turning. If your tea stays in the cup, that was me.', 'That ship out there is mine. She pulls to the left near the hole. So would you.']);
   await w.rest(); alien(w, 'ooru', 'Ooru', 'Exchange student', { model: 'ooru', at: [5.6, 13.6], yaw: 2.6 }, ['On my world we have no screens. We lick the wall and the wall tells us the news.', 'Your way is cleaner. I have been told several times that it is cleaner.'], [{ label: 'What are you studying?', run: () => g.ui.talk('Ooru', 'Exchange student', ['Buttons! They wait to be pressed. They are so patient. I am writing my thesis on the hover state.']) }]);
   await w.rest(); { const b = stroll(w, g, [[-5, 11], [-12.5, 7.5], [-15.5, -3], [-6, -13.5], [6, -13.5], [4.4, -5], [-5, -4]]); b.root.scale.setScalar(1.15);
-    w.items.push({ id: 'bolt', name: 'Bolt', verb: 'Talk to', at: b.root.position, r: 2.5, top: 2.3, run: () => g.ui.talk('Bolt', 'Deck robot, humour set to 70 percent', ['I have polished this floor 4,012 times. Look down. That is you. You look good.', 'I was built as four planks and a sense of humour. They were not able to remove the second part.'], [{ label: 'Dance!', run: () => { b.dance(); g.sound.hit('robot'); g.sound.hit('robot', { rate: 1.3 }); } }, { label: 'Lower your humour setting', run: () => g.ui.talk('Bolt', 'Deck robot, humour set to 65 percent', ['Lowered to 65 percent. Knock knock.'], [], undefined, { f: 118, kind: 'robot', size: 1.05 }) }], undefined, { f: 118, kind: 'robot', size: 1.05 }) }); }
+    w.items.push({ id: 'bolt', name: 'Bolt', verb: 'Talk to', at: b.root.position, r: 2.9, top: 2.75, run: () => g.ui.talk('Bolt', 'Deck robot, humour set to 70 percent', ['I have polished this floor 4,012 times. Look down. That is you. You look good.', 'I was built as four planks and a sense of humour. They were not able to remove the second part.'], [{ label: 'Dance!', run: () => { b.dance(); g.sound.hit('robot'); g.sound.hit('robot', { rate: 1.3 }); } }, { label: 'Lower your humour setting', run: () => g.ui.talk('Bolt', 'Deck robot, humour set to 65 percent', ['Lowered to 65 percent. Knock knock.'], [], undefined, { f: 118, kind: 'robot', size: 1.05 }) }], undefined, { f: 118, kind: 'robot', size: 1.05 }) }); }
   await w.rest(); w.person('kalu', 'Kalu', 'Ship dog', { model: 'beagle', at: [3.8, 12], wander: 6, speed: 1.2, h: .74 }, () => { g.sound.hit('bark'); w.actors.find((a) => a.s.model === 'beagle')?.gesture('wag', 3); g.ui.toast('Kalu leans his whole weight on your leg.'); }, undefined, 'Pet');
   await w.rest(); w.person('pixel', 'Pixel', 'Ship goose', { model: 'goose', at: [-7.6, 17.4], wander: 3, speed: .6, h: .8 }, () => { g.sound.hit('creature', { rate: 1.7 }); g.ui.toast('Pixel honks once. You have been approved.'); }, undefined, 'Greet');
 
@@ -122,7 +123,7 @@ export default async function build(w: World, g: Game) {
   await w.rest(); aquarium(w, g, -10.4, -9.4, { base: dark, trim: glow('#5fe0ff', 2.4) });
   await w.rest(); hoop(w, g, 17.6, 4.6, -Math.PI / 2, { ball: [12.4, 4.6], frame: rib, board: wall, color: '#ff8a3a' });
   await w.rest(); tiles(w, g, Array.from({ length: 9 }, (_, i) => { const [x, z, ry] = at(180 + (i - 4) * 12.5, 7); return [x, z, ry] as [number, number, number]; }), { y: 0, size: 1.25, notes: [0, 2, 4, 7, 9, 12, 14, 16, 19] });
-  await w.rest(); { const [x, z] = at(-17, 24.6); telescope(w, g, x, z, Math.atan2(x, z), { id: 'scope', name: 'Telescope', tube: wall, trim: brass, s: 1.15, see: [['Pointed at the ring', 'The far side of the station, upside down from here. Somebody over there is waving back.'], ['Pointed at the black hole', 'The bright band over the top is the back of the disc. The light bends round to reach you. Do not wait for it to stop.'], ['Pointed at a pale blue dot', 'Home. If you look very hard you can see a kettle in Kurunegala.']] }); }
+  await w.rest(); { const [x, z] = at(-17, 24.6); telescope(w, g, x, z, Math.atan2(x, z), { id: 'scope', name: 'Telescope', tube: wall, trim: brass, s: 1.15, night: NIGHTS.station }); }
   await w.rest(); { const [x, z, ry] = at(-99, 26); jukebox(w, g, x, z, ry, { wood: pbr('dark_wood', 1.1), trim: brass, lit: amber }); }
   for (const [x, z, n] of [[-16, 5.4, 1], [9.6, 16, 2], [-10, 21, 3]]) { await w.rest(); bed(w, x, z, n, { rim: pbr('dark_wood', 1.2), side: dark, lit: soft }); }
   await w.rest(); drone(w, g, { body: wall, dark, lit: amber });
