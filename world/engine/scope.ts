@@ -1,14 +1,15 @@
 import * as T from 'three';
 import type { Game } from './game';
 import { clamp, NOISE } from './kit';
+import { atlas, drawn, INK, MIX, PLACE, type Sign } from './signs';
 
-export type SightKind = 'gas' | 'ringed' | 'moon' | 'home' | 'galaxy' | 'hole' | 'ice';
+export type SightKind = 'sign' | 'gas' | 'ringed' | 'moon' | 'home' | 'galaxy' | 'hole' | 'ice';
 /** Something worth finding: where it is (radians right of and above the middle), how large, and what is said about it. */
-export interface Sight { n: string; s: string; k: SightKind; at: [number, number]; r: number; a: string; b: string }
+export interface Sight { n: string; s: string; k: SightKind; at: [number, number]; r: number; a: string; b: string; /** What it is made of, named one by one from close up. */ parts?: { n: string; s: string; at: [number, number] }[] }
 /** The sky over one world. `top` and `low` colour the dark, `gas` the clouds between the stars. */
-export interface Night { name: string; top: string; low: string; gas: [string, string, string]; seed: number; sights: Sight[]; /** How much light is still left in the sky. */ day?: number }
+export interface Night { name: string; top: string; low: string; gas: [string, string, string]; seed: number; sights: Sight[]; /** Star signs, each at the sight of the same number. */ signs?: Sign[]; /** How far the view can be drawn in. */ close?: number; /** How much light is still left in the sky. */ day?: number }
 
-const KIND: Record<SightKind, number> = { gas: 0, ringed: 1, moon: 2, home: 3, galaxy: 4, hole: 5, ice: 6 }, W = 1.75, LOW = -.45, HIGH = 1.15;
+const KIND: Record<SightKind, number> = { gas: 0, ringed: 1, moon: 2, home: 3, galaxy: 4, hole: 5, ice: 6, sign: 7 }, W = 1.75, LOW = -.45, HIGH = 1.15;
 const quad = 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}';
 /** The clouds are soft, so they are painted once, wider than the view can turn, and only looked up afterwards. */
 const CLOUDS = `varying vec2 vUv;uniform vec3 top,low,g0,g1,g2;uniform float seed,day;${NOISE}
@@ -68,30 +69,33 @@ export class Scope {
   private sc = new T.Scene(); private cam = new T.Camera(); private m: T.ShaderMaterial; private things: T.Mesh<T.PlaneGeometry, T.ShaderMaterial>[] = []; private rt = new T.WebGLRenderTarget(8, 8, { type: T.HalfFloatType, depthBuffer: false }); private wash = new T.Scene(); private whole = new T.PlaneGeometry(2, 2); private over: ((v: void) => void) | null = null; onName: (n: string, s: string) => void = () => {};
   private u = { look: { value: this.look }, size: { value: new T.Vector2(1, 1) }, fov: { value: .6 }, t: { value: 0 }, seed: { value: 1 }, day: { value: 0 }, open: { value: 0 } }; private card = new T.PlaneGeometry(1, 1);
   constructor(private g: Game) { this.m = new T.ShaderMaterial({ depthTest: false, depthWrite: false, vertexShader: quad, fragmentShader: SKY(g.tier === 'low'), uniforms: { ...this.u, clouds: { value: null } } }); const q = new T.Mesh(this.whole, this.m); q.frustumCulled = false; this.sc.add(q); }
+  private figures?: T.Mesh<T.BufferGeometry, T.ShaderMaterial>;
   private made?: { n: Night; paint: T.ShaderMaterial; done: Promise<unknown> };
   /** Has the shaders for a sky built in the background, for somebody who may be about to look. */
   ready(n: Night) {
-    if (this.made?.n === n) return this.made; const r = this.g.r, small = this.g.tier === 'low'; this.made?.paint.dispose(); for (const x of this.things) { this.sc.remove(x); x.material.dispose(); }
-    this.things = n.sights.map((o, i) => { const x = new T.Mesh(this.card, new T.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, defines: { K: KIND[o.k] }, vertexShader: CARD, fragmentShader: THING(small), uniforms: { ...this.u, o: { value: new T.Vector4(...o.at, o.r, 0) }, far: { value: { hole: 4, galaxy: 1.6, ringed: 2.6 }[o.k as string] ?? 1.5 }, ca: { value: new T.Color(o.a) }, cb: { value: new T.Color(o.b) } } })); x.frustumCulled = false; x.renderOrder = i + 1; this.sc.add(x); return x; });
+    if (this.made?.n === n) return this.made; const r = this.g.r, small = this.g.tier === 'low'; this.made?.paint.dispose(); for (const x of this.things) { this.sc.remove(x); x.material.dispose(); } if (this.figures) { this.sc.remove(this.figures); this.figures.geometry.dispose(); this.figures.material.dispose(); this.figures = undefined; }
+    if (n.signs) { const f = (this.figures = new T.Mesh(drawn(n.signs), new T.ShaderMaterial({ ...MIX, depthTest: false, uniforms: { ...this.u, sheet: { value: null }, show: { value: 1 }, hot: { value: -1 }, line: { value: .001 }, at: { value: n.sights.slice(0, n.signs.length).map((o) => new T.Vector2(...o.at)) } }, vertexShader: `uniform vec2 look,size,at[${n.signs.length}];uniform float fov;${PLACE}void main(){vec2 q=spot(),a=at[int(d.y+.5)];float z=tan(fov*.5);gl_Position=vec4((vec2((a.x-look.x)*max(.6,cos(look.y)),a.y-look.y)+q)/z*vec2(size.y/size.x,1.),0.,1.);}`, fragmentShader: `${HEAD.replace(',t,', ',')}${INK}void main(){vec4 c=ink();if(vT.x>1.5&&vT.z>.95)c*=step(.5,abs(vT.y-hot));if(vT.x>1.5)c.rgb=-log(1.-min(c.rgb,.985))/1.25;gl_FragColor=glass(c.rgb,c.a*open);\n#include <colorspace_fragment>\n}` }))); f.frustumCulled = false; f.renderOrder = 40; this.sc.add(f); }
+    this.things = n.sights.filter((o) => o.k !== 'sign').map((o, i) => { const x = new T.Mesh(this.card, new T.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, defines: { K: KIND[o.k] }, vertexShader: CARD, fragmentShader: THING(small), uniforms: { ...this.u, o: { value: new T.Vector4(...o.at, o.r, 0) }, far: { value: { hole: 4, galaxy: 1.6, ringed: 2.6 }[o.k as string] ?? 1.5 }, ca: { value: new T.Color(o.a) }, cb: { value: new T.Color(o.b) } } })); x.frustumCulled = false; x.renderOrder = i + 1; this.sc.add(x); return x; });
     const paint = new T.ShaderMaterial({ depthTest: false, depthWrite: false, vertexShader: quad, fragmentShader: CLOUDS, uniforms: { top: { value: new T.Color(n.top) }, low: { value: new T.Color(n.low) }, g0: { value: new T.Color(n.gas[0]) }, g1: { value: new T.Color(n.gas[1]) }, g2: { value: new T.Color(n.gas[2]) }, seed: { value: n.seed }, day: { value: n.day ?? 0 } } }), q = new T.Mesh(this.whole, paint), was = r.getRenderTarget(); q.frustumCulled = false; this.wash.clear(); this.wash.add(q);
     const done = [r.compileAsync(this.sc, this.cam)]; r.setRenderTarget(this.rt); done.push(r.compileAsync(this.wash, this.cam)); r.setRenderTarget(was); return (this.made = { n, paint, done: Promise.all(done) });
   }
   /** Puts an eye to it. Resolves when it is taken away again. */
   async enter(n: Night, first = 0) {
-    const r = this.g.r, u = this.u; this.on = true; this.leaving = false; this.night = n; this.t = 20 + n.seed; this.open = 0; this.named = ''; await this.ready(n).done;
+    const r = this.g.r, u = this.u; this.on = true; this.leaving = false; this.night = n; this.t = 20 + n.seed; this.open = 0; this.named = ''; await this.ready(n).done; const f = this.figures; if (f && n.signs) { f.material.uniforms.sheet.value?.dispose(); f.material.uniforms.sheet.value = await atlas(n.signs, this.g.tier === 'low' ? 1 : 1.5); }
     const H = this.g.tier === 'low' ? 1024 : 1536, was = r.getRenderTarget(); this.rt.setSize(H * 1.4375, H); r.setRenderTarget(this.rt); r.render(this.wash, this.cam); r.setRenderTarget(was); this.m.uniforms.clouds.value = this.rt.texture; u.seed.value = n.seed; u.day.value = n.day ?? 0;
-    const o = n.sights[first % n.sights.length]; this.aim.set(o.at[0] * .82, o.at[1] * .8); this.look.set(o.at[0] * .82 + .16, o.at[1] * .8 - .1); this.fov = .95; this.want = clamp(o.r * (o.k === 'hole' ? 7 : 5.2), .3, .7); return new Promise<void>((f) => (this.over = f));
+    const o = n.sights[first % n.sights.length]; const near = o.k === 'sign' ? 1 : .82; this.aim.set(o.at[0] * near, o.at[1] * (near - (near < 1 ? .02 : 0)) - (o.k === 'sign' ? .08 : 0)); this.look.set(this.aim.x + .16, this.aim.y - .1); this.fov = .95; this.want = clamp(o.r * (o.k === 'hole' ? 7 : 5.2), .3, .7); return new Promise<void>((f) => (this.over = f));
   }
   leave() { this.leaving = true; }
   /** Follows a finger or the mouse: the sky moves with it. */
   drag(dx: number, dy: number) { const k = 2 * Math.tan(this.fov / 2) / innerHeight; this.aim.x -= dx * k; this.aim.y += dy * k; }
-  zoom(k: number) { this.want = clamp(this.want * k, .16, 1.05); }
+  zoom(k: number) { this.want = clamp(this.want * k, this.night.close ?? .16, 1.05); }
   frame(dt: number) {
     if (!this.over) return; const g = this.g, u = this.u, k = g.keys, has = (a: string, b: string) => (k.has(a) || k.has(b) ? 1 : 0), v = dt * this.fov * .9, e = 1 - Math.exp(-dt * 9); this.t += dt;
     this.aim.x += (has('KeyD', 'ArrowRight') - has('KeyA', 'ArrowLeft')) * v; this.aim.y += (has('KeyW', 'ArrowUp') - has('KeyS', 'ArrowDown')) * v; this.aim.set(clamp(this.aim.x, -W, W), clamp(this.aim.y, LOW, HIGH)); this.look.lerp(this.aim, e); this.fov += (this.want - this.fov) * (1 - Math.exp(-dt * 4));
     this.open = clamp(this.open + (this.leaving ? -dt * 4 : dt * 1.6)); const o = this.open; u.open.value = o * o * (3 - 2 * o); u.fov.value = this.fov * (innerWidth < innerHeight ? 1.25 : 1); u.t.value = this.t; g.r.getDrawingBufferSize(u.size.value); g.r.info.reset(); g.r.setRenderTarget(null); g.r.render(this.sc, this.cam);
-    let s: Sight | null = null, d = this.fov * .3; for (const x of this.night.sights) { const l = Math.hypot(x.at[0] - this.look.x, x.at[1] - this.look.y) - x.r * .5; if (l < d) { d = l; s = x; } } if ((s?.n ?? '') !== this.named) { this.named = s?.n ?? ''; this.onName(s?.n ?? '', s?.s ?? ''); if (s) g.sound.hit('blip', { k: .4 }); }
-    if (this.leaving && o <= 0) { const f = this.over; this.over = null; this.on = false; this.rt.setSize(8, 8); f(); }
+    let s: Sight | null = null, d = this.fov * .3; for (const x of this.night.sights) { const l = Math.hypot(x.at[0] - this.look.x, x.at[1] - this.look.y) - x.r * .5; if (l < d) { d = l; s = x; } } let part: { n: string; s: string } | null = null; if (s?.parts && this.fov < .5) { let q = .075; for (const x of s.parts) { const l = Math.hypot((x.at[0] - this.look.x) * Math.cos(this.look.y), x.at[1] - this.look.y); if (l < q) { q = l; part = x; } } } const say = part ?? s; if (this.figures) { const v = this.figures.material.uniforms; v.hot.value = s?.k === 'sign' ? this.night.sights.indexOf(s) : -1; v.line.value = Math.max(.0011, 1.2 * Math.tan(u.fov.value / 2) / u.size.value.y * 2); }
+    if ((say?.n ?? '') !== this.named) { this.named = say?.n ?? ''; this.onName(say?.n ?? '', say?.s ?? ''); if (s) g.sound.hit('blip', { k: .4 }); }
+    if (this.leaving && o <= 0) { const f = this.over; this.over = null; this.on = false; this.rt.setSize(8, 8); const v = this.figures?.material.uniforms.sheet; if (v) { v.value?.dispose(); v.value = null; } f(); }
   }
 }
 
