@@ -25,7 +25,7 @@ export class Touch {
   move(e: PointerEvent) {
     if (e.pointerId !== this.id) return false; let dx = e.clientX - this.ox, dy = e.clientY - this.oy, l = Math.hypot(dx, dy); if (!this.live) { if (l < 7) return true; this.live = true; this.pad.classList.add('live'); }
     if (l > R * 1.3) { const k = 1 - R * 1.3 / l; this.ox += dx * k; this.oy += dy * k; dx = e.clientX - this.ox; dy = e.clientY - this.oy; l = Math.hypot(dx, dy); }
-    const v = Math.min(1, l / R), a = Math.pow(Math.max(0, (v - DEAD) / (1 - DEAD)), 1.2); this.x = l ? dx / l * a : 0; this.y = l ? -dy / l * a : 0;
+    const v = Math.min(1, l / R), a = v < DEAD ? 0 : .3 + .7 * (v - DEAD) / (1 - DEAD); this.x = l ? dx / l * a : 0; this.y = l ? -dy / l * a : 0;
     const s = this.pad.style; s.setProperty('--x', `${this.ox}px`); s.setProperty('--y', `${this.oy}px`); s.setProperty('--dx', `${l ? dx / l * v * R : 0}px`); s.setProperty('--dy', `${l ? dy / l * v * R : 0}px`); s.setProperty('--a', `${Math.atan2(dx, -dy)}rad`); return true;
   }
   up(e: PointerEvent) { if (e.pointerId !== this.id) return false; const tap = !this.live && performance.now() - this.t0 < 280 && e.type === 'pointerup'; this.drop(); if (tap) this.g.tap(e.clientX, e.clientY); return true; }
