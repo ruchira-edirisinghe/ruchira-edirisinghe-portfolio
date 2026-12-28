@@ -9,7 +9,7 @@
 A portfolio you can walk through. It opens on a space station with gates to six worlds, or you can
 skip straight to the website: case studies, playable browser games and design galleries. All of it is static.
 
-[![Live site](https://img.shields.io/badge/Live%20site-ruchiraedirisinghe.vercel.app-5ce0ff?style=for-the-badge&logo=vercel&logoColor=white)](https://ruchiraedirisinghe.vercel.app)
+[![Live site](https://img.shields.io/badge/Live%20site-ruchiraedirisinghe.com-5ce0ff?style=for-the-badge&logo=vercel&logoColor=white)](https://ruchiraedirisinghe.com)
 
 ![Next.js](https://img.shields.io/badge/Next.js%2015-000?style=flat-square&logo=nextdotjs)
 ![React](https://img.shields.io/badge/React%2019-20232a?style=flat-square&logo=react)
@@ -186,10 +186,9 @@ second terminal and open **http://localhost:4321**.
 > **Tip:** `npm run build` rewrites the `.next` folder. Stop `npm run dev` before you build,
 > or the running dev server will break.
 
-**Publishing:** every push to `main` is built and published to GitHub Pages by
-`.github/workflows/pages.yml`: **https://ruchiraedirisinghe.is-a.dev/ruchira-edirisinghe-portfolio/**.
-To build for a folder yourself, set `NEXT_PUBLIC_BASE_PATH` (for example `/my-folder`) and
-`NEXT_PUBLIC_SITE_URL` before `npm run build`.
+**Publishing:** every push to `main` is built and published by Vercel at **https://ruchiraedirisinghe.com**
+(settings in `vercel.json`). To build for a folder instead, set `NEXT_PUBLIC_BASE_PATH` (for example `/my-folder`)
+and `NEXT_PUBLIC_SITE_URL` before `npm run build`.
 
 ---
 
@@ -326,7 +325,7 @@ without written permission. See [LICENSE](LICENSE) for the full terms.
 <br />
 
 Made with ☕ and a lot of stars in Sri Lanka ·
-[Portfolio](https://ruchiraedirisinghe.vercel.app) ·
+[Portfolio](https://ruchiraedirisinghe.com) ·
 [LinkedIn](https://www.linkedin.com/in/ruchiraedirisinghe) ·
 [Behance](https://www.behance.net/ruchiraedirisinghe) ·
 [GitHub](https://github.com/ruchira-edirisinghe)

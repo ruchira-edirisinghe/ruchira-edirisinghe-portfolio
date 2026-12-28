@@ -42,3 +42,5 @@ dev.log
 
 # python
 __pycache__/
+.vercel
+.env*

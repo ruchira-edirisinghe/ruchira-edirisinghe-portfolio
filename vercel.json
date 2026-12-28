@@ -1,4 +1,10 @@
 {
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "npm ci",
+  "buildCommand": "npm run build && npm test",
+  "outputDirectory": "out",
+  "trailingSlash": true,
   "rewrites": [
     {
       "source": "/google49d7cf1a338c5916.html",
