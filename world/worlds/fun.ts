@@ -35,7 +35,7 @@ export function course(w: World, g: Game, o: { id: string; name: string; at: [nu
   const lit = o.at.map(([x, z, ry], i) => { const m = new T.MeshBasicMaterial({ color: i ? dim : first, toneMapped: false }), G = new T.Group(), k = new Kit(G); o.gate(i, m, k); k.flush(true, false); G.position.set(x, o.y ?? w.ground(x, z), z); G.rotation.y = ry; w.root.add(G); return m; });
   const reset = () => { at = 0; lit.forEach((m, i) => m.color.copy(i ? dim : first)); }, clock = () => performance.now() / 1000;
   w.tick.push((dt) => {
-    if (quiet(g)) { t0 += dt; return; } if (at) { left -= dt; if (left < 0) { reset(); g.ui.toast('Run over. Start again at the yellow gate.'); return; } }
+    if (at === N) return; if (quiet(g)) { t0 += dt; return; } if (at) { left -= dt; if (left < 0) { reset(); g.ui.toast('Run over. Start again at the yellow gate.'); return; } }
     const [x, z] = o.at[at], p = g.player.pos; if (Math.hypot(p.x - x, p.z - z) > wide) { if (at && Math.hypot(p.x - o.at[0][0], p.z - o.at[0][1]) < wide * .7 && at > 2) { reset(); } return; }
     if (!at) { t0 = clock(); g.ui.toast(o.start); } lit[at].color.copy(past); g.sound.hit('confirm', { rate: .9 + at / N * .5, vary: 0 }); at++; left = 14;
     if (at === N) { const s = clock() - t0, b = best(o.id); g.sound.hit('found'); g.sound.hit('spell', { k: .7 }); if (!b || s < b) { best(o.id, s); g.ui.toast(b ? `${s.toFixed(1)} seconds. A new best, by ${(b - s).toFixed(1)}!` : `${s.toFixed(1)} seconds. That is your time to beat.`); } else g.ui.toast(`${s.toFixed(1)} seconds. Your best is ${b.toFixed(1)}.`); setTimeout(reset, 2500); } else lit[at].color.copy(next);
