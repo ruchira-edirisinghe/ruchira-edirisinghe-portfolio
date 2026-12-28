@@ -170,7 +170,7 @@ html.pt-cover .pt { --f: 1; }
   filter: drop-shadow(0 0 14px rgba(92, 224, 255, 0.4));
 }
 .pt.no-gl .pt-fallback img { display: block; }
-.pt.is-gl .pt-fallback { display: none; }
+.pt.is-gl:not(.is-wait) .pt-fallback { display: none; }
 
 /* The destination's tagline, under the monogram while the page holds. */
 .pt-tag {

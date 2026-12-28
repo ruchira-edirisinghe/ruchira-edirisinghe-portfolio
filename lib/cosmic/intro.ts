@@ -15,7 +15,8 @@
                logo, uncovering the page as its entrance (preloader:reveal)
                plays
 
-   Each pour is a GSAP tween; one runs at a time, and the next starts only
+   The stage draws and tweens in a thread of its own, so a page busy loading
+   behind it never holds it up. One pour runs at a time, and the next starts only
    once the real progress has passed its share, so a slow load holds on a
    flowing scene and a fast one still gets the whole sequence (MORPH_S each).
    The percentage and the logo follow whichever is behind, the load or the
@@ -31,7 +32,7 @@ import { MAIN_ROUTES, warmSite } from './warm';
 import { LiquidStage, logoBox } from './liquid';
 
 const KEY = 're-intro';
-const MORPH_S = 1.45; // one pour from scene to scene
+const MORPH_S = 1.15; // one pour from scene to scene
 const WATCHDOG_MS = 20000; // nothing can hold the intro longer than this
 const PHOTO = { sm: '/Images/intro/cosmic-cliffs-sm.webp', lg: '/Images/intro/cosmic-cliffs.webp' };
 
@@ -69,16 +70,12 @@ export function runIntro(root: HTMLElement, options: IntroOptions = {}): () => v
   cover();
 
   // ── The stage ──
-  const stage = LiquidStage.create(q<HTMLCanvasElement>('.cz-gl'), 'logotype');
-  if (stage) {
-    stage.onFirstFrame = () => root.classList.add('is-gl');
-    stage.onLost = () => { root.classList.remove('is-gl'); root.classList.add('no-gl'); };
-  } else root.classList.add('no-gl');
+  let stage: LiquidStage | null = null;
   // The tagline sits under the logo, wherever the stage puts it.
   const onResize = () => {
+    if (stage) stage.bar = track.getBoundingClientRect();
     const box = stage?.layout() ?? logoBox('logotype', window.innerWidth, window.innerHeight);
     root.style.setProperty('--logo-bottom', `${(box.y + box.h).toFixed(1)}px`);
-    if (stage) stage.bar = track.getBoundingClientRect();
   };
   onResize();
   window.addEventListener('resize', onResize);
@@ -93,57 +90,45 @@ export function runIntro(root: HTMLElement, options: IntroOptions = {}): () => v
   if (warm) load.add('the rest of the site', warmSite(MAIN_ROUTES), 2);
   for (const t of tasks) load.add(t.name, t.work, t.weight, limit);
 
-  // The photo is one of the scenes: the load waits for it like any image. It
-  // goes up to the GPU between pours (sceneAt), never in the middle of one.
-  let photoImg: HTMLImageElement | null = null;
-  let photo: number | null = null;
-  if (stage && !reduce) {
-    const img = new Image();
-    img.decoding = 'async';
-    img.src = window.innerWidth * (window.devicePixelRatio || 1) > 1100 ? PHOTO.lg : PHOTO.sm;
-    load.add('nebula photo', img.decode().then(() => { photoImg = img; }));
+  // The photo is one of the scenes: the load waits for it like any image. A
+  // teal nebula takes its place if it hasn't come in by then.
+  const photoImg = new Image();
+  let hasPhoto = false;
+  if (!reduce) {
+    photoImg.decoding = 'async';
+    photoImg.src = window.innerWidth * (window.devicePixelRatio || 1) > 1100 ? PHOTO.lg : PHOTO.sm;
+    load.add('nebula photo', photoImg.decode());
   }
   requestAnimationFrame(() => load.seal());
 
   const steps = reduce ? 1 : SEQUENCE.length;
-  // The photo's place falls back to a teal nebula if it hasn't come in by then.
-  const sceneAt = (i: number) => {
-    const s = SEQUENCE[i];
-    if (s === 'photo') {
-      if (photo === null && photoImg) photo = stage!.image(photoImg);
-      return photo ?? stage!.palette(4);
-    }
-    return stage!.palette(s);
-  };
-  if (stage) {
-    // Every nebula is baked now, behind the plain cover, so no pour waits on one.
-    if (!reduce) SEQUENCE.forEach((s) => { if (s !== 'photo') stage.palette(s); });
-    stage.palette(4);
-    stage.show(sceneAt(0));
-    stage.in = 1;
-    if (reduce) { stage.speed = 0; stage.fx = 0; stage.form = 1; }
-    stage.start();
-  }
+  let settled = false; // whether there is a stage, or never will be
+  void LiquidStage.create(q<HTMLCanvasElement>('.cz-gl'), 'logotype').then((s) => {
+    settled = true;
+    if (!alive) { s?.destroy(); return; }
+    if (!s) { root.classList.add('no-gl'); return; }
+    stage = s;
+    s.onFirstFrame = () => root.classList.add('is-gl');
+    s.onLost = () => { stage = null; root.classList.remove('is-gl'); root.classList.add('no-gl'); };
+    onResize();
+    s.show(SEQUENCE[0], SEQUENCE[0], { in: 1, ...(reduce ? { speed: 0, fx: 0, form: 1 } : {}) });
+    s.run(true);
+    if (reduce) return;
+    // The other skies are baked a slice a frame, so no pour waits on one.
+    void s.prebake(SEQUENCE.filter((x): x is number => x !== 'photo'));
+    photoImg.decode().then(() => s.image(photoImg)).then(() => { hasPhoto = true; }).catch(() => {});
+  });
 
-  let step = 0, pouring = false;
+  let step = 0, pouring = false, pourAt = 0;
   /** Pours the next scene in. */
-  function pour() {
+  function pour(on: LiquidStage) {
     const next = step + 1;
     pouring = true;
-    stage!.show(sceneAt(step), sceneAt(next));
-    stage!.mix = 0;
-    stage!.angle = Math.random() * Math.PI * 2;
-    root.classList.toggle('is-photo', SEQUENCE[next] === 'photo' && photo !== null);
-        swap(status, STATUS[next], 0.9);
-    gsap.to(stage!, {
-      mix: 1, duration: MORPH_S, ease: 'sine.inOut',
-      onComplete: () => {
-        step = next;
-        stage!.show(sceneAt(step));
-        stage!.mix = 0;
-        pouring = false;
-      },
-    });
+    pourAt = performance.now();
+    on.show(SEQUENCE[step], SEQUENCE[next], { mix: 0, angle: Math.random() * Math.PI * 2 });
+    root.classList.toggle('is-photo', SEQUENCE[next] === 'photo' && hasPhoto);
+    swap(status, STATUS[next], 0.9);
+    void on.to({ mix: 1 }, MORPH_S * 1000).then(() => { step = next; pouring = false; });
   }
 
   /** Crossfades the status line: the old rises away through a blur as the new rises in. */
@@ -152,10 +137,12 @@ export function runIntro(root: HTMLElement, options: IntroOptions = {}): () => v
     const el = document.createElement('i');
     el.textContent = text;
     slot.appendChild(el);
-    gsap.fromTo(el, { opacity: 0, yPercent: 45, filter: 'blur(6px)' }, { opacity: 1, yPercent: 0, filter: 'blur(0px)', duration, ease: 'sine.out' });
+    // (the browser's own animations: they keep running while the page is busy)
+    const ms = duration * 1000, up = [{ opacity: 0, transform: 'translateY(45%)' }, { opacity: 1, transform: 'none' }];
+    el.animate(up, { duration: ms, easing: 'cubic-bezier(.33, 1, .68, 1)', fill: 'both' });
     for (const o of old) {
       o.classList.add('is-out');
-      gsap.to(o, { opacity: 0, yPercent: -45, filter: 'blur(6px)', duration, ease: 'sine.in', onComplete: () => o.remove() });
+      o.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-45%)' }], { duration: ms * 0.7, easing: 'ease-in', fill: 'both' }).onfinish = () => o.remove();
     }
   }
 
@@ -167,7 +154,7 @@ export function runIntro(root: HTMLElement, options: IntroOptions = {}): () => v
     num.textContent = String(v);
   }
 
-  let shown = 0, form = 0, prog = 0, raf = 0, last = 0;
+  let shown = 0, sent = -1, raf = 0, last = 0;
   const tick = (now: number) => {
     if (!alive) return;
     // A long frame counts as a short one, so nothing jumps ahead (or gets skipped).
@@ -180,10 +167,10 @@ export function runIntro(root: HTMLElement, options: IntroOptions = {}): () => v
 
     // The next pour once the load has passed its share.
     const owed = steps > 1 ? Math.floor(shown * (steps - 1) + 1e-6) : 0;
-    if (stage && !pouring && step < owed) pour();
+    if (stage && !pouring && step < owed) pour(stage);
 
     // What's on screen: the load, held back to the pours.
-    const poured = !stage || steps === 1 ? 1 : (step + (pouring ? stage.mix : 0)) / (steps - 1) + 0.2;
+    const poured = steps === 1 || (settled && !stage) ? 1 : (step + (pouring ? Math.min(0.98, (now - pourAt) / (MORPH_S * 1000)) : 0)) / (steps - 1) + 0.2;
     const p = Math.min(shown, poured);
     // Counts up a step at a time towards it, never skipping a number by much.
     const target = p >= 1 ? 100 : Math.floor(p * 100);
@@ -191,46 +178,48 @@ export function runIntro(root: HTMLElement, options: IntroOptions = {}): () => v
     root.style.setProperty('--p', p.toFixed(4));
     count(pct);
     meta.setAttribute('aria-valuenow', String(pct));
-    // The logo gathers on its own soft curve, so it never jumps with the load.
-    form += (0.06 + 0.94 * p - form) * Math.min(1, dt * 2.2);
-    if (stage && !reduce) stage.form = form;
-    // The thread flows to the progress rather than stepping to it.
-    prog += (p - prog) * Math.min(1, dt * 3.5);
-    if (stage) stage.prog = reduce ? p : prog;
+    // The logo gathers on its own soft curve, so it never jumps with the load,
+    // and the thread flows to the progress rather than stepping to it.
+    if (stage && Math.abs(p - sent) > 0.002) {
+      sent = p;
+      if (!reduce) stage.chase({ form: 0.06 + 0.94 * p }, 2.2);
+      stage.chase({ prog: p }, reduce ? 30 : 3.5);
+    }
 
-    if (shown === 1 && numShown === 100 && (!stage || (step === steps - 1 && !pouring))) finish();
+    if (shown === 1 && numShown === 100 && settled && (!stage || (step === steps - 1 && !pouring))) finish();
     else raf = requestAnimationFrame(tick);
   };
   raf = requestAnimationFrame(tick);
 
   // ── Loaded: the letters set, then the liquid drains away ──
   let played = false;
+  let leaving: ReturnType<typeof setTimeout> | undefined;
   function finish() {
     if (played || !alive) return;
     played = true;
     cancelAnimationFrame(raf);
     root.style.setProperty('--p', '1');
     count(100);
-    if (stage) gsap.to(stage, { prog: 1, duration: 0.4, ease: 'sine.out' });
+    void stage?.to({ prog: 1 }, 400, 'sineOut');
     root.classList.add('is-loaded');
 
     if (!stage || reduce) { fade(0.15); return; }
-    // (the drain's own tween ends the intro)
-    gsap.timeline()
-      .to(stage, { form: 1, duration: 0.6, ease: 'sine.out' }, 0)
-      .to(stage, { flash: 1, duration: 1.1, ease: 'sine.inOut' }, 0.2)
-      .to([meta, skip, credit], { opacity: 0, duration: 0.5, ease: 'sine.out' }, 0.75)
-      .to(stage, { barOn: 0, duration: 0.6, ease: 'sine.in' }, 0.7)
-      .add(() => drain(), 1.25);
+    void stage.to({ form: 1 }, 550, 'sineOut');
+    void stage.to({ flash: 1 }, 950, 'sine', 120);
+    void stage.to({ barOn: 0 }, 500, 'sineIn', 480);
+    gsap.to([meta, skip, credit], { opacity: 0, duration: 0.45, delay: 0.5, ease: 'sine.out' });
+    // (the drain ends the intro)
+    leaving = setTimeout(() => drain(), 950);
   }
 
   /** The liquid drains off the screen, uncovering the page. */
-  function drain(duration = 1.7) {
+  function drain(duration = 1.45) {
     if (!alive || root.classList.contains('is-leaving')) return;
     reveal();
     root.classList.add('is-leaving');
-    gsap.to(stage!, { out: 1, duration, ease: 'sine.inOut', onComplete: done });
-    gsap.to(stage!, { form: 0.55, duration: duration * 0.75, ease: 'sine.in' });
+    if (!stage) { fade(0); return; }
+    void stage.to({ out: 1 }, duration * 1000).then(done);
+    void stage.to({ form: 0.55 }, duration * 750, 'sineIn');
     gsap.to(tag, { opacity: 0, y: -8, duration: duration * 0.4, delay: duration * 0.2, ease: 'sine.in' });
   }
 
@@ -247,9 +236,9 @@ export function runIntro(root: HTMLElement, options: IntroOptions = {}): () => v
     played = true;
     cancelAnimationFrame(raf);
     root.classList.add('is-loaded');
-    gsap.killTweensOf([stage].filter(Boolean));
+    clearTimeout(leaving);
     gsap.to([meta, skip, credit, tag], { opacity: 0, duration: 0.25 });
-    if (stage) gsap.to(stage, { barOn: 0, duration: 0.3 });
+    void stage?.to({ barOn: 0 }, 300);
     if (!stage || reduce) { fade(0); return; }
     drain(1.1);
   }
@@ -271,8 +260,9 @@ export function runIntro(root: HTMLElement, options: IntroOptions = {}): () => v
     gsap.ticker.lagSmoothing(500, 33); // GSAP's default, for the rest of the site
     cancelAnimationFrame(raf);
     unsub();
-    gsap.killTweensOf([root, stage, meta, skip, credit, tag, ...Array.from(root.querySelectorAll('.cz-status i'))].filter(Boolean));
+    gsap.killTweensOf([root, meta, skip, credit, tag]);
     clearTimeout(watchdog);
+    clearTimeout(leaving);
     window.removeEventListener('resize', onResize);
     stage?.destroy();
   }
