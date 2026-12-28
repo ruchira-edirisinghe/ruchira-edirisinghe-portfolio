@@ -1,11 +1,11 @@
 import * as T from 'three';
 import { EffectComposer, RenderPass, EffectPass, BloomEffect, ToneMappingEffect, ToneMappingMode, VignetteEffect, SMAAEffect } from 'postprocessing';
 import { N8AOPostPass } from 'n8ao';
-import { Volume, MotionBlur, Grade } from './post';
+import { Volume, MotionBlur, Grade, Rush } from './post';
 import { FINE } from './materials';
 import { OUT, World, type Item } from './world';
 import { Actor } from './actors';
-import { Passage } from './whirl';
+import { Veil } from './veil';
 import { Sound } from './audio';
 import { dispose, model, own, setAniso, setProgress, settled } from './assets';
 import { Puffs, ticks } from './fx';
@@ -41,7 +41,7 @@ const DUST: Record<string, string> = { sand: '#c9a578', snow: '#eef4ff', wet: '#
 
 /** Runs the world: rendering, the visitor, the camera, things to do and travel. */
 export class Game {
-  r: T.WebGLRenderer; scene = new T.Scene(); cam = new T.PerspectiveCamera(58, 1, .08, 1600); comp!: EffectComposer; bloom!: BloomEffect; vig!: VignetteEffect; air?: Volume; blur?: MotionBlur; grade!: Grade;  boost = new Boost(this); bodies = new Bodies(this); passage = new Passage(); sound = new Sound(); puffs = new Puffs(); ring: T.Mesh; lamps: Lamp[] = [];
+  r: T.WebGLRenderer; scene = new T.Scene(); cam = new T.PerspectiveCamera(58, 1, .08, 1600); comp!: EffectComposer; bloom!: BloomEffect; vig!: VignetteEffect; air?: Volume; blur?: MotionBlur; grade!: Grade;  boost = new Boost(this); bodies = new Bodies(this); veil = new Veil(); private haste = new Rush(); private hasty?: EffectPass; sound = new Sound(); puffs = new Puffs(); ring: T.Mesh; lamps: Lamp[] = [];
   tier: Tier; q; mode: 'gate' | 'play' | 'talk' | 'dive' | 'travel' | 'arrive' | 'shot' | 'drink' = 'gate'; w!: World; ui!: UI; focus: Item | null = null; keys = new Set<string>(); stick = { x: 0, y: 0 }; reduce = keep('re-calm') ? keep('re-calm') === '1' : matchMedia('(prefers-reduced-motion: reduce)').matches; opt = { shadow: keep('re-shadow') !== '0', mirror: keep('re-mirror') !== '0', look: +(keep('re-look') ?? 1), flip: keep('re-flip') === '1' }; motion = keep('re-blur') === '1' && !this.reduce;
   player = { pos: new T.Vector3(), vel: new T.Vector3(), air: false, coyote: 0, wish: 0, held: false, yaw: 0, actor: null as Actor | null, step: 0, speed: 0, pace: 0, top: 5.8, sq: 0, sv: 0, lean: 0, tilt: 0, spin: 0, still: 0, hx: 0, hy: 0 }; view = { yaw: 0, pitch: .14, dist: 4.8, len: 4.8, pos: new T.Vector3(), look: new T.Vector3(), snap: true, kick: 0, settle: 0 }; found = new Set<string>(); auto = true; scale = 1; ft: number[] = []; last = 0; clock = 0; shotT = 0; shotI = 0; shotDur = 9; onShotEnd?: () => void; goal: { i?: Item; p?: T.Vector3; path?: T.Vector3[] } | null = null; route!: Route; trail = new Trail(); guide: Item | null = null; frames = 0; mouse = { x: 0, y: 0, on: false, down: false }; hover: Hover = null;
 
@@ -61,6 +61,7 @@ export class Game {
     if (q.ao) { const a = new N8AOPostPass(this.scene, this.cam, 100, 100) as any; Object.assign(a.configuration, { transparencyAware: false, aoRadius: 1.4, distanceFalloff: .8, intensity: 3.1, halfRes: true, gammaCorrection: false, depthAwareUpsampling: true }); a.setQualityMode(q.ao); c.addPass(a); }
     this.air = undefined; if (q.air) { this.air = new Volume(this.cam, q.air); c.addPass(new EffectPass(this.cam, this.air)); }
     this.blur = undefined; if (q.blur && this.motion) { this.blur = new MotionBlur(this.cam, q.blur); c.addPass(new EffectPass(this.cam, this.blur)); }
+    this.haste = new Rush(); this.hasty = new EffectPass(this.cam, this.haste); this.hasty.enabled = false; c.addPass(this.hasty);
     this.bloom = new BloomEffect({ mipmapBlur: true, luminanceThreshold: .95, luminanceSmoothing: .3, intensity: .8, radius: .74, levels: 7 } as any); this.grade = new Grade(); this.vig = new VignetteEffect({ darkness: .46, offset: .3 });
     c.addPass(new EffectPass(this.cam, this.bloom, new ToneMappingEffect({ mode: ToneMappingMode.ACES_FILMIC }), this.grade, this.vig)); if (q.smaa) c.addPass(new EffectPass(this.cam, new SMAAEffect())); this.resized = true;
   }
@@ -95,7 +96,7 @@ export class Game {
 
   /** Puts the visitor in a world, making it first if it is not ready yet. */
   async open(id: string, from?: string, at?: string) {
-    setProgress((f) => this.ui?.progress(f * .8)); this.urgent = id; const e = this.make(id, true); let w: World; try { w = await e.p; } finally { this.urgent = ''; setProgress(() => {}); } this.ui?.progress(.95); e.used = performance.now();
+    setProgress((f) => { this.ui?.progress(f * .8); this.veil.progress(f * .9); }); this.urgent = id; const e = this.make(id, true); let w: World; try { w = await e.p; } finally { this.urgent = ''; setProgress(() => {}); } this.ui?.progress(.95); e.used = performance.now();
     const old = this.w; if (old && old !== w) { this.scene.remove(old.root); this.made.get(old.id)!.used = performance.now(); }
     if (this.dropTier) { this.dropTier = false; this.tier = this.tier === 'high' ? 'medium' : 'low'; this.q = TIERS[this.tier]; this.scale = 1; this.post(); } else this.scale = Math.min(1, this.scale + .14);
     this.w = w; this.scene.add(w.root); this.look(); this.sound.play(w.mood);
@@ -105,16 +106,17 @@ export class Game {
   /** Puts the visitor somewhere, standing still. */
   stand(x: number, z: number, yaw: number) { const p = this.player; p.pos.set(x, this.w.ground(x, z), z); if (this.board?.on) p.pos.y = this.board.base(x, z, p.pos.y); p.yaw = yaw; this.halt(); p.air = false; this.view.yaw = yaw; this.view.pitch = this.w.cam.pitch; this.view.dist = this.w.cam.dist; this.view.snap = true; if (this.blur) this.blur.first = true; }
 
+  /** How hard the picture is being pulled into a gate, from 0 to 1. */
+  private rush(k: number) { this.haste.k = k; if (this.hasty) this.hasty.enabled = k > .01; }
   /** Forgets every movement, so nobody arrives still running. */
   halt() { const p = this.player, a = p.actor; p.vel.set(0, 0, 0); p.speed = p.pace = p.step = p.sq = p.sv = p.lean = p.tilt = p.spin = p.still = p.wish = 0; this.boost.off(); this.keys.clear(); this.stick.x = this.stick.y = 0; if (a?.mixer) { a.busy = 0; a.mixer.stopAllAction(); a.cur = ''; a.play(this.board?.on ? this.board.stance : 'Idle', 0); a.animate(0); } }
-  /** Through a gate: a step into it, a breath of soft light, and down from above on the other side. */
+  /** Through a gate: a rush into it until its picture is all there is, a breath of pale light, and down from above on the other side. */
   async travel(id: string, at?: string) {
     if (['dive', 'travel', 'arrive'].includes(this.mode)) return; const from = this.w.id; if (id === from) { if (at) this.goto(at); return; }
-    const gate = this.w.items.find((i) => i.portal === id), P = this.passage; this.make(id, true); this.urgent = id; this.ui.closeAll(); this.keys.clear(); this.goal = null; this.ui.travelling();
-    if (!this.reduce && gate) { this.dv = { t: 0, p: this.cam.position.clone(), l: this.view.look.clone(), c: this.mouth(id), s: this.player.pos.clone(), fov: this.cam.fov, far: this.cam.position.distanceTo(gate.at) > 11 }; this.mode = 'dive'; this.sound.hit('warp', { k: .6 }); await new Promise<void>((f) => (this.dove = f)); } else if (!this.reduce) this.draw(0);
-    this.mode = 'travel'; this.sound.whoosh();
-    if (this.reduce) { P.el.hidden = false; P.el.style.transition = 'opacity .3s'; P.el.style.background = '#fff'; P.el.style.opacity = '1'; await new Promise((f) => setTimeout(f, 320)); await this.open(id, from, at); this.mode = 'play'; P.clear(.4); }
-    else { this.draw(0); const frame = await createImageBitmap(this.canvas); await P.enter({ frame, from: this.def(from).tint, to: this.def(id).tint }, this.tier === 'low' ? .6 : .8); await this.open(id, from, at); this.land(); await new Promise((f) => requestAnimationFrame(() => requestAnimationFrame(f))); P.clear(.45); this.sound.hit('portal', { k: .5, rate: 1.5 }); }
+    const gate = this.w.items.find((i) => i.portal === id), P = this.veil; this.make(id, true); this.urgent = id; this.ui.closeAll(); this.keys.clear(); this.goal = null; this.ui.travelling();
+    const to = this.def(id), cover = (t: number) => P.cover(to.tint, to.name, t);
+    if (!this.reduce && gate) { const far = this.cam.position.distanceTo(gate.at) > 11; this.dv = { t: 0, p: this.cam.position.clone(), l: this.view.look.clone(), c: this.mouth(id), s: this.player.pos.clone(), fov: this.cam.fov, far }; this.mode = 'dive'; this.sound.hit('warp', { k: .6 }); await new Promise<void>((f) => (this.dove = f)); this.sound.whoosh(); await cover(.26); } else { this.sound.whoosh(); await cover(.3); }
+    this.mode = 'travel'; await this.open(id, from, at); this.rush(0); this.land(); await new Promise((f) => requestAnimationFrame(() => requestAnimationFrame(f))); P.clear(this.reduce ? .4 : 1); this.sound.hit('portal', { k: .5, rate: 1.5 });
     this.ui.arrived(this.def(id)); this.found.add('world-' + id); this.save();
   }
   /** The middle of a gate's opening. */
@@ -125,7 +127,7 @@ export class Game {
   land() { this.view.snap = this.cut = true; if (this.reduce) { this.mode = 'play'; return; } this.cr = 0; this.craneK = 1; this.mode = 'arrive'; if (this.blur) this.blur.first = true; }
   /** The camera falls into the gate and the visitor is dragged along, turning over. */
   private dive(dt: number) {
-    const d = this.dv!, T0 = d.far ? .9 : .55; d.t += dt; const u = clamp(d.t / T0), e = u * u * (3 - 2 * u), q = u * u * u, C = this.cam, v = this.view; v.pos.lerpVectors(d.p, d.c, e); v.pos.y += Math.sin(e * Math.PI) * Math.min(5, d.p.distanceTo(d.c) * .13) * (d.far ? 1 : .2); v.look.lerpVectors(d.l, this.tmp.copy(d.c).addScaledVector(this.into, 4), clamp(u * 2.2)); C.position.copy(v.pos); C.lookAt(v.look); C.fov = d.fov + q * 16; C.updateProjectionMatrix();
+    const d = this.dv!, T0 = d.far ? 1.05 : .62; d.t += dt; const u = clamp(d.t / T0), e = u * u * (d.far ? 3 - 2 * u : 1.6 - .6 * u), q = u * u * u, C = this.cam, v = this.view; v.pos.lerpVectors(d.p, d.c, e); v.pos.y += Math.sin(e * Math.PI) * Math.min(5, d.p.distanceTo(d.c) * .13) * (d.far ? 1 : .2); v.look.lerpVectors(d.l, this.tmp.copy(d.c).addScaledVector(this.into, 4), clamp(u * 2.2) ** 2 * (3 - 2 * clamp(u * 2.2))); this.rush(clamp((u - .3) / .7) ** 1.6); C.position.copy(v.pos); C.lookAt(v.look); C.fov = d.fov + q * 16; C.updateProjectionMatrix();
     if (!d.far) { const k = clamp(u * 1.5), h = k * k, a = this.player.actor!.root, e2 = h; a.position.set(lerp(d.s.x, d.c.x, e2), lerp(d.s.y, d.c.y - .9, e2), lerp(d.s.z, d.c.z, e2)); a.rotation.set(h * .5, this.player.yaw - (this.board?.on && this.board.kind === 'water' ? Math.PI / 2 : 0), 0); a.scale.setScalar(1 - h * .6); }
     if (u >= 1) { const f = this.dove; this.dove = undefined; f?.(); }
   }
@@ -196,7 +198,7 @@ export class Game {
   move(dt: number) {
     const p = this.player, a = p.actor!, V = p.vel, w = this.w, G = w.gravity, k = this.keys, ask = this.steer(dt); if (this.board?.on) return this.board.move(dt, ask); const { l, dir, run } = ask;
     const want = l > .1 ? Math.min(l, 1) * (run ? p.top + (BOOST - p.top) * this.boost.k : 2.8) : 0, tx = Math.sin(dir) * want, tz = Math.cos(dir) * want, grip = p.air ? 5 * (.4 + .6 * G) : want ? (run ? 15 + 5 * this.boost.k : 19) : 21, ax = tx - V.x, az = tz - V.z, al = Math.hypot(ax, az), st = Math.min(al, grip * dt); if (al > 1e-4) { V.x += ax / al * st; V.z += az / al * st; }
-    p.speed = Math.hypot(V.x, V.z); const y0 = p.yaw; if (this.turnRound > 0) { this.turnRound = p.speed > .25 ? 0 : this.turnRound - dt; p.yaw = turn(p.yaw, this.view.yaw, clamp(dt * 5)); } { let q = p.speed > .25 ? (Math.atan2(V.x, V.z) - p.yaw) % (Math.PI * 2) : 0; if (q > Math.PI) q -= Math.PI * 2; if (q < -Math.PI) q += Math.PI * 2; p.spin = lerp(p.spin, clamp(q * (p.air ? 5 : 13), -13, 13), ease(dt, 24)); p.yaw += p.spin * dt; }
+    p.speed = Math.hypot(V.x, V.z); const y0 = p.yaw; if (this.turnRound > 0) { this.turnRound = p.speed > .25 ? 0 : this.turnRound - dt; if (this.turnRound < .9) p.yaw = turn(p.yaw, this.view.yaw, ease(dt, 5)); } { let q = p.speed > .25 ? (Math.atan2(V.x, V.z) - p.yaw) % (Math.PI * 2) : 0; if (q > Math.PI) q -= Math.PI * 2; if (q < -Math.PI) q += Math.PI * 2; p.spin = lerp(p.spin, clamp(q * (p.air ? 5 : 13), -13, 13), ease(dt, 24)); p.yaw += p.spin * dt; }
     this.slide(dt);
     const gy = w.floor(p.pos.x, p.pos.z, p.pos.y); p.wish -= dt; p.coyote = p.air ? p.coyote - dt : .12; const held = k.has('Space');
     if (p.wish > 0 && p.coyote > 0 && this.mode === 'play') { V.y = 5.4; p.air = true; p.coyote = p.wish = 0; p.sv = 2.6; this.sound.hit('jump', { k: .8 }); this.dust(5); }
