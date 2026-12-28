@@ -71,6 +71,8 @@ export class Sound {
   /** A few notes together: how the stone engineer speaks. */
   chord(ns: number[], len = .8) { ns.forEach((n, i) => { this.note(220 * Math.pow(2, n / 12), len, .1, 'triangle', i * .05); this.note(110 * Math.pow(2, n / 12), len * 1.3, .07, 'sine', i * .05); }); }
   tick() { this.hit('hover', { k: .9 }); } open() { this.hit('open'); } step(s: Step, run = false) { this.hit('step-' + s, { k: run ? .62 : .42, vary: .1 }); if (s === 'metal') this.hit('step-stone', { k: run ? .4 : .28, vary: .1 }); }
+  /** A short sip: air and tea drawn in together. */
+  sip() { const c = this.ctx; if (!c || !this.on) return; const t = c.currentTime, s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain(), w = c.createOscillator(), wg = c.createGain(); s.buffer = this.hiss(); s.loop = true; b.type = 'bandpass'; b.Q.value = 5; b.frequency.setValueAtTime(900, t); b.frequency.exponentialRampToValueAtTime(2600, t + .34); w.frequency.value = 34; wg.gain.value = .1; w.connect(wg).connect(g.gain); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.2, t + .06); g.gain.setValueAtTime(.2, t + .26); g.gain.linearRampToValueAtTime(0, t + .37); s.connect(b).connect(g).connect(this.fx); s.start(t); w.start(t); s.stop(t + .4); w.stop(t + .38); }
   whoosh() { this.hit('portal', { k: .9, vary: 0 }); this.hit('air', { k: .7, rate: .6 }); }
 
   private talking: (() => void) | null = null;

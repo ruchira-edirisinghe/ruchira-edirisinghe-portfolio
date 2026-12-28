@@ -4,9 +4,11 @@ Work by other people that the 3D world is built with. The same list is in the wo
 
 ## People and models
 
-- [Microsoft Rocketbox avatars and their movements, dressed and recoloured for each part](https://github.com/microsoft/Microsoft-Rocketbox): Microsoft. MIT licence.
+- [KayKit Adventurers, the bodies everybody here is made from](https://kaylousberg.itch.io/kaykit-adventurers): Kay Lousberg. CC0, public domain.
+- [KayKit Character Animations, for walking, running, waving and sitting](https://kaylousberg.itch.io/kaykit-character-animations): Kay Lousberg. CC0, public domain.
+- [Microsoft Rocketbox, the dogs, geese, deer, goat and cow](https://github.com/microsoft/Microsoft-Rocketbox): Microsoft. MIT licence.
 - [Furniture, plants, rocks and props](https://polyhaven.com/models): Poly Haven. CC0, public domain.
-- The astronaut, Cobble, Bolt, vehicles, buildings and scenery: Ruchira Edirisinghe. Made for this site.
+- Everybody’s faces, hair and clothes, the space suit, the visitors from other worlds, Cobble, Bolt, vehicles, buildings and scenery: Ruchira Edirisinghe. Made for this site.
 
 ## Skies and surfaces
 
