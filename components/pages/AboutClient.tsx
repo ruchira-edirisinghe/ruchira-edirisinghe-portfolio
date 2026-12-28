@@ -10,8 +10,9 @@ import AboutGithub from '@/components/about/AboutGithub';
 import AboutChannels from '@/components/about/AboutChannels';
 import AboutVoices from '@/components/about/AboutVoices';
 import AboutHero from '@/components/about/AboutHero';
-import CvViewer, { preloadCv } from '@/components/about/CvViewer';
+import CvViewer from '@/components/about/CvViewer';
 import { CV_FILE, CV_SORRY, saveCv } from '@/lib/cv';
+import { preloadCv } from '@/lib/cv-pages';
 import { initAbout } from '@/lib/scripts/about';
 import { initStackComb } from '@/lib/scripts/stack-comb';
 import SectionPill from '@/components/pages/showcase/launch/SectionPill';
@@ -27,12 +28,19 @@ const SECTIONS = [
   { id: 'words', nav: 'Testimonials' },
 ];
 
+/** Opened over the 3D world, the page leaves the CV to the world's own popups. */
+const inWorld = (ask: 're-cv' | 're-cv-save') => {
+  if (!document.documentElement.classList.contains('in-world')) return false;
+  window.parent.postMessage(ask, window.location.origin);
+  return true;
+};
+
 export default function AboutClient() {
   const [isCvModalOpen, setIsCvModalOpen] = useState(false);
   const [isCvViewerOpen, setIsCvViewerOpen] = useState(false);
   const [cvState, setCvState] = useState<'' | 'saving' | 'failed'>('');
 
-  // /about/?cv opens the CV straight away (the 3D world and old links to the PDF use it).
+  // /about/?cv opens the CV straight away (old links to the PDF use it).
   useEffect(() => { if (new URLSearchParams(window.location.search).has('cv')) setIsCvViewerOpen(true); }, []);
 
   useEffect(() => {
@@ -85,7 +93,7 @@ export default function AboutClient() {
                 <button
                   type="button"
                   className="xg-btn"
-                  onClick={() => { setIsCvModalOpen(false); setIsCvViewerOpen(true); }}
+                  onClick={() => { setIsCvModalOpen(false); if (!inWorld('re-cv')) setIsCvViewerOpen(true); }}
                 >
                   View PDF
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>
@@ -95,7 +103,7 @@ export default function AboutClient() {
                   className="xg-btn is-go"
                   data-autofocus
                   disabled={cvState === 'saving'}
-                  onClick={() => { setCvState('saving'); saveCv().then(() => { setCvState(''); setIsCvModalOpen(false); }, () => setCvState('failed')); }}
+                  onClick={() => { if (inWorld('re-cv-save')) { setIsCvModalOpen(false); return; } setCvState('saving'); saveCv().then(() => { setCvState(''); setIsCvModalOpen(false); }, () => setCvState('failed')); }}
                 >
                   Download
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14" /></svg>

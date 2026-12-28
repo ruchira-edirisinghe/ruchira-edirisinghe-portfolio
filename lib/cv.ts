@@ -11,7 +11,9 @@ const guarded = () => (guard ??= import('botid/client/core').then(({ initBotId }
 
 export function getCv(): Promise<Blob> {
   copy ??= (async () => {
-    await guarded(); const r = await fetch(PATH, { method: 'POST' });
+    await guarded();
+    // An ad blocker can swallow the check, which would then never answer.
+    const r = await Promise.race([fetch(PATH, { method: 'POST' }), new Promise<never>((_, no) => { setTimeout(() => no(new Error('cv: no answer')), 20000); })]);
     if (!r.ok || !r.headers.get('content-type')?.includes('pdf')) throw new Error(`cv: ${r.status}`);
     return r.blob();
   })();

@@ -26,7 +26,7 @@ const keep = (k: string, v?: string) => { try { if (v === undefined) return loca
 
 /** Every piece of on-screen interface laid over the world. */
 export class UI {
-  data!: Data; root = $('#hud'); prompt!: HTMLElement; talkBox!: HTMLElement; panelBox!: HTMLDialogElement; mapBox!: HTMLDialogElement; setBox!: HTMLDialogElement; pageBox!: HTMLDialogElement; note!: HTMLElement; tag!: HTMLElement; spark: Spark; voice?: Voice; who = ''; lines: string[] = []; li = 0; typing = 0; pageTick = 0; full = ''; choices: Choice[] = []; talkEnd?: () => void; lastFocus: Item | null = null; v = new T.Vector3(); prog = 0; onLoad?: (f: number) => void; leave: (href: string) => void = (h) => location.assign(h);
+  data!: Data; root = $('#hud'); prompt!: HTMLElement; talkBox!: HTMLElement; panelBox!: HTMLDialogElement; mapBox!: HTMLDialogElement; setBox!: HTMLDialogElement; pageBox!: HTMLDialogElement; cvBox!: HTMLDialogElement; saveBox!: HTMLDialogElement; note!: HTMLElement; tag!: HTMLElement; spark: Spark; voice?: Voice; who = ''; lines: string[] = []; li = 0; typing = 0; pageTick = 0; full = ''; choices: Choice[] = []; talkEnd?: () => void; lastFocus: Item | null = null; v = new T.Vector3(); prog = 0; onLoad?: (f: number) => void; leave: (href: string) => void = (h) => location.assign(h);
   constructor(public g: Game) {
     this.root.innerHTML = `
     <div class="h-tl"><a class="h-logo" href="/home/" data-site aria-label="Ruchira Edirisinghe, open the website"><img src="/Images/logo.svg" alt="" width="1034" height="237"></a><b class="h-place" aria-live="polite"></b></div>
@@ -47,8 +47,8 @@ export class UI {
     <div class="h-pts" aria-live="polite"></div>
     <div class="h-note" role="status" hidden></div>
     <div class="h-tour" hidden><div><b></b><p></p></div><button>End the tour</button></div>`;
-    document.body.insertAdjacentHTML('beforeend', '<dialog class="h-panel"></dialog><dialog class="h-map"></dialog><dialog class="h-set"></dialog><dialog class="h-page"></dialog>');
-    this.prompt = $('.h-prompt'); this.talkBox = $('.h-talk'); this.panelBox = $('.h-panel'); this.mapBox = $('.h-map'); this.setBox = $('.h-set'); this.pageBox = $('.h-page'); this.note = $('.h-note'); this.tag = $('.h-tag'); this.spark = new Spark(g);
+    document.body.insertAdjacentHTML('beforeend', '<dialog class="h-panel"></dialog><dialog class="h-map"></dialog><dialog class="h-set"></dialog><dialog class="h-page"></dialog><dialog class="h-page h-cv" aria-label="My CV"></dialog><dialog class="h-save gx-dl" aria-labelledby="gx-dl-t" aria-describedby="gx-dl-d"></dialog>');
+    this.prompt = $('.h-prompt'); this.talkBox = $('.h-talk'); this.panelBox = $('.h-panel'); this.mapBox = $('.h-map'); this.setBox = $('.h-set'); this.pageBox = $('.h-page'); this.cvBox = $('.h-cv'); this.saveBox = $('.h-save'); this.note = $('.h-note'); this.tag = $('.h-tag'); this.spark = new Spark(g);
     this.prompt.onclick = () => g.use(); this.talkBox.onclick = (e) => { if (!(e.target as HTMLElement).closest('button')) this.next(); }; $('.h-lead').onclick = () => { g.lead(null); g.sound.hit('close', { k: .5 }); };
     $('.h-bar').onclick = (e) => { const a = (e.target as HTMLElement).closest<HTMLElement>('[data-a]')?.dataset.a; if (a === 'map') this.map(); if (a === 'set') this.settings(); if (a === 'about') this.about(); if (a === 'sound') this.sound(!g.sound.on); };
     for (const d of this.boxes) { d.addEventListener('cancel', (e) => { e.preventDefault(); this.shut(d); }); let down = false; d.addEventListener('pointerdown', (e) => { down = e.target === d; }); d.addEventListener('click', (e) => { if ((e.target === d && down) || (e.target as HTMLElement).closest('[data-x]')) this.shut(d); }); }
@@ -56,16 +56,17 @@ export class UI {
     document.addEventListener('click', (e) => { const a = (e.target as HTMLElement).closest?.('a'); if (!a || e.ctrlKey || e.metaKey || e.shiftKey || a.target === '_blank') return; if (a.hasAttribute('data-site')) { e.preventDefault(); this.leave(a.href); } else if (a.origin === location.origin && !/\.[a-z0-9]+$/i.test(a.pathname) && a.closest('dialog')) { e.preventDefault(); this.page(a.pathname + a.hash, a.querySelector('b')?.textContent ?? undefined); } });
     document.addEventListener('pointerover', (e) => { const b = (e.target as HTMLElement).closest?.('button,a,label'), f = (e.relatedTarget as HTMLElement | null)?.closest?.('button,a,label'); if (b && b !== f && e.pointerType !== 'touch') g.sound.hit('hover', { k: .3, wait: .05 }); });
     document.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest?.('button,a,label'); if (b && !b.closest('.h-ch')) g.sound.hit('click', { k: .55, wait: .06 }); }, true);
-    addEventListener('message', (e) => { if (e.origin === location.origin && e.data === 're-world') this.shut(this.pageBox); });
+    addEventListener('message', (e) => { if (e.origin !== location.origin) return; if (e.data === 're-world') this.shut(this.pageBox); if (e.data === 're-cv' || e.data === 're-cv-save') this.cv(e.data === 're-cv-save'); });
+    document.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest?.<HTMLElement>('[data-cv]'); if (b) this.cv(b.dataset.cv === 'save'); });
     for (const k of ['music', 'fx', 'voice'] as const) { const v = keep('re-lv-' + k); if (v) g.sound.level(k, +v); }
     this.text(keep('re-text') === '1'); this.touch(); if (keep('re-sound') === '1') addEventListener('pointerdown', () => this.sound(true), { once: true });
   }
-  get boxes() { return [this.panelBox, this.mapBox, this.setBox, this.pageBox]; }
+  get boxes() { return [this.panelBox, this.mapBox, this.setBox, this.pageBox, this.cvBox, this.saveBox]; }
   /** Popups rise from below and sink back the same way. */
   open(d: HTMLDialogElement) { this.prompt.hidden = true; this.tag.hidden = true; this.lastFocus = null; d.classList.remove('out'); if (!d.open) { d.showModal(); this.g.sound.hit(d === this.mapBox ? 'paper' : 'open', { k: .7 }); } this.g.keys.clear(); this.g.pad?.drop(); this.g.stick.x = this.g.stick.y = 0; this.g.sound.hush(true); }
   shut(d: HTMLDialogElement, quiet = false) {
-    if (!d.open || d.classList.contains('out')) return; const g = this.g; d.classList.add('out'); g.paused = false; g.last = 0; if (!quiet) g.sound.hit('close', { k: .6 });
-    setTimeout(() => { d.close(); d.classList.remove('out'); if (d === this.pageBox) d.innerHTML = ''; if (!this.blocking()) { g.sound.hush(false); g.keys.clear(); g.canvas.focus(); } }, g.reduce || quiet ? 0 : d === this.pageBox ? 420 : 260);
+    if (!d.open || d.classList.contains('out')) return; const g = this.g; d.classList.add('out'); g.paused &&= this.boxes.some((b) => b.open && b.matches('.h-page:not(.out)')); g.last = 0; if (!quiet) g.sound.hit('close', { k: .6 });
+    setTimeout(() => { d.close(); d.classList.remove('out'); if (d.matches('.h-page, .h-save')) d.innerHTML = ''; if (!this.blocking()) { g.sound.hush(false); g.keys.clear(); g.canvas.focus(); } }, g.reduce || quiet ? 0 : d.matches('.h-page') ? 420 : 260);
   }
   touch() {
     const g = this.g; if (matchMedia('(any-pointer: coarse)').matches) g.pad = new Touch(g, $('.h-stick'), { jump: $('.h-jump'), boost: $('.h-boost') });
@@ -154,8 +155,12 @@ export class UI {
       const roll = () => { const on = W.scrollY > 24; d.classList.toggle('sc', on); d.querySelectorAll('.pg-bar > :not(b)').forEach((e) => e.classList.toggle('is-min', on)); };
       const sync = () => { try { const at = W.location.pathname.replace(/\/+$/, ''); first ||= at; site.href = W.location.href; if (W.document.title) name.textContent = W.document.title.split(/ [-|\u00b7] /)[0]; up = at === first ? null : W.document.querySelector<HTMLElement>('.back-link'); const t = up?.textContent?.trim() || home; if (said.textContent !== t) said.textContent = t; roll(); } catch { clearInterval(this.pageTick); } };
       sync(); clearInterval(this.pageTick); this.pageTick = window.setInterval(() => (d.open ? sync() : clearInterval(this.pageTick)), 400); W.addEventListener('scroll', roll, { passive: true }); W.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.defaultPrevented && !W.document.querySelector('dialog[open], body.modal-open, body.modal-active, body.menu-open')) this.shut(d); }); } catch { /* it moved to another site */ } f.focus(); };
-    d.classList.remove('in'); this.open(d); if (this.panelBox.open) setTimeout(() => this.shut(this.panelBox, true), 500); setTimeout(() => { if (d.open && !d.classList.contains('out')) g.paused = true; }, 750);
+    d.classList.remove('in'); this.openPage(d); if (this.cvBox.open) this.shut(this.cvBox);
   }
+  /** Once a page covers the world, what was open before it goes and the world holds still. */
+  openPage(d: HTMLDialogElement) { this.open(d); if (this.panelBox.open) setTimeout(() => this.shut(this.panelBox, true), 500); setTimeout(() => { if (d.open && !d.classList.contains('out')) this.g.paused = true; }, 750); }
+  /** The CV in its own popup, or the card that counts down and then saves it. */
+  cv(save = false) { import('./cv').then((m) => (save ? m.keepCv(this) : m.showCv(this)), () => this.toast('That did not load. Please try again.')); }
   project(slug: string) { const p = this.data.projects[slug]; if (p) this.page(p.href, p.title, p.accent); }
   /** A grid to choose from. */
   grid(kicker: string, title: string, intro: string, items: { t: string; s?: string; img?: string; run?: () => void; href?: string; fit?: boolean }[]) {

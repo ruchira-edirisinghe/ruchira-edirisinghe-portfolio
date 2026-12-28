@@ -1,8 +1,10 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { CONFETTI } from '@/lib/confetti';
 import { lockScroll, unlockScroll } from '@/lib/scroll-lock';
 import { sfxClick } from '@/lib/sfx';
+import '@/styles/download-card.css';
 
 export interface Slide {
   thumb: string;
@@ -23,7 +25,8 @@ export interface Slide {
  * in over it. Esc, the close button or a click on the backdrop closes it, and
  * focus goes back to the piece that opened it. On a downloadable collection
  * the Download button first shows a thank-you card that counts down from 3
- * and then starts the download (DownloadCard below). Styles: graphic.css.
+ * and then starts the download (DownloadCard below). Styles: graphic.css
+ * and download-card.css.
  */
 export default function Lightbox({ slides, index, accent, download, noun = 'image', phone = false, onIndex, onClose }: {
   slides: Slide[];
@@ -160,22 +163,6 @@ export default function Lightbox({ slides, index, accent, download, noun = 'imag
     document.body,
   );
 }
-
-/** Neon confetti for the thank-you: the site's accent colours, fanned out
- *  from the ring. Positions are fixed per index so every burst looks the same. */
-const CONFETTI_COLOURS = ['#5ce0ff', '#bc6fff', '#ff6bd5', '#6dff8a', '#ffd166'];
-const CONFETTI = Array.from({ length: 28 }, (_, i) => {
-  const angle = (i / 28) * Math.PI * 2 + (i % 2 ? 0.11 : -0.07);
-  const dist = 90 + ((i * 37) % 70);
-  return {
-    x: Math.round(Math.cos(angle) * dist),
-    y: Math.round(Math.sin(angle) * dist * 0.8 - 20),
-    r: (i * 53) % 360,
-    c: CONFETTI_COLOURS[i % CONFETTI_COLOURS.length],
-    d: (i % 7) * 25,
-    round: i % 3 === 0,
-  };
-});
 
 /** The card shown when a piece downloads: a ring counts down 3, 2, 1, then
  *  the download starts and the card turns into a thank-you, with a confetti
