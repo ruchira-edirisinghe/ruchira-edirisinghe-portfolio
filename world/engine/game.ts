@@ -101,7 +101,7 @@ export class Game {
   stand(x: number, z: number, yaw: number) { const p = this.player; p.pos.set(x, this.w.ground(x, z), z); if (this.board?.on) p.pos.y = this.board.base(x, z, p.pos.y); p.yaw = yaw; this.halt(); p.air = false; this.view.yaw = yaw; this.view.pitch = this.w.cam.pitch; this.view.dist = this.w.cam.dist; this.view.snap = true; if (this.blur) this.blur.first = true; }
 
   /** Forgets every movement, so nobody arrives still running. */
-  halt() { const p = this.player, a = p.actor; p.vel.set(0, 0, 0); p.speed = p.step = p.sq = p.sv = p.lean = p.tilt = p.still = p.wish = 0; this.keys.clear(); this.stick.x = this.stick.y = 0; if (a?.mixer) { a.busy = 0; a.mixer.stopAllAction(); a.cur = ''; a.play(this.board?.on ? 'Ride' : 'Idle', 0); a.mixer.update(0); } }
+  halt() { const p = this.player, a = p.actor; p.vel.set(0, 0, 0); p.speed = p.step = p.sq = p.sv = p.lean = p.tilt = p.still = p.wish = 0; this.keys.clear(); this.stick.x = this.stick.y = 0; if (a?.mixer) { a.busy = 0; a.mixer.stopAllAction(); a.cur = ''; a.play(this.board?.on ? 'Ride' : 'Idle', 0); a.animate(0); } }
   /** Through a gate: a step into it, a breath of soft light, and down from above on the other side. */
   async travel(id: string, at?: string) {
     if (['dive', 'travel', 'arrive'].includes(this.mode)) return; const from = this.w.id; if (id === from) { if (at) this.goto(at); return; }
@@ -200,7 +200,7 @@ export class Game {
     // weight: a spring for landings, a lean into turns and starts
     p.sv += (-p.sq * 190 - p.sv * 17) * dt; p.sq = clamp(p.sq + p.sv * dt, -.2, .12); let sp = (p.yaw - y0) / Math.max(dt, .001); if (Math.abs(sp) > 20) sp = 0; p.lean = lerp(p.lean, clamp(-sp * p.speed * .011, -.2, .2), clamp(dt * 7)); p.tilt = lerp(p.tilt, clamp((want - p.speed) * .03, -.12, .16) + (p.air ? .06 : 0), clamp(dt * 6));
     if (a.busy > 0 && (p.speed > .5 || p.air)) a.busy = 0; if (a.busy > 0) a.busy -= dt; else a.play(p.air ? 'Air' : p.speed > 2.9 ? 'Run' : p.speed > .25 ? 'Walk' : p.still > 9 && a.acts.Look ? 'Look' : 'Idle', .2); p.still = p.speed > .2 || p.air ? 0 : p.still + dt; if (p.still > 17) p.still = 0; if (this.mode === 'talk' && a.busy <= 0) a.play(Math.sin(this.clock * .5) > .1 && a.acts.Talk ? 'Talk' : 'Idle', .35);
-    const act = a.acts[a.cur]; if (act) act.timeScale = a.cur === 'Walk' ? clamp(p.speed / 1.35, .6, 1.9) : a.cur === 'Run' ? clamp(p.speed / 3.3, .8, 1.8) : 1; a.mixer!.update(dt); this.pose();
+    const act = a.acts[a.cur]; if (act) act.timeScale = a.cur === 'Walk' ? clamp(p.speed / 1.35, .6, 1.9) : a.cur === 'Run' ? clamp(p.speed / 3.3, .8, 1.8) : 1; a.animate(dt); this.pose();
     p.step += p.speed * dt; if (p.step > (p.speed > 2.9 ? 1.05 : .62) && !p.air) { p.step = 0; const s = this.under(); this.sound.step(s, p.speed > 2.9); if (p.speed > 2.9 || s === 'wet' || s === 'snow' || s === 'sand') this.dust(p.speed > 2.9 ? 3 : 2); }
   }
   private stuck = 0; turnRound = 0;
@@ -217,7 +217,7 @@ export class Game {
   pose() {
     const p = this.player, a = p.actor!; if (this.board?.on) return this.board.pose(); a.root.position.copy(p.pos); a.root.rotation.set(p.tilt, p.yaw, p.lean, 'YXZ'); a.root.scale.set(1 - p.sq * .45, 1 + p.sq, 1 - p.sq * .45); const h = a.bones.Head; let x = 0, y = 0;
     if (this.mode === 'gate' && this.mouse.on) { x = clamp((this.mouse.x / innerWidth - (this.manX ?? .5)) * 1.5, -.7, .7); y = clamp((this.mouse.y / innerHeight - .4) * .8, -.3, .35); } else if (this.focus && this.mode === 'play') { const f = this.focus.at; let q = (Math.atan2(f.x - p.pos.x, f.z - p.pos.z) - p.yaw) % (Math.PI * 2); if (q > Math.PI) q -= Math.PI * 2; if (q < -Math.PI) q += Math.PI * 2; x = Math.abs(q) < 1.6 ? clamp(q, -.7, .7) : 0; }
-    p.hx = lerp(p.hx, x, .09); p.hy = lerp(p.hy, y, .09); if (h && (Math.abs(p.hx) > .005 || Math.abs(p.hy) > .005)) { h.parent!.updateWorldMatrix(true, false); const q = h.parent!.getWorldQuaternion(new T.Quaternion()).invert(), up = new T.Vector3(0, 1, 0).applyQuaternion(q), side = new T.Vector3(Math.cos(p.yaw), 0, -Math.sin(p.yaw)).applyQuaternion(q); h.quaternion.premultiply(new T.Quaternion().setFromAxisAngle(up, p.hx)).premultiply(new T.Quaternion().setFromAxisAngle(side, p.hy)); }
+    p.hx = lerp(p.hx, x, .09); p.hy = lerp(p.hy, y, .09); if (h && (Math.abs(p.hx) > .005 || Math.abs(p.hy) > .005)) { a.root.updateMatrixWorld(); a.bend(h, SIDE.set(0, 1, 0), p.hx); a.bend(h, SIDE.set(Math.cos(p.yaw), 0, -Math.sin(p.yaw)), p.hy); }
   }
   manX?: number;
   /** The first screen: the astronaut stands in front of the camera, which later simply follows. */
@@ -243,7 +243,7 @@ export class Game {
   draw(dt: number) { if (this.resized) { this.resized = false; this.size(); } const r = this.r; r.info.reset(); const sm = r.shadowMap; sm.autoUpdate = true; this.scene.matrixWorldAutoUpdate = false; this.scene.updateMatrixWorld(); this.w.sift?.update(this.cam, this.q.fine ? 1 : .6, this.cut); this.cut = false; if (this.q.mirror && this.opt.mirror && this.w.mirror && this.w.mirror.render(r, this.scene, this.cam, this.q.mirror)) sm.autoUpdate = false; this.comp.render(dt); }
   loop = (now: number) => {
     requestAnimationFrame(this.loop); if (document.hidden || this.paused) return; const raw = this.last ? (now - this.last) / 1000 : .016; this.last = now; const dt = Math.min(raw, .05); this.clock += dt; ticks.forEach((t) => (t.value = this.clock));
-    if (!this.w) return; if (this.mode !== 'travel') { if (this.mode === 'play' || this.mode === 'talk') this.move(dt); else if (this.drinking) this.drinking.update(dt); else if (this.player.actor) { const a = this.player.actor; if (a.busy > 0) { a.busy -= dt; if (a.busy <= 0) a.play('Idle', .4); } a.mixer?.update(dt); this.pose(); }
+    if (!this.w) return; if (this.mode !== 'travel') { if (this.mode === 'play' || this.mode === 'talk') this.move(dt); else if (this.drinking) this.drinking.update(dt); else if (this.player.actor) { const a = this.player.actor; if (a.busy > 0) { a.busy -= dt; if (a.busy <= 0) a.play('Idle', .4); } a.animate(dt); this.pose(); }
       this.w.phys.step(dt, this.player.pos); this.puffs.update(dt); this.board?.idle(this.clock); if (this.ring.visible) { this.ringT += dt * 1.8; const k = this.ringT; this.ring.scale.setScalar(.15 + .45 * (1 - Math.pow(1 - clamp(k), 3))); (this.ring.material as T.MeshBasicMaterial).opacity = clamp(1.2 - k); if (k > 1.2) this.ring.visible = false; }
       for (const a of this.w.actors) a.update(dt, this.clock, this.mode === 'gate' ? FAR : this.player.pos); for (const f of this.w.tick) f(dt, this.clock); this.w.lamps?.update(this.mode === 'gate' || this.mode === 'shot' ? this.view.look : this.player.pos, dt); this.ahead(dt); if (this.mode === 'play') this.nearest(); this.showWay(dt); this.camera(dt); const s = this.w.sun; if (s) { const c = this.mode === 'play' || this.mode === 'talk' || this.mode === 'arrive' || this.mode === 'drink' ? this.player.pos : this.view.look; s.target.position.set(Math.round(c.x), Math.round(c.y), Math.round(c.z)); s.position.copy(s.target.position).addScaledVector(s.userData.dir, 70); } if (this.mouse.on && this.frames % 3 === 0 && (this.mode === 'play' || this.mode === 'gate') && !this.mouse.down) this.hover = this.pick(this.mouse.x, this.mouse.y); this.frames++; if (this.blur) this.blur.who.copy(this.player.pos); this.sound.ears(this.cam.position, this.cam.getWorldDirection(DIR)); this.ui.frame(); this.draw(dt); this.adapt(raw); }
   };
@@ -252,5 +252,5 @@ export class Game {
   /** Keeps the frame rate up. The picture gets a little softer at once if it must, and never flips back and forth; anything heavier waits for the next gate. */
   adapt(dt: number) { if (!this.auto || this.frames < 90 || dt > .25) return; this.ft.push(dt); if (this.ft.length < 60) return; const m = this.ft.sort((a, b) => a - b)[36]; this.ft = []; if (m < 1 / 50) return; if (this.scale > .62) { this.scale = Math.max(.6, this.scale - .13); this.resized = true; this.frames = 30; } else if (this.tier !== 'low') this.dropTier = true; }
 }
-const FAR = new T.Vector3(1e4, 0, 1e4), DIR = new T.Vector3();
+const FAR = new T.Vector3(1e4, 0, 1e4), DIR = new T.Vector3(), SIDE = new T.Vector3();
 export { model };
