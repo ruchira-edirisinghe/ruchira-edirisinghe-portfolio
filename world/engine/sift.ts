@@ -6,7 +6,8 @@ import { ease, follow, type Steps } from './lod';
 /** The layer the floor mirrors look at. */
 export const MIRROR = 1;
 /** Everything there is to know about one thing in order to leave it out: how big and how far it is, which version of it is drawn and whether something hides it. */
-export interface Entry { o: any; c: T.Vector3; r: number; size: number; near: number; n: number; at: number; tris: number; box: T.Box3 | null; on: boolean; small: boolean; /** How often in a row it was found behind something. */ gone: number; step: number; k: number; set: () => void }
+export interface Entry { o: any; c: T.Vector3; r: number; size: number; near: number; room: Room | null; n: number; at: number; tris: number; box: T.Box3 | null; on: boolean; small: boolean; /** How often in a row it was found behind something. */ gone: number; step: number; k: number; set: () => void }
+interface Room { sees: (eye: T.Vector3) => boolean; open: boolean; /** What is drawn whichever way one looks, and so has no entry. */ rest: any[] }
 const V = new T.Vector3();
 /** Whether a thing has so many triangles that a plainer version is worth having. */
 export const heavy = (o: any) => { const g = o.geometry as T.BufferGeometry, m = o.material; return !!o.isMesh && !o.isSkinnedMesh && o.frustumCulled !== false && !o.userData.near && o.onBeforeRender === T.Object3D.prototype.onBeforeRender && !Array.isArray(m) && (m.isMeshStandardMaterial || m.isMeshBasicMaterial) && (g.index?.count ?? g.attributes.position.count) / 3 >= 1400 && !Object.keys(g.morphAttributes).length; };
@@ -17,20 +18,22 @@ export const heavy = (o: any) => { const g = o.geometry as T.BufferGeometry, m =
  * this costs next to nothing.
  */
 export class Sift {
-  all: Entry[] = []; private i = 0;
+  all: Entry[] = []; private i = 0; private rooms = new Map<string, Room>();
   constructor(private w: World) { const root = w.root; root.updateMatrixWorld(true); root.traverse((o) => { if (!o.userData.joined) this.add(o); }); }
   add(o: any) {
-    o.layers.enable(MIRROR); if (!o.isMesh || o.isSkinnedMesh || o.frustumCulled === false) return;
+    o.layers.enable(MIRROR); if (!o.isMesh || o.isSkinnedMesh || o.frustumCulled === false) { this.room(o.userData.room)?.rest.push(o); return; }
     const g = o.geometry as T.BufferGeometry; if (!g.boundingSphere) g.computeBoundingSphere(); const s = o.isInstancedMesh ? (o.boundingSphere ?? (o.computeBoundingSphere(), o.boundingSphere)) : g.boundingSphere!, k = o.matrixWorld.getMaxScaleOnAxis(); if (!(s.radius > 0) || !isFinite(s.radius)) return;
     const n = o.isInstancedMesh ? o.count : 0, tris = (g.index?.count ?? g.attributes.position.count) / 3, stays = this.w.baked?.still.includes(o) || !o.castShadow; let box: T.Box3 | null = null; if (stays && !this.w.lean?.moves.has(o)) { if (o.isInstancedMesh) { if (!o.boundingBox) o.computeBoundingBox(); box = o.boundingBox.clone(); } else { if (!g.boundingBox) g.computeBoundingBox(); box = g.boundingBox!.clone(); } box!.applyMatrix4(o.matrixWorld).expandByScalar(.35 + s.radius * k * .03); }
-    const e: Entry = { o, c: s.center.clone(), r: s.radius * k, size: (o.userData.size ?? (o.isInstancedMesh ? g.boundingSphere!.radius * 1.6 : s.radius)) * k, near: o.userData.near ?? 0, n, at: mark(o), tris: tris * Math.max(1, n), box, on: true, small: false, gone: 0, step: -1, k: o.isInstancedMesh ? 1 : k, set: () => { o.layers.mask = !e.on || o.userData.away ? 0 : (e.gone > 2 ? 0 : 1) | (e.small ? 0 : 2); } }; this.all.push(e);
+    const e: Entry = { o, c: s.center.clone(), r: s.radius * k, size: (o.userData.size ?? (o.isInstancedMesh ? g.boundingSphere!.radius * 1.6 : s.radius)) * k, near: o.userData.near ?? 0, room: this.room(o.userData.room), n, at: mark(o), tris: tris * Math.max(1, n), box, on: true, small: false, gone: 0, step: -1, k: o.isInstancedMesh ? 1 : k, set: () => { o.layers.mask = !e.on || o.userData.away || e.room?.open === false ? 0 : (e.gone > 2 ? 0 : 1) | (e.small ? 0 : 2); } }; this.all.push(e);
   }
+  private room(id?: string) { if (!id) return null; let q = this.rooms.get(id); if (!q) this.rooms.set(id, (q = { sees: this.w.rooms[id].sees, open: true, rest: [] })); return q; }
   /** Has plainer versions made of everything heavy, one after another, while the world is already being walked in. */
   async plainer(rest: () => Promise<void>) {
     for (const e of [...this.all]) { if (e.near || !heavy(e.o)) continue; await rest(); await ease(e.o.geometry, !!e.o.userData.piece); if (e.o.geometry.userData.steps) follow(e.o, e); }
   }
   /** `fine` is how much smaller than usual a thing may be and still be drawn, `px` how many points on the screen a metre takes up a metre away. */
   update(cam: T.Camera, fine: number, px: number, everything = false) {
+    for (const q of this.rooms.values()) { const s = q.sees(cam.position); if (s !== q.open) { q.open = s; for (const e of this.all) if (e.room === q) e.set(); for (const o of q.rest) o.layers.mask = s ? 1 | (1 << MIRROR) : 0; } }
     this.w.lean?.watch(); const n = this.all.length, m = everything ? n : Math.min(n, Math.ceil(n / 8));
     for (let j = 0; j < m; j++) {
       this.i = (this.i + 1) % n; const e = this.all[this.i], o = e.o, d = Math.max(.1, V.copy(e.c).applyMatrix4(o.matrixWorld).distanceTo(cam.position) - e.r), a = e.size / d; let on = a > .0017 / fine; const here = mark(o); if (here !== e.at) { e.at = here; e.box = null; e.gone = 0; this.w.baked?.wake(o); }

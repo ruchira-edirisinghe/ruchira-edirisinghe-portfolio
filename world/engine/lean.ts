@@ -25,10 +25,12 @@ export class Lean {
   private all: Joined[] = []; private i = 0; /** Called with whatever had to be taken out again. */ onOut: (o: T.Mesh) => void = () => {};
   constructor(private w: World, public moves: Set<T.Object3D>) {}
   async join() {
-    const { root } = this.w, by = new Map<string, T.Mesh[]>(), ids = new Map<unknown, number>(), id = (x: unknown) => ids.get(x) ?? (ids.set(x, ids.size), ids.size - 1); root.updateMatrixWorld(true);
+    const { root } = this.w, by = new Map<string, T.Mesh[]>(), ids = new Map<unknown, number>(), id = (x: unknown) => ids.get(x) ?? (ids.set(x, ids.size), ids.size - 1); root.updateMatrixWorld(true); const rooms = Object.entries(this.w.rooms);
+    if (rooms.length) root.traverse((o: any) => { if (!o.isMesh || o.isSkinnedMesh || !o.frustumCulled || o.userData.room || this.moves.has(o)) return; if (o.isInstancedMesh ? !o.boundingSphere : !o.geometry.boundingSphere) (o.isInstancedMesh ? o : o.geometry).computeBoundingSphere(); const s = o.isInstancedMesh ? o.boundingSphere : o.geometry.boundingSphere, k = s.radius * o.matrixWorld.getMaxScaleOnAxis(); P.copy(s.center).applyMatrix4(o.matrixWorld); for (const [id, q] of rooms) if (Math.hypot(P.x - q.x, P.z - q.z) + k < q.r + 1.5) o.userData.room = id; });
+    for (const a of this.w.actors) if (!a.s.path && !a.s.wander) for (const [id, q] of rooms) if (Math.hypot(a.root.position.x - q.x, a.root.position.z - q.z) < q.r) a.root.traverse((o) => (o.userData.room = id));
     root.traverse((o: any) => {
       if (!o.isMesh || o.isSkinnedMesh || o.isInstancedMesh || this.moves.has(o) || Array.isArray(o.material) || o.material.transparent || !o.frustumCulled || o.onBeforeRender !== still || o.customDepthMaterial || o.userData.near || o.userData.size || !shown(o) || o.geometry.drawRange.count !== Infinity || Object.keys(o.geometry.morphAttributes).length || o.matrixWorld.determinant() <= 0) return;
-      if (/\|(sw|blk|cl\b)/.test(o.material.customProgramCacheKey?.() ?? '')) return; const k = [id(o.material), +o.castShadow, +o.receiveShadow, o.renderOrder].join(); (by.get(k) ?? by.set(k, []).get(k)!).push(o);
+      if (/\|(sw|blk|cl\b)/.test(o.material.customProgramCacheKey?.() ?? '')) return; const k = [id(o.material), +o.castShadow, +o.receiveShadow, o.renderOrder, o.userData.room ?? ''].join(); (by.get(k) ?? by.set(k, []).get(k)!).push(o);
     });
     for (const list of by.values()) {
       const same = new Map<T.BufferGeometry, T.Mesh[]>(); for (const o of list) (same.get(o.geometry) ?? same.set(o.geometry, []).get(o.geometry)!).push(o); const rest: T.Mesh[] = [];
@@ -39,7 +41,7 @@ export class Lean {
     }
   }
   private cells(l: T.Mesh[], split: boolean) { if (!split) return [l]; const c = new Map<string, T.Mesh[]>(); for (const o of l) { if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); P.copy(o.geometry.boundingSphere!.center).applyMatrix4(o.matrixWorld); const k = Math.round(P.x / CELL) + ',' + Math.round(P.z / CELL); (c.get(k) ?? c.set(k, []).get(k)!).push(o); } return [...c.values()]; }
-  private like(q: T.Mesh, o: T.Mesh) { q.castShadow = o.castShadow; q.receiveShadow = o.receiveShadow; q.renderOrder = o.renderOrder; this.w.root.add(q); if (q.matrixAutoUpdate) q.updateMatrix(); q.matrixAutoUpdate = false; q.updateMatrixWorld(true); }
+  private like(q: T.Mesh, o: T.Mesh) { q.castShadow = o.castShadow; q.receiveShadow = o.receiveShadow; q.renderOrder = o.renderOrder; if (o.userData.room) q.userData.room = o.userData.room; this.w.root.add(q); if (q.matrixAutoUpdate) q.updateMatrix(); q.matrixAutoUpdate = false; q.updateMatrixWorld(true); }
   /** Sets a thing aside: it keeps its place in the world but is no longer walked past on every frame. */
   private hold(o: T.Mesh, out: () => void) { this.all.push({ o, at: mark(o), mat: o.material, out }); const c = o.parent!.children, i = c.indexOf(o); if (!o.children.length && i >= 0) c.splice(i, 1); o.userData.joined = true; o.layers.mask = 0; }
   private copies(l: T.Mesh[]) {

@@ -1,5 +1,7 @@
 {
  "station": [
+  "/world/img/door-site.webp",
+  "/world/img/door-world.webp",
   "/world/img/projects/aether-dynasty/cover-thumb.webp",
   "/world/img/projects/catalogie/cover-thumb.webp",
   "/world/img/projects/deadshot/cover-thumb.webp",
@@ -51,6 +53,13 @@
  ],
  "library": [
   "/world/img/about/portrait.webp",
+  "/world/img/about/zenitron.webp",
+  "/world/img/door-site.webp",
+  "/world/img/door-world.webp",
+  "/world/img/projects/dons-verdict/cover-thumb.webp",
+  "/world/img/projects/glacier-glide/cover-thumb.webp",
+  "/world/img/projects/mergio/cover-thumb.webp",
+  "/world/img/projects/void-armada/cover-thumb.webp",
   "/world/m/armchair.glb",
   "/world/m/bust.glb",
   "/world/m/candleh.glb",
@@ -91,6 +100,8 @@
   "/world/t/medieval_blocks_02_n.webp"
  ],
  "sea": [
+  "/world/img/door-site.webp",
+  "/world/img/door-world.webp",
   "/world/img/experience/design.webp",
   "/world/img/experience/funextreme.webp",
   "/world/img/experience/pearson.webp",
@@ -131,6 +142,8 @@
   "/world/t/rock_face_03_n.webp"
  ],
  "colombo": [
+  "/world/img/door-site.webp",
+  "/world/img/door-world.webp",
   "/world/img/projects/aether-dynasty/home.s.webp",
   "/world/img/projects/car-racing/title.s.webp",
   "/world/img/projects/collapse-factor/title-screen.s.webp",
@@ -217,6 +230,8 @@
   "/world/t/slate_floor_n.webp"
  ],
  "ice": [
+  "/world/img/door-site.webp",
+  "/world/img/door-world.webp",
   "/world/img/projects/agent/cover-thumb.webp",
   "/world/img/projects/argus/cover-thumb.webp",
   "/world/img/projects/catalogie/cover-thumb.webp",
@@ -348,6 +363,8 @@
   "/world/img/artworks/other-stuff/new-magazine.s.webp",
   "/world/img/artworks/otisruby.s.webp",
   "/world/img/artworks/spidey.s.webp",
+  "/world/img/door-site.webp",
+  "/world/img/door-world.webp",
   "/world/m/p/blip.glb",
   "/world/m/p/curator.glb",
   "/world/m/p/deer.glb",
@@ -380,6 +397,8 @@
   "/world/t/rock_face_03_n.webp"
  ],
  "signal": [
+  "/world/img/door-site.webp",
+  "/world/img/door-world.webp",
   "/world/m/chair.glb",
   "/world/m/firepit.glb",
   "/world/m/generator.glb",
