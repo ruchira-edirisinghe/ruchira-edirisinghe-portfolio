@@ -5,7 +5,14 @@ import { clone as skinClone } from 'three/addons/utils/SkeletonUtils.js';
 
 /** One place that loads and remembers models and textures. */
 const gltf = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-const texLoader = new T.TextureLoader();
+const texLoader = new T.TextureLoader(), canBitmap = typeof createImageBitmap === 'function' && !/^((?!chrome|android).)*safari/i.test(navigator.userAgent);
+/** Which worlds use each picture, so leaving one keeps what another still needs. */
+const owners = new Map<string, Set<string>>(); let owner = ''; export const own = (id: string) => { owner = id; };
+const mark = (key: string) => (owners.get(key) ?? owners.set(key, new Set()).get(key)!).add(owner);
+/** Fetches a picture and unpacks it away from the main thread. */
+async function picture(url: string): Promise<{ image: any; flip: boolean }> { if (!canBitmap) { const image = (await texLoader.loadAsync(url)).image as HTMLImageElement; await image.decode?.().catch(() => {}); return { image, flip: true }; } const r = await fetch(url); if (!r.ok) throw new Error(url); return { image: await createImageBitmap(await r.blob(), { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }), flip: false }; }
+/** A plain image, for drawing onto a canvas. */
+export const photo = (url: string) => track(new Promise<HTMLImageElement>((f, no) => { const i = new Image(); i.onload = () => f(i); i.onerror = () => no(new Error(url)); i.src = url; }));
 const models = new Map<string, Promise<GLTF>>();
 const textures = new Map<string, T.Texture>();
 const ready = new Map<T.Texture, Promise<unknown>>();
@@ -28,10 +35,11 @@ export const settled = async () => { while (waiting.length) await Promise.all(wa
 const tidy = (g: GLTF) => { for (const c of g.animations) c.tracks = c.tracks.filter((t) => !/Nub\.|Footsteps\.|\.scale$/.test(t.name)); return g; };
 export const model = (name: string) => {
   let p = models.get(name);
-  if (!p) { p = track(gltf.loadAsync(`/world/m/${name}.glb`).then(tidy)); models.set(name, p); }
+  if (!p) { p = track(gltf.loadAsync(`/world/m/${name}.glb`).then(tidy).then((g) => { g.scene.traverse((o: any) => { if (o.geometry) o.geometry.userData.keep = true; }); return g; })); models.set(name, p); }
   return p;
 };
 
+const boxes = new Map<string, T.Box3>();
 /** A copy of a model, scaled so it stands `height` tall with its feet at 0. */
 export async function spawnModel(name: string, height?: number, by: 'y' | 'max' = 'y') {
   const g = await model(name);
@@ -39,7 +47,7 @@ export async function spawnModel(name: string, height?: number, by: 'y' | 'max' 
   if (!g) return { root, clips: [] as T.AnimationClip[], size: new T.Vector3(1, 1, 1) };
   const o = skinClone(g.scene) as T.Object3D;
   o.updateMatrixWorld(true);
-  const b = new T.Box3().setFromObject(o, true), s = b.getSize(new T.Vector3());
+  let b = boxes.get(name); if (!b) boxes.set(name, (b = new T.Box3().setFromObject(o, true))); const s = b.getSize(new T.Vector3());
   const k = height ? height / (by === 'y' ? s.y : Math.max(s.x, s.y, s.z)) : 1;
   o.scale.multiplyScalar(k);
   const c = b.getCenter(new T.Vector3());
@@ -54,14 +62,14 @@ export async function spawnModel(name: string, height?: number, by: 'y' | 'max' 
 }
 
 export const texture = (url: string, srgb = true, onload?: (t: T.Texture) => void) => {
-  let t = textures.get(url);
+  mark(url); let t = textures.get(url);
   if (t) { if (onload) { const have = t; if (t.image) onload(t); else ready.get(t)?.then(() => onload(have)); } return t; }
   t = new T.Texture();
   t.colorSpace = srgb ? T.SRGBColorSpace : T.NoColorSpace;
   t.anisotropy = aniso;
   textures.set(url, t);
   const tex = t;
-  ready.set(tex, track(texLoader.loadAsync(url).then((r) => { tex.image = r.image; tex.needsUpdate = true; onload?.(tex); })));
+  ready.set(tex, track(picture(url).then((r) => { tex.image = r.image; tex.flipY = r.flip; tex.needsUpdate = true; onload?.(tex); })));
   return t;
 };
 
@@ -70,12 +78,12 @@ export const surface = (id: string, tile = 2) => {
   const get = (k: string, srgb: boolean) => {
     const base = texture(`/world/t/${id}_${k}.webp`, srgb);
     const key = `${id}_${k}@${tile}`;
-    let c = textures.get(key);
+    mark(key); let c = textures.get(key);
     if (!c) {
       c = base.clone(); c.wrapS = c.wrapT = T.RepeatWrapping; c.repeat.setScalar(1 / tile);
       textures.set(key, c);
       const dst = c;
-      ready.get(base)?.then(() => { if (base.image) dst.needsUpdate = true; });
+      ready.get(base)?.then(() => { if (base.image) { dst.flipY = base.flipY; dst.needsUpdate = true; } });
     }
     return c;
   };
@@ -83,23 +91,20 @@ export const surface = (id: string, tile = 2) => {
   return { map: get('d', true), normalMap: get('n', false), roughnessMap: a, aoMap: a, metalnessMap: a };
 };
 
-/** Frees the GPU copies of everything below `root`; sources stay cached for a quick return. */
-export function dispose(root: T.Object3D) {
+/** Frees a world's shapes and the pictures only it used. Materials are kept: they are small, and dropping them would throw away compiled shaders. */
+export function dispose(root: T.Object3D, id: string) {
   const seen = new Set<any>();
   root.traverse((o: any) => {
-    if (o.geometry && !seen.has(o.geometry)) { seen.add(o.geometry); o.geometry.dispose(); }
+    if (o.geometry && !o.geometry.userData.keep && !seen.has(o.geometry)) { seen.add(o.geometry); o.geometry.dispose(); }
     for (const m of [o.material].flat()) if (m && !seen.has(m)) {
       seen.add(m);
-      for (const k of ['map', 'normalMap', 'roughnessMap', 'emissiveMap', 'aoMap', 'metalnessMap']) m[k]?.dispose?.();
-      for (const u of Object.values<any>(m.uniforms ?? {})) if (u?.value?.isTexture) u.value.dispose();
-      m.dispose();
+      for (const k of ['map', 'normalMap', 'roughnessMap', 'emissiveMap', 'aoMap', 'metalnessMap']) if (m[k]?.isCanvasTexture) m[k].dispose();
     }
     if (o.isInstancedMesh) o.dispose();
     if (o.isSkinnedMesh) o.skeleton.dispose();
     if (o.isLight) o.dispose?.();
   });
-  // Anything still wanted is uploaded again the next time it is drawn.
-  textures.forEach((t) => t.dispose());
+  for (const [k, w] of owners) if (w.delete(id) && !w.size) { textures.get(k)?.dispose(); textures.delete(k); owners.delete(k); }
 }
 
 /** Plant and rock scans come as a row of variants: this cuts the row into single pieces standing on their own origin. */
