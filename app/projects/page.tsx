@@ -3,6 +3,7 @@ import { pageMeta } from '@/lib/seo';
 import '@/styles/projects/projects.css';
 import '@/styles/projects/projects-hub.css';
 import ProjectsHubClient from '@/components/pages/ProjectsHubClient';
+import CrumbJsonLd from '@/components/CrumbJsonLd';
 
 export const metadata: Metadata = pageMeta('/projects/', {
   title: 'Projects - Ruchira Edirisinghe',
@@ -11,5 +12,5 @@ export const metadata: Metadata = pageMeta('/projects/', {
 });
 
 export default function ProjectsPage() {
-  return <ProjectsHubClient />;
+  return <><CrumbJsonLd trail={[{ name: 'Projects', route: '/projects/' }]} /><ProjectsHubClient /></>;
 }

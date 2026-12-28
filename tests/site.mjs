@@ -20,6 +20,9 @@ for (const p of pages) {
 }
 for (const f of ['home/index.html', '404.html', 'sitemap.xml', 'robots.txt', '_headers', 'world/data.json', 'world/letters.json', 'world/og.jpg']) if (!existsSync(join(root, f))) bad.push(`${f} is missing`);
 const map = readFileSync(join(root, 'sitemap.xml'), 'utf8'); for (const [, u] of map.matchAll(/<loc>https?:\/\/[^/]+([^<]*)/g)) if (!existsSync(file(u))) bad.push(`the sitemap lists ${u}`);
+// what search engines read
+const titles = new Map(), at = (p) => p.slice(root.length).replace(/\\/g, '/').replace(/index\.html$/, '');
+for (const p of pages) { const h = readFileSync(p, 'utf8'); if (/name="robots" content="[^"]*noindex/.test(h) || /404|errors|^\/_/.test(at(p))) continue; const t = h.match(/<title>([^<]+)/)?.[1], c = h.match(/rel="canonical" href="https?:\/\/[^/"]+([^"]*)"/)?.[1]; if (titles.has(t)) say(p, `has the same title as ${titles.get(t)}`); titles.set(t, at(p)); if (c !== base + at(p)) say(p, `its canonical address is ${c}`); if (!/name="description" content="[^"]{50,}/.test(h)) say(p, 'no description'); for (const [, j] of h.matchAll(/<script type="application\/ld\+json">([^<]*)/g)) try { JSON.parse(j); } catch { say(p, 'its structured data does not parse'); } }
 if (!/\/home\/<\/loc>/.test(map)) bad.push('the sitemap has no /home/');
 
 // everything the 3D world points at

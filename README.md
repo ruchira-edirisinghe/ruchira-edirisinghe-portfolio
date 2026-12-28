@@ -62,12 +62,13 @@ talk to, and the borrowed parts are listed in [CREDITS.md](CREDITS.md) and under
 
 | Do this | On a computer | On a phone |
 |---|---|---|
-| Walk | <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd>, hold <kbd>Shift</kbd> to boost | Left stick, bolt button to boost |
-| Look | Drag | Drag |
+| Walk | <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd>, hold <kbd>Shift</kbd> to boost | Left thumb anywhere on the left side, push further to run, **Boost** to go faster |
+| Look | Drag, scroll to come closer | Drag on the right, pinch to come closer |
 | Use or talk | <kbd>E</kbd>, or click it | Tap it |
-| Jump | <kbd>Space</kbd> | Arrow button |
-| Get on or off the skis or board | <kbd>F</kbd> | Board button |
-| Tricks in the air | <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> or <kbd>Space</kbd> while in the air | Flick the stick or tap the arrow while in the air |
+| Jump | <kbd>Space</kbd> | **Jump** button |
+| Get on or off the skis or board | <kbd>F</kbd> | **Ride** button |
+| Tricks in the air | <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> or <kbd>Space</kbd> while in the air | Flick the stick or tap **Jump** while in the air |
+| Leave a telescope | <kbd>Esc</kbd> | **Exit** button |
 | Map | <kbd>M</kbd> | Map button |
 
 There is a board for every world: skis on the ice, a surfboard on the sea and a skateboard or something odder
@@ -179,6 +180,8 @@ second terminal and open **http://localhost:4321**.
 | `npm run build` | Builds the website and the 3D world into `out/`. |
 | `npm test` | Checks every built page, link and 3D file. |
 | `npm run test:world` | Walks through all seven worlds in a browser. Serve `out/` first. `ONLY=ice,sea` walks through just those. |
+| `npm run needs:world` | Writes down which files each world loads, so they are fetched together. Run it after adding models or pictures, with `dev:world` running. |
+| `npm run solid:world` | Measures the scenery the visitor should not walk into. Run it after moving or adding scenery, with `dev:world` running. |
 | `npm run images:check` | Shows what the image optimiser would change, without changing anything. |
 | `npm run images` | Resizes images and creates the small `-card` versions. |
 | `npm run images:webp` | Converts images to WebP and updates every reference to them. |

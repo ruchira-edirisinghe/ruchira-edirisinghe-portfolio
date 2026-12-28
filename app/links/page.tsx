@@ -4,6 +4,7 @@ import '@/styles/quicklinks/quicklinks.css';
 import '@/styles/quicklinks/links-deck.css';
 import '@/styles/bento-cards.css';
 import QuicklinksClient from '@/components/pages/QuicklinksClient';
+import CrumbJsonLd from '@/components/CrumbJsonLd';
 
 export const metadata: Metadata = pageMeta('/links/', {
   title: 'Quick Links - Ruchira Edirisinghe',
@@ -12,5 +13,5 @@ export const metadata: Metadata = pageMeta('/links/', {
 });
 
 export default function LinksPage() {
-  return <QuicklinksClient />;
+  return <><CrumbJsonLd trail={[{ name: 'Quick Links', route: '/links/' }]} /><QuicklinksClient /></>;
 }

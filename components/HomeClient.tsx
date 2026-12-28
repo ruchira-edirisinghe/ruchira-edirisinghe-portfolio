@@ -69,7 +69,7 @@ export default function HomeClient() {
                 below the font stylesheet and the three.js chunk. */}
             <img
               id="hero-img"
-              src="/Images/mynew.webp"
+              src="/Images/mynew.webp?v=2"
               alt="Ruchira Edirisinghe"
               width={980}
               height={980}

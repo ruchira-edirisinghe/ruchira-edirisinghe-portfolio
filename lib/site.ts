@@ -11,11 +11,23 @@ export const SITE_URL = (
 // for the static pages), so the footer never needs a manual edit in January.
 export const COPYRIGHT_YEAR = new Date().getFullYear();
 
+/** The main pages, in the order they are offered. The start page links to them all. */
+export const PAGES = [
+  { name: 'About Me', route: '/about/', about: 'Background, skills and tools, and how I approach designing and building products.' },
+  { name: 'Experience', route: '/experience/', about: 'Where I have worked, with certifications, skills and education.' },
+  { name: 'Projects', route: '/projects/', about: 'UI/UX case studies, web products, games and graphic design.' },
+  { name: 'Development Projects', route: '/projects/development/', about: 'Apps, websites and games, designed and built.' },
+  { name: 'Graphic Projects', route: '/projects/graphic/', about: 'Logos, event posters, artwork and wallpapers.' },
+  { name: 'Contact', route: '/contact/', about: 'Email, WhatsApp, LinkedIn and more.' },
+  { name: 'Quick Links', route: '/links/', about: 'Every way to reach me in one place.' },
+] as const;
+
 export const PERSON = {
   name: 'Ruchira Edirisinghe',
   jobTitle: 'UI/UX Engineer & Game Developer',
+  description: 'Ruchira Edirisinghe is a UI/UX engineer and game developer from Sri Lanka who designs and builds web and mobile products and games.',
   email: 'ruchira.ed@proton.me',
-  image: '/Images/mynew.png',
+  image: '/Images/mynew.png?v=2',
   country: 'Sri Lanka',
   alumniOf: 'University of Plymouth',
   worksFor: ['FunExtreme Technology LLC', 'Techwire Lanka'],

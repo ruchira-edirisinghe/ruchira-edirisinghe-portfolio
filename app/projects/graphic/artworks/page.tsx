@@ -3,6 +3,7 @@ import { pageMeta } from '@/lib/seo';
 import '@/styles/projects/projects.css';
 import '@/styles/projects/graphic.css';
 import GalleryPage from '@/components/pages/galleries/GalleryPage';
+import CrumbJsonLd from '@/components/CrumbJsonLd';
 
 export const metadata: Metadata = pageMeta('/projects/graphic/artworks/', {
   title: 'Digital Artworks | Ruchira Edirisinghe',
@@ -11,5 +12,5 @@ export const metadata: Metadata = pageMeta('/projects/graphic/artworks/', {
 });
 
 export default function ArtworksPage() {
-  return <GalleryPage slug="artworks" />;
+  return <><CrumbJsonLd trail={[{ name: 'Projects', route: '/projects/' }, { name: 'Graphic Projects', route: '/projects/graphic/' }, { name: 'Artworks', route: '/projects/graphic/artworks/' }]} /><GalleryPage slug="artworks" /></>;
 }

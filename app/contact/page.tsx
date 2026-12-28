@@ -3,6 +3,7 @@ import { pageMeta } from '@/lib/seo';
 import '@/styles/contact/contact.css';
 import '@/styles/contact/contact-v2.css';
 import ContactClient from '@/components/pages/ContactClient';
+import CrumbJsonLd from '@/components/CrumbJsonLd';
 
 export const metadata: Metadata = pageMeta('/contact/', {
   title: 'Contact - Ruchira Edirisinghe',
@@ -11,5 +12,5 @@ export const metadata: Metadata = pageMeta('/contact/', {
 });
 
 export default function ContactPage() {
-  return <ContactClient />;
+  return <><CrumbJsonLd trail={[{ name: 'Contact', route: '/contact/' }]} /><ContactClient /></>;
 }
