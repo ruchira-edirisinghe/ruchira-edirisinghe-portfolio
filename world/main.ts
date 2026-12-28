@@ -2,6 +2,8 @@ import '../styles/cosmic.css';
 import '../styles/mode-switch.css';
 import type { Data, UI } from './ui';
 import type { Game } from './engine/game';
+import { early } from './engine/early';
+import { WORLDS } from './worlds';
 
 /**
  * The start: the website's liquid intro plays while the world really loads, then
@@ -9,7 +11,7 @@ import type { Game } from './engine/game';
  */
 const html = document.documentElement, $ = <E extends HTMLElement>(s: string) => document.querySelector<E>(s)!, gate = $('#gate'), status = $('#gate-status'), say = $('.g-say'), q = new URLSearchParams(location.search);
 const fail = (why: string) => { html.classList.add('no3d'); status.textContent = why; };
-const hasGL = () => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; } };
+const hasGL = () => 'WebGL2RenderingContext' in window;
 const wait = (ms: number) => new Promise((f) => setTimeout(f, ms));
 
 let step = (_: number) => {}; const marks: { at: number; go: () => void }[] = [];
@@ -32,11 +34,12 @@ addEventListener('pageshow', (e) => { if (e.persisted) location.reload(); });
 async function boot() {
   if (!hasGL()) { html.classList.remove('intro'); return fail('This browser cannot show the 3D world, but the website has everything.'); }
   let g!: Game, ui!: UI; const at = q.get('at') ?? '', [w, stop] = at.split('/');
+  const first = WORLDS.find((d) => d.id === w) ?? WORLDS[0]; early(first.id, true); void first.load();
   const world = (async () => {
     const data: Promise<Data> = fetch('/world/data.json').then((r) => r.json());
     const [{ Game }, { UI }] = await Promise.all([import('./engine/game'), import('./ui'), document.fonts.load('20px "Epic Pro"'), document.fonts.load('20px Burgundia'), document.fonts.load('600 20px Montserrat'), document.fonts.load("800 20px Gemunu", 'ක')]);
     g = new Game($<HTMLCanvasElement>('#world'), (q.get('q') as any) || undefined); ui = new UI(g); g.ui = ui; ui.onLoad = step; ui.leave = (h) => leave(g, h); ui.data = await data; (window as any).__g = g;
-    await g.open(g.def(w) ? w : 'station'); g.mode = 'gate'; requestAnimationFrame(g.loop); html.classList.add('ready'); status.textContent = '';
+    await g.open(first.id); g.mode = 'gate'; requestAnimationFrame(g.loop); html.classList.add('ready'); status.textContent = '';
   })();
   world.catch(() => html.classList.remove('intro')); await Promise.all([intro(world), world]);
 

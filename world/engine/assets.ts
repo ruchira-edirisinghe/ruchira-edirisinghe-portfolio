@@ -3,16 +3,16 @@ import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { clone as skinClone } from 'three/addons/utils/SkeletonUtils.js';
 
-declare const __MARKS__: Record<string, string>; const MARKS = __MARKS__;
+import { grab, marked } from './early';
 
 /** One place that loads and remembers models and textures. */
 const gltf = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-const texLoader = new T.TextureLoader(), canBitmap = typeof createImageBitmap === 'function' && !/^((?!chrome|android).)*safari/i.test(navigator.userAgent);
+const texLoader = new T.TextureLoader(); export const canBitmap = typeof createImageBitmap === 'function' && !/^((?!chrome|android).)*safari/i.test(navigator.userAgent);
 /** Which worlds use each picture, so leaving one keeps what another still needs. */
 const owners = new Map<string, Set<string>>(); let owner = ''; export const own = (id: string) => { owner = id; };
 const mark = (key: string) => (owners.get(key) ?? owners.set(key, new Set()).get(key)!).add(owner);
 /** Fetches a picture and unpacks it away from the main thread. */
-async function picture(url: string): Promise<{ image: any; flip: boolean }> { if (!canBitmap) { const image = (await texLoader.loadAsync(url)).image as HTMLImageElement; await image.decode?.().catch(() => {}); return { image, flip: true }; } const r = await fetch(url); if (!r.ok) throw new Error(url); return { image: await createImageBitmap(await r.blob(), { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }), flip: false }; }
+async function picture(url: string): Promise<{ image: any; flip: boolean }> { if (!canBitmap) { const image = (await texLoader.loadAsync(url)).image as HTMLImageElement; await image.decode?.().catch(() => {}); return { image, flip: true }; } return { image: await createImageBitmap(await grab(url), { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }), flip: false }; }
 /** A plain image, for drawing onto a canvas. */
 export const photo = (url: string) => track(new Promise<HTMLImageElement>((f, no) => { const i = new Image(); i.onload = () => f(i); i.onerror = () => no(new Error(url)); i.src = url; }));
 const models = new Map<string, Promise<GLTF>>();
@@ -25,7 +25,7 @@ let pending = 0, done = 0;
 const waiting: Promise<unknown>[] = [];
 export let onProgress: (f: number) => void = () => {};
 export const setProgress = (fn: (f: number) => void) => { onProgress = fn; };
-const track = <V>(p: Promise<V>): Promise<V> => {
+export const track = <V>(p: Promise<V>): Promise<V> => {
   pending++;
   const q = p.catch((e) => { console.warn('asset missing', e?.message ?? e); return null as V; }).then((v) => { done++; onProgress(done / pending); return v; });
   waiting.push(q);
@@ -37,7 +37,7 @@ export const settled = async () => { while (waiting.length) await Promise.all(wa
 const tidy = (g: GLTF) => { for (const c of g.animations) c.tracks = c.tracks.filter((t) => !/Nub\.|Footsteps\.|\.scale$/.test(t.name)); return g; };
 export const model = (name: string) => {
   let p = models.get(name);
-  if (!p) { p = track(gltf.loadAsync(`/world/m/${name}.glb?${MARKS[name] ?? ''}`).then(tidy).then((g) => { g.scene.traverse((o: any) => { if (o.geometry) o.geometry.userData.keep = true; }); return g; })); models.set(name, p); }
+  if (!p) { p = track(grab(marked(`/world/m/${name}.glb`)).then((b) => b.arrayBuffer()).then((b) => gltf.parseAsync(b, '/world/m/')).then(tidy).then((g) => { g.scene.traverse((o: any) => { if (o.geometry) o.geometry.userData.keep = true; }); return g; })); models.set(name, p); }
   return p;
 };
 
