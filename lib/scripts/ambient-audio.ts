@@ -135,6 +135,8 @@ function fadeTo(target: number, durationMs: number, pauseAtEnd = false) {
  * the music never restarts.
  */
 export function startAmbient(): Promise<boolean> {
+  // Shown over the 3D world, where the world's own music is already playing.
+  if (window.self !== window.top) return Promise.resolve(true);
   const a = getAudio();
   if (muted || !a.paused) { notify(); return Promise.resolve(true); }
   // Started while hidden (e.g. the page finished loading in a background tab):
