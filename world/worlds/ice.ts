@@ -67,6 +67,6 @@ export default async function build(w: World, g: Game) {
   await w.rest(); w.person('kelum', 'Kelum', 'Sled dog, currently off sled', { model: 'dog', at: [3, 14], wander: 6, speed: 1.6, h: .8 }, () => { g.sound.hit('bark', { rate: .8 }); g.ui.toast('Kelum howls at the aurora. The aurora seems to like it.'); }, undefined, 'Pet');
   await w.rest(); w.actor({ model: 'deer', at: [15, -34], wander: 4, speed: .6, h: 1.7 });
   await w.rest(); w.portal('station', 0, 32.5, Math.PI); w.portal('signal', 1.5, -39, 0, { frame: 'stone' });
-  await w.rest(); w.plan = { r: 47, at: [0, -6], land: [{ c: [0, -6, 46] }], water: [{ c: [0, -6, 13.6] }], path: [{ line: [[0, 32], [0, 9], [0, -36]], w: 3 }], mark: [...marks.map(([x, z, ry]) => ({ box: [x, z, 3.6, 1.6, ry] as [number, number, number, number, number] })), { c: [-10.8, 9, 1.8] }, { c: [11.2, 9, 1.8] }, { c: [-10.6, 24.4, 2.2] }] };
+  await w.rest(); w.plan = { r: 47, at: [0, -6], light: .8 };
   await w.rest(); root.add(motes({ n: 1500, box: [70, 26, 90], at: [0, 0, -4], color: '#eef6ff', size: .055, speed: [-.5, -1.1, .25], sway: .7, k: .85 })); root.add(scatter(chunk(77, { sub: 4 }), blue, [...Array(110)].map(() => { const a = r() * TAU, d = .62 + r() * .5, x = Math.sin(a) * 25 * d, z = -6 + Math.cos(a) * 38 * d, s = .1 + Math.pow(r(), 2) * .55; return new T.Matrix4().compose(new T.Vector3(x, hill(x, z), z), new T.Quaternion().setFromEuler(new T.Euler(r() * 6, r() * 6, r() * 6)), new T.Vector3(s, s * 1.2, s)); }))); void grime; void clamp;
 }

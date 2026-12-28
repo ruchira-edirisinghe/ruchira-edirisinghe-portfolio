@@ -115,7 +115,7 @@ export default async function build(w: World, g: Game) {
   await w.rest(); colony(w); w.portal('station', -12.6, 43, Math.PI * .82); w.portal('sea', -29, -34.6, .55, { frame: 'stone', r: 1.4 }); w.portal('library', -14, -56, .4, { frame: 'stone', r: 1.4 });
   await w.rest(); root.add(motes({ n: 260, box: [70, 14, 110], at: [-6, .3, -5], color: '#ffdfb0', size: .03, speed: [.14, .04, .1], blink: .6, k: 1 }));
   await w.rest(); w.shots = [{ from: [-6, 3, 46], to: [3, 6.5, 26], look: [6, 3.4, 0], look2: [14, 9, -40] }, { from: [-34, 7, -30], to: [-22, 4, 6], look: [-10, 2, -44], look2: [6, 4, -20] }, { from: [31, 54, -80], to: [18, 58, -72], look: [-10, 4, 0], look2: [-60, 0, 30] }, { from: [-38, 14, -40], to: [-30, 17, -36], look: [0, 4, 0], look2: [16, 10, -30] }];
-  await w.rest(); w.plan = { r: 58, at: [-10, -8], land: [{ box: [30, -20, 122, 260], rx: 6 }], path: [{ box: [-37, 20, 13, 174], rx: 3 }, { line: [[4, -160], [4, 120]], w: 12 }, { line: [[-29, -47], [-29, 110]], w: 3 }, { line: [[-11, -58], [-11, -36]], w: 3 }], mark: [...[34, 24.6, 15.2, 5.8, -3.6, -13, -22.4, -31.8].map((z) => ({ box: [17.8, z, 8.6, 8.6] as [number, number, number, number], rx: .6 })), { box: [-32.5, -44.6, 24, 5] }, { box: [-6, -44.6, 6.6, 5] }, { c: [-43, -50, 8.4] }, { box: [-24, -61, 4.6, 4.6] }, { box: [17, -54.6, 4, 2.6, -.35] }, { c: [40, -92, 10] }], tree: [...Array.from({ length: 13 }, (_, i) => [-25.4, 44 - i * 6.6, 1.3] as [number, number, number]), [-9, 30, 3.4], [-20, -30, 3.8], [27, -48, 3.4], [22, -66, 3.6], [-23, 52, 3.6]] };
+  await w.rest(); w.plan = { r: 58, at: [-10, -8], light: 1.15 };
 }
 
 /** An arcade cabinet running one of the games. Faces the street. */

@@ -27,17 +27,15 @@ export const OUT = 6.8;
 /** Everybody's own voice, always the same for the same name. */
 const voiceOf = (name: string, model: string, h = 1.7): Voice => { let k = 7; for (const c of name) k = (k * 31 + c.charCodeAt(0)) % 997; const r = k / 997, she = WOMEN.has(model), child = model === 'pupil' || model === 'boy' || h < 1.45; return { f: child ? 270 + r * 50 : she ? 182 + r * 48 : 96 + r * 42, size: child ? .74 : she ? .87 : .98 + r * .1, rate: .92 + ((k * 7) % 100) / 100 * .26 }; };
 
-/** One shape on the drawn map, in metres. */
-export type Mark = { c: [number, number, number] } | { box: [number, number, number, number, number?]; rx?: number } | { line: [number, number][]; w?: number } | { d: string };
-/** The drawn map: land, the paths over it, water in it, things that stand on it and trees. `r` is how far from `at` it reaches. */
-export interface Plan { r: number; at?: [number, number]; land: Mark[]; path?: Mark[]; water?: Mark[]; mark?: Mark[]; tree?: [number, number, number][] }
+/** What the map shows: how far from `at` it reaches, how high the cut is made that opens a roof, and how much light the picture gets. */
+export interface Plan { r: number; at?: [number, number]; top?: number; light?: number }
 
 const shrink = (() => { const m = new T.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { s: { value: null } }, vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: 'varying vec2 v;uniform sampler2D s;void main(){vec4 c=vec4(0.);for(int i=0;i<4;i++)c+=min(textureLod(s,v+vec2(float(i%2)-.5,float(i/2)-.5)/vec2(2048.,1024.),0.),vec4(200.));gl_FragColor=c*.25;}' }), q = new T.Mesh(new T.PlaneGeometry(2, 2), m), s = new T.Scene(); q.frustumCulled = false; s.add(q); return { m, s, c: new T.Camera() }; })();
 /** Everything one dimension owns: its scenery, people, colliders and things to do. */
 export class World {
   root = new T.Group(); kit = new Kit(this.root); actors: Actor[] = []; items: Item[] = []; cols: Col[] = []; /** Solid things that move by themselves and are not people. */ bodies: Body[] = []; tick: ((dt: number, t: number) => void)[] = [];
-  /** What there is to ride here. */ ride?: Ride; mirror?: Mirror; ground: (x: number, z: number) => number = () => 0; bound: (p: T.Vector3) => void = () => {};
-  spawn = { x: 0, z: 0, yaw: Math.PI }; cam = { dist: 4.8, h: 1.5, pitch: .12, fov: 58 }; shots: Shot[] = []; gate?: { x: number; z: number; yaw: number }; mood: Mood = { music: 'station' }; air?: Air; tone: Look = {}; phys!: Physics; stepOn: (x: number, z: number) => Step | undefined = () => undefined; plan: Plan = { r: 22, land: [] }; /** Where the camera starts on arrival: how far behind, above and beside. */ crane: [number, number, number] = [20, 11, 5];
+  /** What there is to ride here. */ ride?: Ride; /** Its picture from above, once taken. */ aerial?: HTMLCanvasElement; mirror?: Mirror; ground: (x: number, z: number) => number = () => 0; bound: (p: T.Vector3) => void = () => {};
+  spawn = { x: 0, z: 0, yaw: Math.PI }; cam = { dist: 4.8, h: 1.5, pitch: .12, fov: 58 }; shots: Shot[] = []; gate?: { x: number; z: number; yaw: number }; mood: Mood = { music: 'station' }; air?: Air; tone: Look = {}; phys!: Physics; stepOn: (x: number, z: number) => Step | undefined = () => undefined; plan: Plan = { r: 22 }; /** Where the camera starts on arrival: how far behind, above and beside. */ crane: [number, number, number] = [20, 11, 5];
   sun?: T.DirectionalLight; fog?: T.FogExp2; env = 1; exposure = 1; sat = 0; bloom = 1; gravity = 1; bg?: T.Texture; envTex?: T.Texture; far = 1600; arrivals: Record<string, { x: number; z: number; yaw: number }> = {}; loads: Promise<unknown>[] = []; sky?: T.WebGLRenderTarget;
   lamps?: Lamps; sift?: Sift; baked?: Baked; lean?: Lean; /** Trees, which turn into pictures of themselves far away. */ grove = new Grove(this); hurry = true; private since = 0;
   constructor(public g: Game, public id: string) { this.phys = new Physics(this); }
