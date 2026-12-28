@@ -8,7 +8,6 @@ export interface ActorSpec {
   colors?: Record<string, string>; idle?: string; walk?: string; run?: string; wave?: string;
   path?: [number, number][]; speed?: number; wander?: number; still?: boolean; look?: boolean; bob?: number; scaleBy?: 'y' | 'max'; each?: (m: any) => void;
 }
-const V = new T.Vector3(), turn = (a: number, b: number, k: number) => { let d = (b - a) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return a + d * k; };
 /** Everybody made by art/people.py. They share one skeleton, one set of moves and three materials. */
 export const WOMEN = new Set(['captain', 'mechanic', 'scholar', 'pupil', 'cook', 'walker', 'commuter', 'archivist', 'curator', 'painter']);
 const PEOPLE = new Set([...WOMEN, 'spaceman', 'sailor', 'keeper', 'vendor', 'driver', 'officer', 'fisher', 'guide', 'student', 'boy', 'climber', 'pilot', 'engineer', 'vikk', 'blip', 'zuri', 'ooru']);
@@ -23,7 +22,7 @@ for (const [n, m] of Object.entries(PAINT)) m.name = n;
 /** A person, animal or machine: walks its path, turns to visitors, waves once. */
 export class Actor {
   root = new T.Group(); mixer?: T.AnimationMixer; acts: Record<string, T.AnimationAction> = {}; cur = ''; size = new T.Vector3(1, 1.7, 1); bones: Record<string, T.Object3D> = {};
-  yaw = 0; i = 0; wait = 0; busy = 0; greeted = false; home = new T.Vector3(); goal: T.Vector3 | null = null; talking = false; ready = false; onGround?: (x: number, z: number) => number; turnHead = 0; pet = false; human = false; helmet?: T.Object3D; ph = Math.random() * 9; v = 0; loaded: Promise<unknown>; private yes!: (v: unknown) => void;
+  yaw = 0; i = 0; private w = 0; private late = 0; wait = 0; busy = 0; greeted = false; home = new T.Vector3(); goal: T.Vector3 | null = null; talking = false; ready = false; onGround?: (x: number, z: number) => number; turnHead = 0; pet = false; human = false; helmet?: T.Object3D; ph = Math.random() * 9; v = 0; loaded: Promise<unknown>; private yes!: (v: unknown) => void;
   constructor(public s: ActorSpec) { this.loaded = new Promise((f) => (this.yes = f)); this.root.position.set(s.at[0], s.at[2] ?? 0, s.at[1]); this.home.copy(this.root.position); this.yaw = this.root.rotation.y = s.yaw ?? 0; }
   async load() {
     const n = this.s.model, human = PEOPLE.has(n), [{ root, clips, size }, mv] = await Promise.all([spawnModel(human ? 'p/' + n : n, human ? undefined : this.s.h ?? 1.75, this.s.scaleBy), human ? model('p/moves') : null]);
@@ -40,7 +39,7 @@ export class Actor {
   }
   play(n: string, fade = .25, once = false) {
     const a = this.acts[n]; if (!a || this.cur === n) return; const o = this.acts[this.cur];
-    a.reset(); a.timeScale = PACE[n] ?? 1; a.setLoop(once ? T.LoopOnce : T.LoopRepeat, once ? 1 : Infinity); a.clampWhenFinished = once; a.fadeIn(fade).play(); o?.fadeOut(fade); this.cur = n;
+    a.reset(); a.timeScale = PACE[n] ?? 1; a.setLoop(once ? T.LoopOnce : T.LoopRepeat, once ? 1 : Infinity); a.clampWhenFinished = once; if (o && STEP.has(n) && STEP.has(this.cur)) a.time = o.time / o.getClip().duration * a.getClip().duration; a.fadeIn(fade).play(); o?.fadeOut(fade); this.cur = n;
   }
   private bent = new Map<T.Object3D, T.Quaternion>();
   /**
@@ -48,30 +47,38 @@ export class Actor {
    * off first: the mixer leaves a bone alone while its recording holds still, so
    * they would otherwise add up from frame to frame and wring the neck.
    */
-  animate(dt: number) { this.bent.forEach((q, b) => b.quaternion.copy(q)); this.mixer?.update(dt); this.bent.forEach((q, b) => q.copy(b.quaternion)); }
+  private unbend() { this.bent.forEach((q, b) => b.quaternion.copy(q)); }
+  animate(dt: number) { this.unbend(); this.mixer?.update(dt); this.bent.forEach((q, b) => q.copy(b.quaternion)); }
   /** Turns a bone a little further than its recording has it, for this frame only. */
   bend(b: T.Object3D, axis: T.Vector3, a: number) { if (!this.bent.has(b)) this.bent.set(b, b.quaternion.clone()); b.parent!.updateWorldMatrix(true, false); b.quaternion.premultiply(QB.setFromAxisAngle(AB.copy(axis).applyQuaternion(b.parent!.getWorldQuaternion(QB).invert()), a)); }
+  private go = 0; private beat = 0;
   gesture(n: string, secs?: number) { const a = this.acts[n]; if (a) { this.play(n, .28, true); this.busy = secs ?? Math.min(6, a.getClip().duration - .3); } else if (this.pet) this.busy = secs ?? 1; }
+  /** Turns towards a direction, gathering and losing speed like something with weight. */
+  face(to: number, dt: number, rate = 5) { let d = (to - this.yaw) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; this.w += (clamp(d * rate, -4.4, 4.4) - this.w) * (1 - Math.exp(-dt * 9)); this.yaw += this.w * dt; return Math.abs(d); }
   update(dt: number, t: number, player: T.Vector3) {
-    if (!this.ready) return; const s = this.s, p = this.root.position, d = Math.hypot(player.x - p.x, player.z - p.z), idle = this.talking && this.acts.Talk ? 'Talk' : s.idle ?? 'Idle', walk = s.walk ?? 'Walk';
-    if (d < 46) this.animate(dt); if (this.busy > 0) { this.busy -= dt; if (this.busy <= 0) this.play(idle, .35); }
+    if (!this.ready) return; this.unbend(); const s = this.s, p = this.root.position, d = Math.hypot(player.x - p.x, player.z - p.z), idle = this.talking && this.acts.Talk ? 'Talk' : s.idle ?? 'Idle', walk = s.walk ?? 'Walk';
+    // people far away are moved on every few frames, which nobody can see from there
+    if (d < 46) { this.late += dt; if (d < 16 || ++this.beat % (d < 28 ? 2 : 3) === 0) { this.animate(this.late); this.late = 0; } } if (this.busy > 0) { this.busy -= dt; if (this.busy <= 0) this.play(idle, .35); }
     const near = d < 3.4 && s.look !== false && !s.still; let v = 0; if (near && !this.greeted) { this.greeted = true; this.gesture(s.wave ?? 'Wave'); }
-    if ((near && !(s.path && s.speed && s.speed > 3)) || this.talking) { if (this.busy <= 0) this.play(idle, .35); if (!s.still) this.yaw = turn(this.yaw, Math.atan2(player.x - p.x, player.z - p.z), clamp(dt * 4)); }
+    if ((near && !(s.path && s.speed && s.speed > 3)) || this.talking) { if (this.busy <= 0 && this.go < .2) this.play(idle, .35); if (!s.still) this.face(Math.atan2(player.x - p.x, player.z - p.z), dt, 3.6); }
     else if (s.path || s.wander) {
-      if (this.wait > 0) { this.wait -= dt; if (this.busy <= 0) this.play(idle, .35); } else {
-        if (!this.goal) { if (s.path) { const q = s.path[this.i++ % s.path.length]; this.goal = V.set(q[0], 0, q[1]).clone(); } else { const a = Math.random() * 6.28, r = Math.random() * s.wander!; this.goal = new T.Vector3(this.home.x + Math.cos(a) * r, 0, this.home.z + Math.sin(a) * r); } }
+      if (this.wait > 0) { this.wait -= dt; if (this.busy <= 0 && this.go < .2) this.play(idle, .35); } else {
+        if (!this.goal) { if (s.path) { const q = s.path[this.i++ % s.path.length]; this.goal = new T.Vector3(q[0], 0, q[1]); } else { const a = Math.random() * 6.28, r = Math.random() * s.wander!; this.goal = new T.Vector3(this.home.x + Math.cos(a) * r, 0, this.home.z + Math.sin(a) * r); } }
         const dx = this.goal.x - p.x, dz = this.goal.z - p.z, l = Math.hypot(dx, dz); v = s.speed ?? 1.2;
-        if (l < .25) { this.goal = null; v = 0; this.wait = s.speed && s.speed > 2.4 ? 0 : 1 + Math.random() * 4; } else {
-          this.yaw = turn(this.yaw, Math.atan2(dx, dz), clamp(dt * 4)); const st = Math.min(l, v * dt); p.x += dx / l * st; p.z += dz / l * st; if (this.busy <= 0) this.play(walk, .3);
-          const a = this.acts[walk]; if (a) a.timeScale = this.human ? clamp(v / (this.size.y * .6), .7, 2) : clamp(v / (this.size.y * .76), .6, 2);
-        }
+        const hasty = !!s.speed && s.speed > 2.4;
+          if (l < (hasty ? .7 : .3)) { this.goal = null; this.wait = hasty ? 0 : 1 + Math.random() * 4; if (!hasty) v = 0; } else { const off = this.face(Math.atan2(dx, dz), dt); v *= clamp(1.15 - off * .8, .12, 1); if (!hasty) v = Math.min(v, .35 + l * 1.3); }
       }
+    }
+    // speed builds up and runs out; the feet keep up with whatever it is
+    this.go += (v - this.go) * (1 - Math.exp(-dt * (v > this.go ? 3.2 : 5.5))); if (this.go > .03 && (s.path || s.wander)) {
+      if (this.goal) { const dx = this.goal.x - p.x, dz = this.goal.z - p.z, l = Math.hypot(dx, dz) || 1, m = .55; const hx = Math.sin(this.yaw) * m + dx / l * (1 - m), hz = Math.cos(this.yaw) * m + dz / l * (1 - m); p.x += hx * this.go * dt; p.z += hz * this.go * dt; } else { p.x += Math.sin(this.yaw) * this.go * dt; p.z += Math.cos(this.yaw) * this.go * dt; }
+      if (this.busy <= 0 && this.go > .28) this.play(walk, .35); const a = this.acts[walk]; if (a) a.timeScale = this.human ? clamp(this.go / (this.size.y * .6), .55, 2) : clamp(this.go / (this.size.y * .76), .5, 2);
     }
     if (this.onGround) p.y = this.onGround(p.x, p.z) + (s.at[2] ?? 0); if (s.bob) p.y = this.home.y + Math.sin(t * 1.3 + this.home.x) * s.bob; this.root.rotation.y = this.yaw;
     // the head follows the visitor a little before the body does
-    const h = this.bones.Head, nk = this.bones.Neck; let want = 0; if (d < 6 && s.look !== false) { let a = (Math.atan2(player.x - p.x, player.z - p.z) - this.yaw) % (Math.PI * 2); if (a > Math.PI) a -= Math.PI * 2; if (a < -Math.PI) a += Math.PI * 2; want = Math.abs(a) < 1.7 ? clamp(a, -.85, .85) : 0; } this.turnHead += (want - this.turnHead) * clamp(dt * 4);
+    const h = this.bones.Head, nk = this.bones.Neck; let want = 0; if (d < 6 && s.look !== false) { let a = (Math.atan2(player.x - p.x, player.z - p.z) - this.yaw) % (Math.PI * 2); if (a > Math.PI) a -= Math.PI * 2; if (a < -Math.PI) a += Math.PI * 2; want = Math.abs(a) < 1.7 ? clamp(a, -.85, .85) : 0; } this.turnHead += (want - this.turnHead) * (1 - Math.exp(-dt * 4));
     if (h && nk && !this.pet && Math.abs(this.turnHead) > .01) for (const b of [nk, h]) this.bend(b, UP, this.turnHead * .5);
-    if (this.pet && d < 40) this.critter(dt, t, v);
+    if (this.pet && d < 40) this.critter(dt, t, this.go);
   }
   private rest = new Map<T.Object3D, T.Quaternion>(); private legs?: { b: T.Object3D; s: number; k: number }[]; private tails: T.Object3D[] = []; private heads: T.Object3D[] = [];
   /** Animals have bones but no recordings: they breathe, look about, wag and trot by formula. */
@@ -81,6 +88,8 @@ export class Actor {
     for (const l of this.legs) set(l.b, 0, 0, Math.sin(this.ph + l.s) * l.k * m); this.tails.forEach((b, i) => set(b, 0, Math.sin(t * (this.busy > 0 || this.talking ? 13 : 3.2) - i * .6) * (this.busy > 0 ? .3 : .12), 0)); this.heads.forEach((b, i) => set(b, Math.sin(t * .43 + this.home.x + i) * .12, 0, Math.sin(t * .31 + this.home.z + i) * .16)); this.root.children[0].position.y = Math.abs(Math.sin(this.ph)) * .025 * m * this.size.y;
   }
 }
+/** Moves whose feet should stay in step when one becomes the other. */
+const STEP = new Set(['Walk', 'Run']);
 /** The pack breathes fast; standing about should be calm. */
 const PACE: Record<string, number> = { Idle: .5, Air: .8 };
 const UP = new T.Vector3(0, 1, 0), AB = new T.Vector3(), QB = new T.Quaternion(), QT = new T.Quaternion(), EU = new T.Euler();
