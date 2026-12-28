@@ -13,7 +13,7 @@ export interface Mood { music: string; beds?: Bed[]; step?: Step; wet?: number }
 export type Step = 'stone' | 'sand' | 'metal' | 'wood' | 'snow' | 'wet';
 /** A noise that goes on for as long as something moves: how fast, and how hard it works. */
 export interface Drone { set(speed: number, work: number, dt: number): void; stop(): void }
-interface Opt { k?: number; at?: { x: number; y: number; z: number }; rate?: number; vary?: number; wait?: number; far?: number }
+interface Opt { k?: number; at?: { x: number; y: number; z: number }; rate?: number; vary?: number; wait?: number; far?: number; /** Takes the edge off: nothing much above this many hertz is let through. */ soft?: number }
 type Loop = { stop: () => void; bed?: Bed; g: GainNode; p?: PannerNode };
 /** How somebody sounds when they talk: pitch in hertz, size of the throat, speed, and what they are. */
 export interface Voice { f: number; size?: number; rate?: number; kind?: 'person' | 'alien' | 'robot' | 'ghost' }
@@ -53,7 +53,7 @@ export class Sound {
   hit(n: string, o: Opt = {}) {
     const c = this.ctx, b = this.bank[n]; if (!c || !this.on || !b?.length) return; const now = c.currentTime; if (o.wait && now - (this.last['t' + n] ?? -9) < o.wait) return; this.last['t' + n] = now;
     let i = Math.floor(Math.random() * b.length); if (b.length > 1 && i === this.last[n]) i = (i + 1) % b.length; this.last[n] = i;
-    const s = c.createBufferSource(), g = c.createGain(), v = o.vary ?? .06; s.buffer = b[i]; s.playbackRate.value = (o.rate ?? 1) * (1 + (Math.random() * 2 - 1) * v); g.gain.value = (o.k ?? 1) * (1 - Math.random() * v * 2); s.connect(g);
+    const s = c.createBufferSource(), g = c.createGain(), v = o.vary ?? .06; s.buffer = b[i]; s.playbackRate.value = (o.rate ?? 1) * (1 + (Math.random() * 2 - 1) * v); g.gain.value = (o.k ?? 1) * (1 - Math.random() * v * 2); if (o.soft) { const f = c.createBiquadFilter(); f.type = 'lowpass'; f.Q.value = .4; f.frequency.value = o.soft; s.connect(f).connect(g); } else s.connect(g);
     if (o.at) { const p = this.pan(o.at, o.far ?? 5); g.connect(p); p.connect(this.fx); p.connect(this.rev); } else { g.connect(this.fx); if (n.startsWith('step') || n === 'spell' || n === 'magic' || n === 'bell') g.connect(this.rev); } s.start();
   }
   private pan(at: { x: number; y: number; z: number }, ref: number) { const p = this.ctx!.createPanner(); p.panningModel = 'equalpower'; p.distanceModel = 'inverse'; p.refDistance = ref; p.rolloffFactor = 1.3; p.positionX.value = at.x; p.positionY.value = at.y; p.positionZ.value = at.z; return p; }
@@ -79,7 +79,9 @@ export class Sound {
   note(f: number, len = .4, k = .12, type: OscillatorType = 'sine', at = 0) { if (!this.ctx || !this.on) return; const c = this.ctx, t = c.currentTime + at, o = c.createOscillator(), h = c.createOscillator(), g = c.createGain(), hg = c.createGain(); o.type = type; o.frequency.value = f; h.frequency.value = f * 2.005; hg.gain.value = .25; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(k, t + .012); g.gain.exponentialRampToValueAtTime(.0001, t + len); o.connect(g); h.connect(hg).connect(g); g.connect(this.fx); g.connect(this.rev); for (const x of [o, h]) { x.start(t); x.stop(t + len + .05); } }
   /** A few notes together: how the stone engineer speaks. */
   chord(ns: number[], len = .8) { ns.forEach((n, i) => { this.note(220 * Math.pow(2, n / 12), len, .1, 'triangle', i * .05); this.note(110 * Math.pow(2, n / 12), len * 1.3, .07, 'sine', i * .05); }); }
-  tick() { this.hit('hover', { k: .9 }); } open() { this.hit('open'); } step(s: Step, run = false) { this.hit('step-' + s, { k: run ? .62 : .42, vary: .1 }); if (s === 'metal') this.hit('step-stone', { k: run ? .4 : .28, vary: .1 }); }
+  tick() { this.hit('hover', { k: .9 }); } open() { this.hit('open'); }
+  /** A footstep: low and muffled, so a long walk never gets tiring. */
+  step(s: Step, run = false) { this.hit('step-' + s, { k: run ? .24 : .16, vary: .1, soft: 1500 }); if (s === 'metal') this.hit('step-stone', { k: run ? .16 : .11, vary: .1, soft: 1100 }); }
   /** A board under way: the hiss of a ski on snow, or a small motor and the water it throws. */
   drone(kind: 'snow' | 'water' | 'roll' | 'jet'): Drone {
     let live: { g: GainNode; b: BiquadFilterNode; m?: GainNode; lp?: BiquadFilterNode; os: OscillatorNode[]; s: AudioBufferSourceNode } | null = null, rev = 0;
