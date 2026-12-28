@@ -2,6 +2,7 @@ import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { surface } from './assets';
 import { rich, type Rich } from './materials';
+import { dip, painted, plain } from './trim';
 
 export const rnd = (seed: number) => () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -88,7 +89,9 @@ export function boxGeo(w: number, h: number, d: number, bevel = Math.min(.035, M
       for (const q of [-1, 1]) quad([fx(s, t, q), fy(t, s, q), fz(q, s, t)], [S(X, s), S(Y, t), S(Z, q)], 0);
     }
   }
-  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); g.setIndex(I); return g;
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); g.setIndex(I);
+  // which part of a trim strip each corner gets: along the longer way of its side, and from edge to edge across the other
+  const F = new Float32Array(U.length); for (let i = 0; i < U.length; i += 2) { const j = i / 2 * 3, ax = Math.abs(N[j]) > .5 ? 0 : Math.abs(N[j + 1]) > .5 ? 1 : 2, u = ax === 0 ? d : w, v = ax === 1 ? d : h; if (u >= v) { F[i] = U[i]; F[i + 1] = U[i + 1] / v; } else { F[i] = U[i + 1]; F[i + 1] = U[i] / u; } } g.setAttribute('trim', new T.BufferAttribute(F, 2)); return g;
 }
 export function scaleUV(g: T.BufferGeometry, u: number, v: number) {
   const a = g.attributes.uv as T.BufferAttribute; if (!a) return g;
@@ -107,7 +110,7 @@ export class Kit {
   add(m: T.Material, g: T.BufferGeometry, at: T.Matrix4) {
     let q = g.index ? g : g;
     if (!q.index) { q = q.clone(); q.setIndex([...Array(q.attributes.position.count).keys()]); } else q = q.clone();
-    for (const k of Object.keys(q.attributes)) if (!['position', 'normal', 'uv'].includes(k)) q.deleteAttribute(k);
+    for (const k of Object.keys(q.attributes)) if (!['position', 'normal', 'uv', 'trim'].includes(k)) q.deleteAttribute(k);
     if (!q.attributes.uv) q.setAttribute('uv', new T.BufferAttribute(new Float32Array(q.attributes.position.count * 2), 2));
     q.morphAttributes = {};
     q.applyMatrix4(at);
@@ -128,9 +131,11 @@ export class Kit {
     return this.add(m, scaleUV(new T.TubeGeometry(new T.CatmullRomCurve3(pts.map((p) => new T.Vector3(...p))), seg, r, rs), 6, 1), mat4(0, 0, 0));
   }
   /** The same as flush, with a rest between materials. */
-  async settle(rest: () => Promise<void>) { const all = [...this.parts]; for (const p of all) { this.parts = new Map([p]); this.flush(); await rest(); } this.parts.clear(); }
+  async settle(rest: () => Promise<void>) { const all: [T.Material, T.BufferGeometry[]][][] = [], paint: [T.Material, T.BufferGeometry[]][] = []; for (const p of this.parts) if (plain(p[0])) paint.push(p); else all.push([p]); if (paint.length) all.push(paint); for (const p of all) { this.parts = new Map(p); this.flush(); await rest(); } this.parts.clear(); }
   flush(cast = true, receive = true) {
     const out: T.Mesh[] = [];
+    // whatever is only painted goes into one shape, each piece with its own paint
+    for (const [m, gs] of [...this.parts]) if (plain(m)) { gs.forEach((q) => dip(q, m)); const M = painted(); this.parts.delete(m); this.parts.set(M, [...(this.parts.get(M) ?? []), ...gs]); } else if (m !== painted()) gs.forEach((q) => q.deleteAttribute('trim'));
     for (const [m, gs] of this.parts) {
       const g = mergeGeometries(gs, false); if (!g) { console.warn('merge failed', m.name); continue; }
       const mesh = new T.Mesh(g, m);

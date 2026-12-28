@@ -41,15 +41,15 @@ export class Volume extends Effect {
         gl_FragColor=vec4(min(s,vec3(24.)),tr);}` });
     const q = new T.Mesh(new T.PlaneGeometry(2, 2), this.m); q.frustumCulled = false; this.scene.add(q);
   }
-  set(a: Air | undefined, sun: T.DirectionalLight | undefined, lights: Lamp[]) {
-    const u = this.m.uniforms, z = a ?? { color: '#000', density: 0 }; u.fC.value.set(z.color); u.fK.value.set(z.density, z.height ?? .08, z.base ?? 0, z.g ?? .62); this.sun = z.sun ? sun : undefined; u.sC.value.set(sun?.color ?? 0).multiplyScalar((sun?.intensity ?? 0) * (z.sun ?? 0)); if (sun) u.sD.value.copy(sun.userData.dir); this.lights = z.lamps === 0 ? [] : lights; this.k = z.lamps ?? 1; u.far.value = z.far ?? 200;
+  set(a: Air | undefined, sun: T.DirectionalLight | undefined, lights: Lamp[], shade?: T.DirectionalLight) {
+    this.shade = shade; const u = this.m.uniforms, z = a ?? { color: '#000', density: 0 }; u.fC.value.set(z.color); u.fK.value.set(z.density, z.height ?? .08, z.base ?? 0, z.g ?? .62); this.sun = z.sun ? sun : undefined; u.sC.value.set(sun?.color ?? 0).multiplyScalar((sun?.intensity ?? 0) * (z.sun ?? 0)); if (sun) u.sD.value.copy(sun.userData.dir); this.lights = z.lamps === 0 ? [] : lights; this.k = z.lamps ?? 1; u.far.value = z.far ?? 200;
   }
-  k = 1; private v = new T.Vector3();
+  k = 1; private v = new T.Vector3(); private shade?: T.DirectionalLight;
   setDepthTexture(t: T.Texture) { this.m.uniforms.dep.value = t; }
   setSize(w: number, h: number) { this.rt.setSize(Math.max(1, w >> 1), Math.max(1, h >> 1)); this.uniforms.get('vpx')!.value.set(2 / w, 2 / h); }
   update(r: T.WebGLRenderer) {
     const u = this.m.uniforms, c = this.cam; u.iP.value = c.projectionMatrixInverse; u.iV.value = c.matrixWorld; c.getWorldPosition(u.eye.value); u.fr.value = this.frame = (this.frame + 1) % 64;
-    const s = this.sun?.shadow, map = (s?.map as any)?.depthTexture ?? null; u.hasS.value = map ? 1 : 0; u.sT.value = map ?? blank; if (s) u.sM.value.copy(s.matrix);
+    const s = (this.shade ?? this.sun)?.shadow, map = (s?.map as any)?.depthTexture ?? null; u.hasS.value = map ? 1 : 0; u.sT.value = map ?? blank; if (s) u.sM.value.copy(s.matrix);
     const near = this.lights.filter((l) => l.intensity > 0).map((l) => { l.getWorldPosition(this.v); return { l, p: this.v.clone(), d: this.v.distanceTo(u.eye.value) }; }).sort((a, b) => a.d - b.d).slice(0, Volume.L); u.nL.value = near.length;
     near.forEach(({ l, p, d }, i) => { const e = Math.max(0, 1 - d / 60), k = l.intensity * .0011 * this.k * e; u.lP.value[i].set(p.x, p.y, p.z, Math.min(l.distance || 14, 16)); u.lC.value[i].set(l.color.r * k, l.color.g * k, l.color.b * k); });
     const o = r.getRenderTarget(); r.setRenderTarget(this.rt); r.render(this.scene, this.c); r.setRenderTarget(o);

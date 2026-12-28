@@ -14,6 +14,9 @@ import type { Mood, Step, Voice } from './audio';
 import type { Game } from './game';
 import { Lamp, type Lamps } from './lamps';
 import type { Sift } from './sift';
+import type { Baked } from './bake';
+import type { Lean } from './lean';
+import { Grove } from './grove';
 
 export interface Item { id: string; name: string; verb: string; at: T.Vector3; r: number; run: () => void; actor?: Actor; portal?: string; stop?: boolean; hidden?: boolean; top?: number }
 export type Col = { x: number; z: number; r: number; h?: number } | { x: number; z: number; w: number; d: number; ry?: number; h?: number };
@@ -36,7 +39,7 @@ export class World {
   /** What there is to ride here. */ ride?: Ride; mirror?: Mirror; ground: (x: number, z: number) => number = () => 0; bound: (p: T.Vector3) => void = () => {};
   spawn = { x: 0, z: 0, yaw: Math.PI }; cam = { dist: 4.8, h: 1.5, pitch: .12, fov: 58 }; shots: Shot[] = []; gate?: { x: number; z: number; yaw: number }; mood: Mood = { music: 'station' }; air?: Air; tone: Look = {}; phys!: Physics; stepOn: (x: number, z: number) => Step | undefined = () => undefined; plan: Plan = { r: 22, land: [] }; /** Where the camera starts on arrival: how far behind, above and beside. */ crane: [number, number, number] = [20, 11, 5];
   sun?: T.DirectionalLight; fog?: T.FogExp2; env = 1; exposure = 1; sat = 0; bloom = 1; gravity = 1; bg?: T.Texture; envTex?: T.Texture; far = 1600; arrivals: Record<string, { x: number; z: number; yaw: number }> = {}; loads: Promise<unknown>[] = []; sky?: T.WebGLRenderTarget;
-  lamps?: Lamps; sift?: Sift; hurry = true; private since = 0;
+  lamps?: Lamps; sift?: Sift; baked?: Baked; lean?: Lean; /** Trees, which turn into pictures of themselves far away. */ grove = new Grove(this); hurry = true; private since = 0;
   constructor(public g: Game, public id: string) { this.phys = new Physics(this); }
 
   /** Called between the parts of a build: lets frames through, so a world can be made while another is played in. */
@@ -56,7 +59,7 @@ export class World {
   /** Lights the scene from a small stand-in room instead of the sky, for interiors. */
   setEnv(fill: (s: T.Scene) => void, blur = .03) { const s = new T.Scene(); fill(s); const pm = new T.PMREMGenerator(this.g.r); this.envTex = pm.fromScene(s, Math.min(blur, .038)).texture; pm.dispose(); }
   setSun(color: string, k: number, dir: [number, number, number], amb = 0, ambC = '#ffffff') {
-    const l = (this.sun = new T.DirectionalLight(color, k)); l.userData.dir = new T.Vector3(...dir).normalize(); l.castShadow = true; const S = this.g.q.shadow; l.shadow.mapSize.set(S, S); const c = l.shadow.camera, e = 34; c.left = c.bottom = -e; c.right = c.top = e; c.near = 1; c.far = 160; l.shadow.bias = -.0004; l.shadow.normalBias = .05; l.shadow.radius = 3;
+    const l = (this.sun = new T.DirectionalLight(color, k)); l.userData.dir = new T.Vector3(...dir).normalize(); l.castShadow = true; const S = this.g.q.shadow; l.shadow.mapSize.set(S, S);  const c = l.shadow.camera, e = 34; c.left = c.bottom = -e; c.right = c.top = e; c.near = 1; c.far = 160; l.shadow.bias = -.0004; l.shadow.normalBias = .05; l.shadow.radius = 3;
     this.root.add(l, l.target); if (amb) this.root.add(new T.AmbientLight(ambC, amb));
   }
   hemi(top: string, low: string, k: number) { this.root.add(new T.HemisphereLight(top, low, k)); }

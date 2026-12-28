@@ -16,6 +16,7 @@ const P = new T.Vector3(), SPOTS = 2;
  */
 export class Lamps {
   slots: Slot[] = []; all: Lamp[] = [];
+  /** Call it before the baked sun is added: the first sun in line is the one that shines. */
   constructor(root: T.Object3D, n: number) {
     let sun = 0, sky = 0, spots = 0; root.traverse((o: any) => { if (o.isLamp) this.all.push(o); if (o.isDirectionalLight) sun++; if (o.isHemisphereLight) sky++; if (o.isSpotLight) spots++; });
     if (!sun) { const d = new T.DirectionalLight('#000', 0); d.castShadow = true; d.shadow.mapSize.set(8, 8); root.add(d); } if (!sky) root.add(new T.HemisphereLight('#000', '#000', 0)); for (; spots < SPOTS; spots++) root.add(new T.SpotLight('#000', 0, 1));

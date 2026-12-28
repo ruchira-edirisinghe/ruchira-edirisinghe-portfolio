@@ -1,7 +1,7 @@
 import * as T from 'three';
 import type { World } from '../engine/world';
 import { canvasTex, clamp, glow, Kit, mat4, pbr, rnd, std, TAU, textCanvas, type Line } from '../engine/kit';
-import { beam, sway } from '../engine/fx';
+import { beam, scatter, sway } from '../engine/fx';
 import { leaf } from '../engine/materials';
 
 /* The parts Colombo is built from: shophouses, tiled roofs, the fort, the towers, palms and street things. */
@@ -64,12 +64,12 @@ export function palm(seed: number) {
 }
 
 /** Sprays of small leaves in clumps over a dome: the crown of a rain tree. */
-export function crowns(at: [number, number, number, number][]) {
+export function crowns(w: World, at: [number, number, number, number][]) {
   const r = rnd(31), P: number[] = [], N: number[] = [], C: number[] = [], col = new T.Color(); const put = (a: T.Vector3, n: T.Vector3, l: number) => { P.push(a.x, a.y, a.z); N.push(n.x, n.y, n.z); col.setHSL(.235 + r() * .02, .5, l); C.push(col.r, col.g, col.b); };
   for (let i = 0; i < 11; i++) { const a = r() * TAU, e = (r() - .3) * 1.4, d = new T.Vector3(Math.cos(a) * Math.cos(e), Math.sin(e), Math.sin(a) * Math.cos(e)), s = new T.Vector3(-Math.sin(a), 0, Math.cos(a)), o = d.clone().multiplyScalar(.05 + r() * .16), L = .15 + r() * .08, W = L * .3, n = new T.Vector3().crossVectors(s, d).multiplyScalar(-1).normalize(); if (n.y < 0) n.negate(); const A = o, B = o.clone().addScaledVector(d, L * .5).addScaledVector(s, W), D = o.clone().addScaledVector(d, L * .5).addScaledVector(s, -W), E = o.clone().addScaledVector(d, L).add(new T.Vector3(0, -.03, 0)), l = .3 + r() * .14; for (const q of [A, B, E, A, E, D]) put(q, n, l); }
-  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(new Float32Array(P.length / 3 * 2), 2)); g.setAttribute('color', new T.Float32BufferAttribute(C, 3)); const M: T.Matrix4[] = [];
-  for (const [x, y, z, h] of at) for (let c = 0; c < 34; c++) { const a = c * 2.399, u = (c + .5) / 34, R = h * .62, cx = Math.cos(a) * Math.sqrt(u) * R, cz = Math.sin(a) * Math.sqrt(u) * R, cy = h * (.98 - .34 * u * u) + (r() - .5) * h * .08, cr = h * (.13 + r() * .07); const far = z > 54 || z < -60, m = far ? 20 : 74; for (let i = 0; i < m; i++) { const b = r() * TAU, e = Math.asin(r() * 1.5 - .5), q = cr * (.75 + r() * .3); M.push(mat4(x + cx + Math.cos(b) * Math.cos(e) * q, y + cy + Math.sin(e) * q * .55, z + cz + Math.sin(b) * Math.cos(e) * q, r() * TAU, (r() - .5) * .7, (r() - .5) * .7, h / 7.5 * (far ? 2.1 : 1.1 + r() * .6))); } }
-  return { g, M, m: sway(leaf(new T.MeshStandardMaterial({ vertexColors: true, roughness: .55, side: T.DoubleSide }), '#b4d04a'), .01, 8) };
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(new Float32Array(P.length / 3 * 2), 2)); g.setAttribute('color', new T.Float32BufferAttribute(C, 3)); const all: T.Matrix4[][] = [];
+  for (const [x, y, z, h] of at) { const M: T.Matrix4[] = []; all.push(M); for (let c = 0; c < 34; c++) { const a = c * 2.399, u = (c + .5) / 34, R = h * .62, cx = Math.cos(a) * Math.sqrt(u) * R, cz = Math.sin(a) * Math.sqrt(u) * R, cy = h * (.98 - .34 * u * u) + (r() - .5) * h * .08, cr = h * (.13 + r() * .07); const far = z > 54 || z < -60, m = far ? 20 : 74; for (let i = 0; i < m; i++) { const b = r() * TAU, e = Math.asin(r() * 1.5 - .5), q = cr * (.75 + r() * .3); M.push(mat4(x + cx + Math.cos(b) * Math.cos(e) * q, y + cy + Math.sin(e) * q * .55, z + cz + Math.sin(b) * Math.cos(e) * q, r() * TAU, (r() - .5) * .7, (r() - .5) * .7, h / 7.5 * (far ? 2.1 : 1.1 + r() * .6))); } } }
+  const m = sway(leaf(new T.MeshStandardMaterial({ vertexColors: true, roughness: .55, side: T.DoubleSide }), '#b4d04a'), .01, 8); for (const M of all) w.grove.add([scatter(g, m, M, undefined, true, { cell: 1e4 }) as T.Mesh]);
 }
 /** A lawn of real blades: little tufts, thousands of them. */
 export function blades(n: number, place: (r: () => number) => [number, number, number]) {

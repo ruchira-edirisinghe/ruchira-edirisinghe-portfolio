@@ -1,5 +1,6 @@
 import * as T from 'three';
-import { NOISE, patch, rnd, worldPos, TAU } from './kit';
+import type { World } from './world';
+import { patch, rnd, worldPos, TAU } from './kit';
 
 /** Floating specks: dust, embers, snow, fireflies, rain. All motion is in the shader. */
 export function motes(o: { n?: number; box: [number, number, number]; at?: [number, number, number]; color?: string; size?: number; speed?: [number, number, number]; sway?: number; k?: number; blink?: number; seed?: number }) {
@@ -46,11 +47,10 @@ export function scatter(g: T.BufferGeometry, m: T.Material, mats: T.Matrix4[], c
   const all = [...cells.values()].map((l) => { const q = new T.InstancedMesh(g, m, l.length); l.forEach((i, j) => { q.setMatrixAt(j, mats[i]); if (colors?.[i]) q.setColorAt(j, colors[i]); }); q.castShadow = cast; q.receiveShadow = true; q.computeBoundingSphere(); if (o.near) q.userData.near = o.near; if (o.size) q.userData.size = o.size; return q; });
   if (all.length === 1) return all[0]; const grp = new T.Group(); if (all.length) grp.add(...all); return grp;
 }
-/** Instances a whole loaded model. */
-export function scatterModel(root: T.Object3D, mats: T.Matrix4[], cast = true) {
-  const g = new T.Group(); root.updateMatrixWorld(true);
-  root.traverse((o: any) => { if (o.isMesh) { const local = o.matrixWorld; g.add(scatter(o.geometry, o.material, mats.map((m) => m.clone().multiply(local)), undefined, cast, { cell: 40, size: 3 })); } });
-  return g;
+/** Plants a tree at every matrix; far away each becomes a picture of itself. */
+export function plant(w: World, root: T.Object3D, mats: T.Matrix4[]) {
+  root.updateMatrixWorld(true); const L: T.Mesh[] = []; root.traverse((o: any) => { if (o.isMesh) L.push(o); });
+  for (const m of mats) w.grove.add(L.map((o) => { const q = new T.Mesh(o.geometry, o.material); q.matrixAutoUpdate = false; q.matrix.copy(m).multiply(o.matrixWorld); q.castShadow = q.receiveShadow = true; return q; }));
 }
 
 /** Makes leaves, flags and grass move with the wind. */
