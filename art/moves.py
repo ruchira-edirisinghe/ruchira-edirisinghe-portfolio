@@ -53,7 +53,7 @@ def ease(k):
     return k * k * (3 - 2 * k)
 
 
-def pose(rig, t, f, lean=0., twist=0., roll=0., hips=(0, 0, 0), turn=0., hand=None, foot=None, head=(0, 0, 0), wrist=None, toes=None, elbow=None):
+def pose(rig, t, f, lean=0., twist=0., roll=0., hips=(0, 0, 0), turn=0., hand=None, foot=None, head=(0, 0, 0), wrist=None, toes=None, elbow=None, knee=None):
     """One key. Degrees; +lean goes forwards, head is (nod, look to the left, tilt)."""
     pb = rig.pose.bones
 
@@ -75,7 +75,7 @@ def pose(rig, t, f, lean=0., twist=0., roll=0., hips=(0, 0, 0), turn=0., hand=No
         for n, v in (("hand.", (hand or {}).get(s, HANG[s])), ("foot.", (foot or {}).get(s, STAND[s])), ("elbow.", (elbow or {}).get(s, (x * .9, .5, .7))), ("knee.", None)):
             if n == "knee.":
                 q = (foot or {}).get(s, STAND[s])
-                v = (q[0] * 1.5, q[1] - 1, .35)
+                v = (knee or {}).get(s, (q[0] * 1.5, q[1] - 1, .35))
             t[n + s].location = v
             t[n + s].keyframe_insert("location", frame=f)
 
@@ -193,7 +193,7 @@ def made(rig):
         pose(rig, t, f, lean=5, head=(13, -5 * s1(k), 2), hand={"l": (.25, -.5, .9), "r": mix((-.25, -.5, .9), (-.02, -.54, 1.0), x)})
     add("Read", 120, page)
 
-    out += skis(rig, t)
+    out += skis(rig, t) + rug(rig, t)
     free(rig, t)
     return out
 
@@ -244,6 +244,22 @@ def skis(rig, t):
         a = ease(k / .3) * (1 - ease((k - .72) / .28))
         pose(rig, t, f, lean=20 + 16 * a, hips=(0, .05, -.1 + .02 * a), head=(0, 0, 0), hand=both(.6 + .14 * a, -.3, .92 + .22 * a), foot={"l": (.22, .04 * a, .145 + .13 * a), "r": (-.22, .04 * a, .145 + .13 * a)}, elbow=both(1., .35, .75))
     add("SkiHop", 20, hop)
+    return out
+
+
+def rug(rig, t):
+    """Cross-legged on a flying carpet: hands on the knees, or holding on to the front edge when it runs fast."""
+    out = []
+    add = lambda *a: out.append(clip(rig, t, *a))  # noqa: E731
+    both = lambda x, y, z: {"l": (x, y, z), "r": (-x, y, z)}  # noqa: E731
+    feet = {"l": (-.1, -.42, .12), "r": (.1, -.3, .1)}
+    toes = {"l": (0, 0, -50), "r": (0, 0, 50)}
+
+    def sit(f, k, lean=4., hand=(.42, -.36, .34), nod=0.):
+        b = math.sin(k * TAU)
+        pose(rig, t, f, lean=lean + 1.5 * b, hips=(0, .06, -.27 + .006 * b), head=(nod - b, 0, 0), hand=both(hand[0], hand[1], hand[2] + .012 * b), foot=feet, toes=toes, knee=both(1.3, -.5, .3), elbow=both(1.1, .4, .5))
+    add("Rug", 70, sit)
+    add("RugFast", 40, lambda f, k: sit(f, k, 24, (.34, -.62, .24), -6))
     return out
 
 
