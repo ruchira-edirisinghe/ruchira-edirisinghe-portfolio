@@ -3,6 +3,8 @@ import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { clone as skinClone } from 'three/addons/utils/SkeletonUtils.js';
 
+declare const __MARKS__: Record<string, string>; const MARKS = __MARKS__;
+
 /** One place that loads and remembers models and textures. */
 const gltf = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 const texLoader = new T.TextureLoader(), canBitmap = typeof createImageBitmap === 'function' && !/^((?!chrome|android).)*safari/i.test(navigator.userAgent);
@@ -35,7 +37,7 @@ export const settled = async () => { while (waiting.length) await Promise.all(wa
 const tidy = (g: GLTF) => { for (const c of g.animations) c.tracks = c.tracks.filter((t) => !/Nub\.|Footsteps\.|\.scale$/.test(t.name)); return g; };
 export const model = (name: string) => {
   let p = models.get(name);
-  if (!p) { p = track(gltf.loadAsync(`/world/m/${name}.glb`).then(tidy).then((g) => { g.scene.traverse((o: any) => { if (o.geometry) o.geometry.userData.keep = true; }); return g; })); models.set(name, p); }
+  if (!p) { p = track(gltf.loadAsync(`/world/m/${name}.glb?${MARKS[name] ?? ''}`).then(tidy).then((g) => { g.scene.traverse((o: any) => { if (o.geometry) o.geometry.userData.keep = true; }); return g; })); models.set(name, p); }
   return p;
 };
 

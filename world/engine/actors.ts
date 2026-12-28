@@ -29,7 +29,7 @@ export class Actor {
     const n = this.s.model, human = PEOPLE.has(n), [{ root, clips, size }, mv] = await Promise.all([spawnModel(human ? 'p/' + n : n, human ? undefined : this.s.h ?? 1.75, this.s.scaleBy), human ? model('p/moves') : null]);
     this.size.copy(size); this.root.add(root); this.human = human; const seen = new Map<any, any>();
     root.traverse((m: any) => {
-      if (m.isBone || m.type === 'Bone') this.bones[m.name.replace(/^[A-Za-z0-9]+_/, '')] = m; if (!m.isMesh) return;
+      if (m.isBone || m.type === 'Bone') this.bones[m.name.replace(/^[A-Za-z0-9]+_/, '').replace(/^deer_/, '')] = m; if (!m.isMesh) return;
       if (human) { m.material = PAINT[m.material.name] ?? PAINT.soft; if (m.material === PAINT.visor) { m.castShadow = false; m.renderOrder = 3; } this.s.each?.(m); return; }
       const fix = (x: any) => { let q = seen.get(x); if (q) return q; q = x.clone(); const c = this.s.colors?.[x.name] ?? this.s.colors?.['*']; if (c) q.color.set(c); if (q.isMeshStandardMaterial) { rich(q, { own: true, scale: .5, bump: .2, stain: .15, rough: .25 }); q.envMapIntensity = 1.1; } seen.set(x, q); return q; };
       m.material = Array.isArray(m.material) ? m.material.map(fix) : fix(m.material); this.s.each?.(m);
@@ -40,8 +40,8 @@ export class Actor {
     this.pet = !all.length; this.ready = true; this.yes(this); return this;
   }
   play(n: string, fade = .25, once = false) {
-    const a = this.acts[n]; if (!a || this.cur === n) return; const o = this.acts[this.cur];
-    a.reset(); a.timeScale = PACE[n] ?? 1; a.setLoop(once ? T.LoopOnce : T.LoopRepeat, once ? 1 : Infinity); a.clampWhenFinished = once; if (o && STEP.has(n) && STEP.has(this.cur)) a.time = o.time / o.getClip().duration * a.getClip().duration; a.fadeIn(fade).play(); o?.fadeOut(fade); this.cur = n;
+    if (!this.acts[n] && !this.acts[this.cur]) n = 'Idle'; const a = this.acts[n]; if (!a || this.cur === n) return; const o = this.acts[this.cur];
+    a.reset(); a.timeScale = PACE[n] ?? 1; a.setLoop(once ? T.LoopOnce : T.LoopRepeat, once ? 1 : Infinity); a.clampWhenFinished = once; if (o && STEP.has(n) && STEP.has(this.cur)) a.time = o.time / o.getClip().duration * a.getClip().duration; if (fade > 0 && o) { a.fadeIn(fade).play(); o.fadeOut(fade); } else { o?.stop(); a.setEffectiveWeight(1).play(); } this.cur = n;
   }
   private bent = new Map<T.Object3D, T.Quaternion>();
   /**
@@ -53,6 +53,28 @@ export class Actor {
   animate(dt: number) { this.unbend(); this.mixer?.update(dt); this.bent.forEach((q, b) => q.copy(b.quaternion)); }
   /** Turns a bone a little further than its recording has it, for this frame only. */
   bend(b: T.Object3D, axis: T.Vector3, a: number) { if (!this.bent.has(b)) this.bent.set(b, b.quaternion.clone()); b.parent!.updateWorldMatrix(true, false); b.quaternion.premultiply(QB.setFromAxisAngle(AB.copy(axis).applyQuaternion(b.parent!.getWorldQuaternion(QB).invert()), a)); }
+  /** The room the head takes up, with whatever is worn on it, and how the arms are put together. */
+  private skull?: { c: T.Vector3; r: T.Vector3; arms: { s: T.Object3D; h: T.Object3D; k: number }[] };
+  private measure() {
+    const B = this.bones; if (!B.head || !B.upperarml || !B.handslotl) return; const box = new T.Box3(), v = new T.Vector3(); this.root.updateMatrixWorld(true); const inv = B.head.matrixWorld.clone().invert();
+    this.root.traverse((o: any) => { if (!o.isMesh) return; const P = o.geometry.attributes.position, I = o.geometry.attributes.skinIndex, W = o.geometry.attributes.skinWeight, n = o.isSkinnedMesh ? o.skeleton.bones.indexOf(B.head) : -1; let on = false; for (let q = o; q; q = q.parent) on ||= q === B.head; if (!on && n < 0) return; for (let i = 0; i < P.count; i += 3) { if (o.isSkinnedMesh) { if (I.getX(i) !== n || W.getX(i) < .6) continue; o.getVertexPosition(i, v); } else v.fromBufferAttribute(P, i); box.expandByPoint(v.applyMatrix4(o.matrixWorld).applyMatrix4(inv)); } });
+    if (box.isEmpty()) return; const arm = (x: string) => ({ s: B['upperarm' + x], h: B['handslot' + x], k: 0 }); this.skull = { c: box.getCenter(new T.Vector3()), r: box.getSize(new T.Vector3()).multiplyScalar(.5), arms: [arm('l'), arm('r')] };
+  }
+  /**
+   * Heads here are big and arms short, so a wave would go straight through a helmet.
+   * A raised hand is led round the head instead, and the arm reaches a little for it.
+   */
+  clearHead() {
+    if (NEAR.has(this.cur)) { if (this.skull) for (const a of this.skull.arms) if (a.k > 0) { a.k = 0; a.s.scale.setScalar(1); } return; } if (!this.human) return; if (!this.skull) { this.measure(); if (!this.skull) return; } const { c, r, arms } = this.skull, H = this.bones.head; H.updateWorldMatrix(true, false); const M = H.matrixWorld, inv = IV.copy(M).invert(), pad = .1 / M.getMaxScaleOnAxis();
+    for (const a of arms) {
+      a.h.getWorldPosition(HA).applyMatrix4(inv).sub(c); HA.set(HA.x / (r.x + pad), HA.y / (r.y + pad), HA.z / (r.z + pad)); const q = HA.length(), want = clamp((1.42 - q) / .42); a.k += (want - a.k) * .3; if (a.k < .01 && want === 0) { if (a.k) { a.k = 0; a.s.scale.setScalar(1); } continue; }
+      a.s.scale.setScalar(1 + a.k * .36);
+      for (let i = 0; i < 3; i++) {
+        a.h.getWorldPosition(HB); HA.copy(HB).applyMatrix4(inv).sub(c); HA.set(HA.x / (r.x + pad), HA.y / (r.y + pad), HA.z / (r.z + pad)); const l = HA.length(); if (l >= 1.42) break; const to = 1.02 + l / 1.42 * .4; if (l > to) break; HA.multiplyScalar(to / Math.max(l, .05)); HA.set(HA.x * (r.x + pad), HA.y * (r.y + pad), HA.z * (r.z + pad)).add(c).applyMatrix4(M);
+        a.s.getWorldPosition(SH); HB.sub(SH).normalize(); HA.sub(SH).normalize(); const ang = HB.angleTo(HA); if (ang < .01) break; this.bend(a.s, AX.crossVectors(HB, HA).normalize(), ang);
+      }
+    }
+  }
   /** How much room they take up, their voice, and what keeps them out of the walls. */
   r = 0; voice?: Voice; solid?: (p: T.Vector3) => void; private nudge = new T.Vector3(); private astray = false; private yaw0 = 0; private seen = false; private back = false;
   /** Busy at something, sitting or tied to a spot: other people have to go round. */
@@ -63,10 +85,10 @@ export class Actor {
   gesture(n: string, secs?: number) { const a = this.acts[n]; if (a) { this.play(n, .28, true); this.busy = secs ?? Math.min(6, a.getClip().duration - .3); } else if (this.pet) this.busy = secs ?? 1; }
   /** Turns towards a direction, gathering and losing speed like something with weight. */
   face(to: number, dt: number, rate = 5) { let d = (to - this.yaw) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; this.w += (clamp(d * rate, -4.4, 4.4) - this.w) * (1 - Math.exp(-dt * 9)); this.yaw += this.w * dt; return Math.abs(d); }
-  update(dt: number, t: number, player: T.Vector3) {
+  update(dt: number, t: number, player: T.Vector3, eye = player) {
     if (!this.ready) return; this.unbend(); const s = this.s, p = this.root.position, d = Math.hypot(player.x - p.x, player.z - p.z), idle = this.talking && this.acts.Talk ? 'Talk' : s.idle ?? 'Idle', walk = s.walk ?? 'Walk';
-    // people far away are moved on every few frames, which nobody can see from there
-    if (d < 46) { this.late += dt; if (d < 16 || ++this.beat % (d < 28 ? 2 : 3) === 0) { this.animate(this.late); this.late = 0; } } if (this.busy > 0) { this.busy -= dt; if (this.busy <= 0) this.play(idle, .35); }
+    // people far from the camera are moved on every few frames, which nobody can see from there; nobody ever stands frozen
+    const seen = Math.hypot(eye.x - p.x, eye.z - p.z); this.late += dt; if (seen < 16 || ++this.beat % (seen < 28 ? 2 : seen < 60 ? 3 : 8) === 0) { this.animate(this.late); this.late = 0; } if (this.busy > 0) { this.busy -= dt; if (this.busy <= 0) this.play(idle, .35); }
     const near = d < 3.4 && s.look !== false && !s.still; let v = 0; if (near && !this.greeted) { this.greeted = true; this.gesture(s.wave ?? 'Wave'); }
     if (!this.seen) { this.seen = true; this.yaw0 = this.yaw; } const nudged = this.nudge.lengthSq() > .04; if (nudged) { p.addScaledVector(this.nudge, dt); this.nudge.multiplyScalar(Math.exp(-dt * 5)); this.solid?.(p); if (this.busy <= 0 && !this.pet) this.play(walk, .15); }
     if (nudged) v = 0; else if ((near && !(s.path && s.speed && s.speed > 3)) || this.talking) { if (this.busy <= 0 && this.go < .2) this.play(idle, .35); if (!s.still) this.face(Math.atan2(player.x - p.x, player.z - p.z), dt, 3.6); }
@@ -87,8 +109,8 @@ export class Actor {
     if (this.onGround) p.y = this.onGround(p.x, p.z) + (s.at[2] ?? 0); if (s.bob) p.y = this.home.y + Math.sin(t * 1.3 + this.home.x) * s.bob; this.root.rotation.y = this.yaw;
     // the head follows the visitor a little before the body does
     const h = this.bones.Head, nk = this.bones.Neck; let want = 0; if (d < 6 && s.look !== false) { let a = (Math.atan2(player.x - p.x, player.z - p.z) - this.yaw) % (Math.PI * 2); if (a > Math.PI) a -= Math.PI * 2; if (a < -Math.PI) a += Math.PI * 2; want = Math.abs(a) < 1.7 ? clamp(a, -.85, .85) : 0; } this.turnHead += (want - this.turnHead) * (1 - Math.exp(-dt * 4));
-    if (h && nk && !this.pet && Math.abs(this.turnHead) > .01) for (const b of [nk, h]) this.bend(b, UP, this.turnHead * .5);
-    if (this.pet && d < 40) this.critter(dt, t, this.go);
+    if (h && nk && !this.pet && Math.abs(this.turnHead) > .01) for (const b of [nk, h]) this.bend(b, UP, this.turnHead * .5); if (seen < 24) this.clearHead();
+    if (this.pet && seen < 70) this.critter(dt, t, this.go);
   }
   private rest = new Map<T.Object3D, T.Quaternion>(); private legs?: { b: T.Object3D; s: number; k: number }[]; private tails: T.Object3D[] = []; private heads: T.Object3D[] = [];
   /** Animals have bones but no recordings: they breathe, look about, wag and trot by formula. */
@@ -102,4 +124,7 @@ export class Actor {
 const STEP = new Set(['Walk', 'Run']);
 /** The pack breathes fast; standing about should be calm. */
 const PACE: Record<string, number> = { Idle: .5, Air: .8 };
+/** Moves that bring the hands to the head on purpose. */
+const NEAR = new Set(['HelmetOff', 'HelmetOn', 'Drink', 'Look', 'Read']);
+const HA = new T.Vector3(), HB = new T.Vector3(), SH = new T.Vector3(), AX = new T.Vector3(), IV = new T.Matrix4();
 const UP = new T.Vector3(0, 1, 0), AB = new T.Vector3(), QB = new T.Quaternion(), QT = new T.Quaternion(), EU = new T.Euler();
