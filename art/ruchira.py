@@ -322,8 +322,27 @@ def main():
     f.parent, f.parent_type, f.parent_bone = rig, "BONE", "head"
     bpy.context.view_layer.update()
     f.matrix_world = Matrix.Scale(k, 4)
+    for o in bpy.data.objects:
+        if o.type == "MESH" and o.name.startswith("helmet"):
+            straighten(o.data)
     print("MADE spaceman", sum(len(q.vertices) - 2 for q in body.data.polygons), "triangles", [m.name for m in body.data.materials])
     return rig, body
+
+
+def straighten(me):
+    """Normals that point away from their own face came in wrong, at the pole of a ball: they take the mean of the faces around."""
+    around = {}
+    for q in me.polygons:
+        for i in q.vertices:
+            around.setdefault(tuple(round(x, 4) for x in me.vertices[i].co), Vector()).__iadd__(q.normal * q.area)
+    n, bad = [Vector(c.vector) for c in me.corner_normals], 0
+    for q in me.polygons:
+        for c in q.loop_indices:
+            m = around[tuple(round(x, 4) for x in me.vertices[me.loops[c].vertex_index].co)]
+            if m.length > 0 and (n[c].dot(q.normal) < .3 or q.area < 1e-9):
+                n[c], bad = m.normalized(), bad + 1
+    me.normals_split_custom_set(n)
+    print("STRAIGHTENED", me.name, bad)
 
 
 def FULL(rig):
