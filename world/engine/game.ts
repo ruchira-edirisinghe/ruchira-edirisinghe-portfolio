@@ -25,7 +25,7 @@ import { Bodies } from './bodies';
 import { prime } from './ready';
 import { Route, Trail, length } from './route';
 import type { Toy } from './physics';
-import { clamp, lerp, paintNoise } from './kit';
+import { clamp, smooth, lerp, paintNoise } from './kit';
 import { WORLDS, type WorldDef } from '../worlds';
 import type { UI } from '../ui';
 
@@ -290,7 +290,7 @@ export class Game {
     const w = this.w, v = this.view; if (this.mode === 'dive') return this.dive(dt);
     if (this.mode === 'gate') { this.shotT += dt; return this.meet(); }
     if (this.mode === 'shot') { const s = w.shots[this.shotI % w.shots.length]; if (s) { this.shotT += dt; const u = clamp(this.shotT / this.shotDur), e = u * u * (3 - 2 * u); v.pos.set(lerp(s.from[0], s.to[0], e), lerp(s.from[1], s.to[1], e), lerp(s.from[2], s.to[2], e)); const L = s.look2 ?? s.look; v.look.set(lerp(s.look[0], L[0], e), lerp(s.look[1], L[1], e), lerp(s.look[2], L[2], e)); this.cam.position.copy(v.pos); this.cam.lookAt(v.look); if (u >= 1) { const f = this.onShotEnd; this.onShotEnd = undefined; f?.(); } return; } }
-    const p = this.player.pos, cp = Math.cos(v.pitch), t = C0.set(p.x, p.y + w.cam.h - v.kick, p.z), d = C1.set(-Math.sin(v.yaw) * cp, Math.sin(v.pitch), -Math.cos(v.yaw) * cp), q = C2, away = () => d.set(-Math.sin(v.yaw) * Math.cos(v.pitch), Math.sin(v.pitch), -Math.cos(v.yaw) * Math.cos(v.pitch)); let L = v.dist;
+    const p = this.player.pos, cp = Math.cos(v.pitch), t = C0.set(p.x, p.y + w.cam.h - v.kick + (w.cam.up ?? 0) * smooth(.12, .42, -v.pitch), p.z), d = C1.set(-Math.sin(v.yaw) * cp, Math.sin(v.pitch), -Math.cos(v.yaw) * cp), q = C2, away = () => d.set(-Math.sin(v.yaw) * Math.cos(v.pitch), Math.sin(v.pitch), -Math.cos(v.yaw) * Math.cos(v.pitch)); let L = v.dist;
     if (this.mode === 'talk' && this.talkTo) { const a = this.talkTo; t.set((a.x + p.x) / 2, (a.y + p.y) / 2 + 1.35, (a.z + p.z) / 2); L = 3.1; v.yaw = turn(v.yaw, Math.atan2(a.x - p.x, a.z - p.z) + .95, ease(dt, 3)); v.pitch = lerp(v.pitch, .1, ease(dt, 3)); away(); }
     if (this.mode === 'drink') { t.set(p.x, p.y + 1, p.z); L = innerWidth < innerHeight ? 3.4 : 2.55; v.yaw = turn(v.yaw, this.player.yaw + Math.PI - .5, ease(dt, 3.2)); v.pitch = lerp(v.pitch, .05, ease(dt, 3)); away(); }
     const far = L; for (let s = .5; s <= L; s += .22) { q.copy(t).addScaledVector(d, s); if (w.blocked(q) || q.y < w.ground(q.x, q.z) + .12) { L = Math.max(.7, s - .3); break; } }
