@@ -9,7 +9,7 @@ import { clamp, coat, glow, Kit, panels, std, TAU } from '../engine/kit';
 export const alien = (w: World, id: string, name: string, role: string, s: ActorSpec, say: string[], more?: { label: string; run: () => void }[]) => w.person(id, name, role, s, say, more, 'Talk', { f: 230 + name.length * 18, size: .72, kind: 'alien', rate: 1.15 });
 
 /** How much larger the slab robot stands than it was first drawn. */
-const BIG = 1.35;
+const BIG = 2;
 /** A robot made of four hinged slabs, after the plain machines of long-haul ships. It walks by swinging them. */
 export function slabRobot(w: World) {
   const root = new T.Group(), steel = std({ ...panels({ base: '#8f959c', tile: 1.3, seed: 41, metal: .88, rough: .36, plates: 3, marks: false }) }, { scale: .4 }), dark = std({ color: '#16181c', roughness: .4, metalness: .6 }), lit = glow('#9fe8ff', 2.2), slabs: T.Group[] = [], cv = document.createElement('canvas'); cv.width = 128; cv.height = 64; const x = cv.getContext('2d')!, tx = new T.CanvasTexture(cv); tx.colorSpace = T.SRGBColorSpace;
@@ -20,8 +20,8 @@ export function slabRobot(w: World) {
 
 /** A slab robot that walks its round, stops for whoever comes near and turns to face them. */
 export function stroll(w: World, g: Game, at: [number, number][], pace = 1.1) {
-  const b = slabRobot(w), pts = at.map((q) => new T.Vector3(q[0], 0, q[1])), p = b.root.position; b.root.scale.setScalar(BIG); let i = 0, wait = 0, v = 0; w.root.add(b.root); p.copy(pts[0]); const aside = new T.Vector3(); w.bodies.push({ p, r: .66, h: 2.2, push: (x, z) => { if (Math.hypot(x, z) > aside.length()) aside.set(x, 0, z); } });
-  w.tick.push((dt, t) => { if (aside.lengthSq() > .02) { p.addScaledVector(aside, dt); aside.multiplyScalar(Math.exp(-dt * 5)); w.collide(p, .62); } const me = g.player.pos, near = Math.hypot(p.x - me.x, p.z - me.z) < 3, d = pts[i].clone().sub(p); d.y = 0; v += ((near || wait > 0 ? 0 : pace) - v) * clamp(dt * 4); wait -= dt; if (d.length() < .2) { i = (i + 1) % pts.length; wait = 1.5; } else { d.normalize(); p.addScaledVector(d, v * dt); const to = near ? Math.atan2(me.x - p.x, me.z - p.z) : Math.atan2(d.x, d.z); let q = (to - b.root.rotation.y) % TAU; if (q > Math.PI) q -= TAU; if (q < -Math.PI) q += TAU; b.root.rotation.y += q * clamp(dt * 3); } p.y = w.ground(p.x, p.z); b.update(dt, t, v, g.mode === 'talk' && near); });
+  const b = slabRobot(w), pts = at.map((q) => new T.Vector3(q[0], 0, q[1])), p = b.root.position; b.root.scale.setScalar(BIG); let i = 0, wait = 0, v = 0; w.root.add(b.root); p.copy(pts[0]); const aside = new T.Vector3(); w.bodies.push({ p, r: .48 * BIG, h: 1.6 * BIG, push: (x, z) => { if (Math.hypot(x, z) > aside.length()) aside.set(x, 0, z); } });
+  w.tick.push((dt, t) => { if (aside.lengthSq() > .02) { p.addScaledVector(aside, dt); aside.multiplyScalar(Math.exp(-dt * 5)); w.collide(p, .46 * BIG); } const me = g.player.pos, near = Math.hypot(p.x - me.x, p.z - me.z) < 3.8, d = pts[i].clone().sub(p); d.y = 0; v += ((near || wait > 0 ? 0 : pace) - v) * clamp(dt * 4); wait -= dt; if (d.length() < .2) { i = (i + 1) % pts.length; wait = 1.5; } else { d.normalize(); p.addScaledVector(d, v * dt); const to = near ? Math.atan2(me.x - p.x, me.z - p.z) : Math.atan2(d.x, d.z); let q = (to - b.root.rotation.y) % TAU; if (q > Math.PI) q -= TAU; if (q < -Math.PI) q += TAU; b.root.rotation.y += q * clamp(dt * 3); } p.y = w.ground(p.x, p.z); b.update(dt, t, v, g.mode === 'talk' && near); });
   return b;
 }
 
