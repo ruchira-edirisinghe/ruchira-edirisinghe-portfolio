@@ -9,7 +9,7 @@ import { WORLDS } from './worlds';
  * The start: the website's liquid intro plays while the world really loads, then
  * drains away onto the astronaut, who waves and asks which way you want to go.
  */
-const html = document.documentElement, $ = <E extends HTMLElement>(s: string) => document.querySelector<E>(s)!, gate = $('#gate'), status = $('#gate-status'), say = $('.g-say'), q = new URLSearchParams(location.search);
+const html = document.documentElement, $ = <E extends HTMLElement>(s: string) => document.querySelector<E>(s)!, gate = $('#gate'), status = $('#gate-status'), say = $('.g-say'), name = $('.g-name'), q = new URLSearchParams(location.search);
 const fail = (why: string) => { html.classList.add('no3d'); status.textContent = why; };
 const hasGL = () => 'WebGL2RenderingContext' in window;
 const wait = (ms: number) => new Promise((f) => setTimeout(f, ms));
@@ -41,10 +41,10 @@ async function boot() {
     g = new Game($<HTMLCanvasElement>('#world'), (q.get('q') as any) || undefined); ui = new UI(g); g.ui = ui; ui.onLoad = step; ui.leave = (h) => leave(g, h); ui.data = await data; (window as any).__g = g;
     await g.open(first.id); g.mode = 'gate'; requestAnimationFrame(g.loop); html.classList.add('ready'); status.textContent = '';
   })();
-  world.catch(() => html.classList.remove('intro')); await Promise.all([intro(world), world]);
+  world.catch(() => html.classList.remove('intro')); await Promise.all([intro(world), world]); requestAnimationFrame(() => gate.classList.add('in'));
 
   const me = g.player.actor!, bubble = (t: string, voice = false) => { say.hidden = !t; say.textContent = t; if (t) { say.classList.remove('pop'); void say.offsetWidth; say.classList.add('pop'); } if (t && voice) g.sound.say(t, { f: 172, size: .95 }); }, HI = 'Hi! Which way shall we go?';
-  const head = () => { if (g.mode !== 'gate') return; const h = me.bones.Head; if (h) { const v = h.getWorldPosition(g.player.pos.clone()); v.y += 1.08; v.project(g.cam); say.style.transform = `translate(${Math.min((v.x * .5 + .5) * innerWidth, innerWidth - say.offsetWidth - 46)}px,${(.5 - v.y * .5) * innerHeight}px)`; } requestAnimationFrame(head); };
+  const head = () => { if (g.mode !== 'gate') return; const h = me.bones.Head; if (h) { const v = h.getWorldPosition(g.player.pos.clone()); v.y += 1.08; v.project(g.cam); say.style.transform = `translate(${Math.min((v.x * .5 + .5) * innerWidth, innerWidth - say.offsetWidth - 46)}px,${Math.max((.5 - v.y * .5) * innerHeight, say.offsetHeight * 1.05 + (innerHeight < 561 ? 50 : innerWidth < 901 ? name.offsetTop + name.offsetHeight + 6 : 0))}px)`; } requestAnimationFrame(head); };
   let gone = false; const start = (how: 'play' | 'tour') => { gone = true; bubble(''); gate.classList.add('gone'); document.body.classList.add('playing'); setTimeout(() => (gate.hidden = true), 700); g.view.snap = false; g.view.settle = 2.2; g.turnRound = !g.w.ride && me.busy > 0 ? me.busy + .6 : .89; g.view.pitch = g.w.cam.pitch; g.view.dist = g.w.cam.dist; g.mode = 'play'; g.equip(); g.canvas.focus(); if (stop) g.goto(stop); if (how === 'tour') ui.tour(); else if (!stop) ui.arrived(g.def(g.w.id)); else ui.coach(); };
   document.querySelectorAll<HTMLElement>('[data-start]').forEach((b) => { (b as HTMLButtonElement).disabled = false; const how = b.dataset.start!; const hi = how === 'site' ? 'Good choice. It is all there too.' : how === 'about' ? 'I had a lot of help.' : how === 'tour' ? 'Sit back, I will show you round.' : how === 'quiet' ? 'Shh. Quietly, then.' : 'Yes! I will walk with you.';
     b.onpointerenter = () => { if (!gone) bubble(hi); }; b.onfocus = () => { if (!gone && b.matches(':focus-visible')) bubble(hi); }; b.onpointerleave = b.onblur = () => { if (!gone) bubble(HI); };
