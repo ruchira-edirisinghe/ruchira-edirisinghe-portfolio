@@ -2,6 +2,7 @@ import * as T from 'three';
 import type { World } from './world';
 import type { Game } from './game';
 import { FULL } from './lod';
+import './materials';
 
 /**
  * Sunlight baked once. Nothing about a wall or a tree changes from one frame to
@@ -13,13 +14,18 @@ import { FULL } from './lod';
  * the first sun is dimmed by both maps and the second is passed over.
  */
 const chunk = T.ShaderChunk as unknown as Record<string, string>, F = 'lights_fragment_begin';
-const start = chunk[F].indexOf('directionalLight = directionalLights[ i ];'), end = chunk[F].indexOf('#pragma unroll_loop_end', start), RE = 'RE_Direct( directLight,';
+const start = chunk[F].indexOf('directionalLight = directionalLights[ i ];'), end = chunk[F].indexOf('#pragma unroll_loop_end', start);
 if (start > 0 && end > start) {
-  const body = chunk[F].slice(start, end), at = body.lastIndexOf('}'), inner = body.slice(0, at).replace('getShadow( directionalShadowMap[ i ]', 'getShadowMoving( directionalShadowMap[ i ]').replace(RE, `
-		#if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 1
-		if ( receiveShadow ) { DirectionalLightShadow baked = directionalLightShadows[ 1 ]; directLight.color *= getShadow( directionalShadowMap[ 1 ], baked.shadowMapSize, baked.shadowIntensity, baked.shadowBias, baked.shadowRadius, vDirectionalShadowCoord[ 1 ] ); }
+  const body = chunk[F].slice(start, end), at = body.lastIndexOf('}'), inner = body.slice(0, at).replace(/directLight\.color \*= \( directLight\.visible && receiveShadow \)[^;]*;/, '').replace(/(if \( REACHES \) \{ )?RE_Direct\( directLight,/, `if ( REACHES ) {
+		#if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
+		if ( receiveShadow ) { float lit = 1.;
+			#if NUM_DIR_LIGHT_SHADOWS > 1
+			DirectionalLightShadow baked = directionalLightShadows[ 1 ]; lit = getShadow( directionalShadowMap[ 1 ], baked.shadowMapSize, baked.shadowIntensity, baked.shadowBias, baked.shadowRadius, vDirectionalShadowCoord[ 1 ] );
+			#endif
+			if ( lit > 0. ) lit *= getShadowMoving( directionalShadowMap[ 0 ], directionalLightShadow.shadowMapSize, directionalLightShadow.shadowIntensity, directionalLightShadow.shadowBias, directionalLightShadow.shadowRadius, vDirectionalShadowCoord[ 0 ] );
+			directLight.color *= lit; }
 		#endif
-		${RE}`);
+		RE_Direct( directLight,`);
   chunk[F] = chunk[F].slice(0, start) + '\n#if UNROLLED_LOOP_INDEX == 0\n' + inner + '\n#endif\n' + body.slice(at) + chunk[F].slice(end);
 } else console.warn('shader part moved: sunlight');
 

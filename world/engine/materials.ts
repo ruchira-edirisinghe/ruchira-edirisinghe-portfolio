@@ -18,6 +18,15 @@ swap('lights_physical_pars_fragment', 'vec3 irradiance = dotNL * directLight.col
 		reflectedLight.directDiffuse += uSss.rgb * uSss.a * ( back + .12 ) * directLight.color * BRDF_Lambert( material.diffuseColor ) * 1.6; }
 	#endif`);
 
+// ---- light that cannot reach a surface is not worked out for it: lamps out of range, and any light behind it
+if (/RE_Direct\( directLight,[^;]*;/.test(chunk.lights_fragment_begin)) chunk.lights_fragment_begin = `
+#if defined( SSS ) || defined( USE_CLEARCOAT )
+	#define REACHES directLight.visible
+#else
+	#define REACHES ( directLight.visible && dot( geometryNormal, directLight.direction ) > 0. )
+#endif
+` + chunk.lights_fragment_begin.replace(/RE_Direct\( directLight,[^;]*;/g, 'if ( REACHES ) { $& }'); else console.warn('shader part moved: lights');
+
 // ---- soft shadows: the further the thing casting it, the softer the edge
 const pcf = 'float radius = shadowRadius * texelSize.x;', five = /shadow = \([\s\S]*?\) \* 0\.2;/;
 if (chunk.shadowmap_pars_fragment.includes(pcf) && five.test(chunk.shadowmap_pars_fragment)) {
@@ -32,7 +41,8 @@ if (chunk.shadowmap_pars_fragment.includes(pcf) && five.test(chunk.shadowmap_par
   chunk.shadowmap_pars_fragment = chunk.shadowmap_pars_fragment.replace(pcf, `float phi0 = interleavedGradientNoise( gl_FragCoord.xy ) * PI2, far = 0.;
 				for ( int i = 0; i < 4; i ++ ) far += 1. - texture( shadowMap, vec3( shadowCoord.xy + vogelDiskSample( i, 4, phi0 ) * texelSize.x * shadowRadius * 2.2, shadowCoord.z - .022 ) );
 				float radius = shadowRadius * texelSize.x * mix( .55, 2.4, far * .25 );`)
-    .replace(five, `shadow = 0.; for ( int i = 0; i < 9; i ++ ) shadow += texture( shadowMap, vec3( shadowCoord.xy + vogelDiskSample( i, 9, phi ) * radius, shadowCoord.z ) ); shadow /= 9.;`);
+    .replace(five, `shadow = 0.; for ( int i = 5; i < 9; i ++ ) shadow += texture( shadowMap, vec3( shadowCoord.xy + vogelDiskSample( i, 9, phi ) * radius, shadowCoord.z ) );
+				if ( shadow < .01 || shadow > 3.99 ) shadow *= .25; else { for ( int i = 0; i < 5; i ++ ) shadow += texture( shadowMap, vec3( shadowCoord.xy + vogelDiskSample( i, 9, phi ) * radius, shadowCoord.z ) ); shadow /= 9.; }`);
 } else console.warn('shader part moved: shadows');
 
 // ---- the detail map: two channels of relief, one of stains, one of fine grain
@@ -72,9 +82,12 @@ export function rich<M extends T.Material>(m: M, o: Rich = {}): M {
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
     varying vec3 dP,dN;uniform sampler2D dT;uniform vec4 dK;uniform float dF;${sss ? 'uniform vec4 uSss;' : ''}`)
       .replace('#include <map_fragment>', `#include <map_fragment>
-      vec3 dW=pow(abs(normalize(dN)),vec3(5.));dW/=dW.x+dW.y+dW.z;vec3 dQ=dP*dK.x;
-      vec4 dA=texture2D(dT,dQ.zy),dB=texture2D(dT,dQ.xz),dC=texture2D(dT,dQ.xy);vec4 dM=dA*dW.x+dB*dW.y+dC*dW.z;
-      vec3 dL=dP*.137+3.7;float dS=texture2D(dT,dL.zy).b*dW.x+texture2D(dT,dL.xz).b*dW.y+texture2D(dT,dL.xy).b*dW.z;
+      vec3 dW=pow(abs(normalize(dN)),vec3(5.));dW=max(dW/(dW.x+dW.y+dW.z)-.03,0.);dW/=dW.x+dW.y+dW.z;vec3 dQ=dP*dK.x,dX=dFdx(dP),dY=dFdy(dP),dL=dP*.137+3.7;
+      vec4 dA=vec4(.502),dB=dA,dC=dA;float dS=0.;
+      if(dW.x>0.){dA=textureGrad(dT,dQ.zy,dX.zy*dK.x,dY.zy*dK.x);dS+=textureGrad(dT,dL.zy,dX.zy*.137,dY.zy*.137).b*dW.x;}
+      if(dW.y>0.){dB=textureGrad(dT,dQ.xz,dX.xz*dK.x,dY.xz*dK.x);dS+=textureGrad(dT,dL.xz,dX.xz*.137,dY.xz*.137).b*dW.y;}
+      if(dW.z>0.){dC=textureGrad(dT,dQ.xy,dX.xy*dK.x,dY.xy*dK.x);dS+=textureGrad(dT,dL.xy,dX.xy*.137,dY.xy*.137).b*dW.z;}
+      vec4 dM=dA*dW.x+dB*dW.y+dC*dW.z;
       diffuseColor.rgb*=1.+dK.z*((dS-.52)*1.5+(dM.b-.52)*.7+(dM.a-.5)*.35);`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
       roughnessFactor=clamp(roughnessFactor*(1.+dK.w*((dS-.5)*1.8+(dM.b-.5)*1.4))+dK.w*(dM.a-.5)*.25,.03,1.);`)
