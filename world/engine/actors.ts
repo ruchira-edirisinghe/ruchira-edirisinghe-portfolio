@@ -36,6 +36,7 @@ export class Actor {
     });
     if (human) { this.bones.Head = this.bones.head; this.bones.Neck = this.bones.chest; this.root.traverse((o) => { if (o.name === 'helmet') this.helmet = o; }); }
     const all = [...clips, ...(mv?.animations ?? [])]; if (all.length) { this.mixer = new T.AnimationMixer(root); const names = new Set<string>(); root.traverse((o) => names.add(o.name)); for (const c of all) this.acts[c.name] ??= this.mixer.clipAction(c.tracks.every((t) => names.has(t.name.slice(0, t.name.lastIndexOf('.')))) ? c : new T.AnimationClip(c.name, c.duration, c.tracks.filter((t) => names.has(t.name.slice(0, t.name.lastIndexOf('.')))))); this.play(this.s.idle ?? (this.acts.Idle ? 'Idle' : all[0].name)); this.mixer.update(Math.random() * 6); }
+    this.root.updateMatrixWorld(true); this.root.traverse((o: any) => { if (!o.isSkinnedMesh) return; const u = o.geometry.userData; if (!u.reach) { o.computeBoundingSphere(); u.reach = o.boundingSphere.clone(); u.reach.radius *= 1.5; } o.boundingSphere = u.reach.clone(); o.frustumCulled = true; });
     this.pet = !all.length; this.ready = true; this.yes(this); return this;
   }
   play(n: string, fade = .25, once = false) {

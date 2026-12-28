@@ -20,7 +20,7 @@ interface Joined { o: T.Mesh; at: number; mat: unknown; out: () => void }
  */
 export class Lean {
   private all: Joined[] = []; private i = 0; /** Called with whatever had to be taken out again. */ onOut: (o: T.Mesh) => void = () => {};
-  constructor(private w: World, private moves: Set<T.Object3D>) {}
+  constructor(private w: World, public moves: Set<T.Object3D>) {}
   async join() {
     const { root } = this.w, by = new Map<string, T.Mesh[]>(), ids = new Map<unknown, number>(), id = (x: unknown) => ids.get(x) ?? (ids.set(x, ids.size), ids.size - 1); root.updateMatrixWorld(true);
     root.traverse((o: any) => {
@@ -43,14 +43,14 @@ export class Lean {
   }
   private async merge(l: T.Mesh[]) {
     const parts = l.map((o) => o.geometry.clone().applyMatrix4(o.matrixWorld)); await this.w.rest(); const g = mergeGeometries(parts); if (!g) return; const q = new T.Mesh(g, l[0].material); let at = 0, big = 0;
-    for (const o of l) { const n = o.geometry.index?.count ?? o.geometry.attributes.position.count, from = at; at += n; o.geometry.computeBoundingSphere(); big = Math.max(big, o.geometry.boundingSphere!.radius * o.matrixWorld.getMaxScaleOnAxis()); this.hold(o, () => { if (g.index) { (g.index.array as Uint32Array).fill(0, from, from + n); g.index.needsUpdate = true; } else { (g.attributes.position.array as Float32Array).fill(0, from * 3, (from + n) * 3); g.attributes.position.needsUpdate = true; } }); }
+    for (const o of l) { const n = o.geometry.index?.count ?? o.geometry.attributes.position.count, from = at; at += n; o.geometry.computeBoundingSphere(); big = Math.max(big, o.geometry.boundingSphere!.radius * o.matrixWorld.getMaxScaleOnAxis()); this.hold(o, () => { g.userData.changed = true; g.userData.steps = null; if (g.index) { (g.index.array as Uint32Array).fill(0, from, from + n); g.index.needsUpdate = true; } else { (g.attributes.position.array as Float32Array).fill(0, from * 3, (from + n) * 3); g.attributes.position.needsUpdate = true; } }); }
     q.userData.size = big; this.like(q, l[0]);
   }
   /** Cuts one wide, heavy shape into patches that share its points. */
   private cut(o: T.Mesh) {
     const g = o.geometry, ix = g.index, p = g.attributes.position; if (!ix || tris(g) < 16000) return; if (!g.boundingSphere) g.computeBoundingSphere(); const R = g.boundingSphere!.radius * o.matrixWorld.getMaxScaleOnAxis(); if (R < 22) return;
     const side = Math.max(CELL, R / 4), m = o.matrixWorld, c = new Map<string, number[]>(), a = ix.array; for (let i = 0; i < ix.count; i += 3) { P.set((p.getX(a[i]) + p.getX(a[i + 1]) + p.getX(a[i + 2])) / 3, (p.getY(a[i]) + p.getY(a[i + 1]) + p.getY(a[i + 2])) / 3, (p.getZ(a[i]) + p.getZ(a[i + 1]) + p.getZ(a[i + 2])) / 3).applyMatrix4(m); const k = Math.floor(P.x / side) + ',' + Math.floor(P.z / side); (c.get(k) ?? c.set(k, []).get(k)!).push(a[i], a[i + 1], a[i + 2]); }
-    if (c.size < 2) return; const parts: T.Mesh[] = []; for (const l of c.values()) { const q = new T.BufferGeometry(); for (const n in g.attributes) q.setAttribute(n, g.attributes[n]); q.setIndex(new T.BufferAttribute(new Uint32Array(l), 1)); const b = new T.Box3(), v = new T.Vector3(); for (const i of l) b.expandByPoint(v.fromBufferAttribute(p, i)); q.boundingBox = b; const s = (q.boundingSphere = b.getBoundingSphere(new T.Sphere())); void s; const e = new T.Mesh(q, o.material); e.matrixAutoUpdate = false; e.matrix.copy(m); parts.push(e); this.like(e, o); }
+    if (c.size < 2) return; const parts: T.Mesh[] = []; for (const l of c.values()) { const q = new T.BufferGeometry(); for (const n in g.attributes) q.setAttribute(n, g.attributes[n]); q.setIndex(new T.BufferAttribute(new Uint32Array(l), 1)); const b = new T.Box3(), v = new T.Vector3(); for (const i of l) b.expandByPoint(v.fromBufferAttribute(p, i)); q.boundingBox = b; const s = (q.boundingSphere = b.getBoundingSphere(new T.Sphere())); void s; const e = new T.Mesh(q, o.material); e.userData.piece = true; e.matrixAutoUpdate = false; e.matrix.copy(m); parts.push(e); this.like(e, o); }
     this.hold(o, () => parts.forEach((e) => e.removeFromParent()));
   }
   /** Looks at a few of the joined things each frame. */

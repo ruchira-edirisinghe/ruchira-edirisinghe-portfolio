@@ -6,6 +6,7 @@ import { FINE } from './materials';
 import { OUT, World, type Item } from './world';
 import { Actor } from './actors';
 import { Veil } from './veil';
+import { Occlude } from './occlude';
 import { Sound } from './audio';
 import { dispose, model, own, setAniso, setProgress, settled } from './assets';
 import { Puffs, ticks } from './fx';
@@ -41,8 +42,8 @@ const DUST: Record<string, string> = { sand: '#c9a578', snow: '#eef4ff', wet: '#
 
 /** Runs the world: rendering, the visitor, the camera, things to do and travel. */
 export class Game {
-  r: T.WebGLRenderer; scene = new T.Scene(); cam = new T.PerspectiveCamera(58, 1, .08, 1600); comp!: EffectComposer; bloom!: BloomEffect; vig!: VignetteEffect; air?: Volume; blur?: MotionBlur; grade!: Grade;  boost = new Boost(this); bodies = new Bodies(this); veil = new Veil(); private haste = new Rush(); private hasty?: EffectPass; sound = new Sound(); puffs = new Puffs(); ring: T.Mesh; lamps: Lamp[] = [];
-  tier: Tier; q; mode: 'gate' | 'play' | 'talk' | 'dive' | 'travel' | 'arrive' | 'shot' | 'drink' = 'gate'; w!: World; ui!: UI; focus: Item | null = null; keys = new Set<string>(); stick = { x: 0, y: 0 }; reduce = keep('re-calm') ? keep('re-calm') === '1' : matchMedia('(prefers-reduced-motion: reduce)').matches; opt = { bake: keep('re-bake') !== '0', shadow: keep('re-shadow') !== '0', mirror: keep('re-mirror') !== '0', look: +(keep('re-look') ?? 1), flip: keep('re-flip') === '1' }; motion = keep('re-blur') === '1' && !this.reduce;
+  r: T.WebGLRenderer; scene = new T.Scene(); cam = new T.PerspectiveCamera(58, 1, .08, 1600); comp!: EffectComposer; bloom!: BloomEffect; vig!: VignetteEffect; air?: Volume; blur?: MotionBlur; grade!: Grade;  boost = new Boost(this); bodies = new Bodies(this); veil = new Veil(); private haste = new Rush(); private hasty?: EffectPass; behind!: Occlude; sound = new Sound(); puffs = new Puffs(); ring: T.Mesh; lamps: Lamp[] = [];
+  tier: Tier; q; mode: 'gate' | 'play' | 'talk' | 'dive' | 'travel' | 'arrive' | 'shot' | 'drink' = 'gate'; w!: World; ui!: UI; focus: Item | null = null; keys = new Set<string>(); stick = { x: 0, y: 0 }; reduce = keep('re-calm') ? keep('re-calm') === '1' : matchMedia('(prefers-reduced-motion: reduce)').matches; opt = { bake: keep('re-bake') !== '0', cull: keep('re-cull') !== '0', detail: keep('re-detail') !== '0', cards: keep('re-cards') !== '0', shadow: keep('re-shadow') !== '0', mirror: keep('re-mirror') !== '0', look: +(keep('re-look') ?? 1), flip: keep('re-flip') === '1' }; motion = keep('re-blur') === '1' && !this.reduce;
   player = { pos: new T.Vector3(), vel: new T.Vector3(), air: false, coyote: 0, wish: 0, held: false, yaw: 0, actor: null as Actor | null, step: 0, speed: 0, pace: 0, top: 5.8, sq: 0, sv: 0, lean: 0, tilt: 0, spin: 0, still: 0, hx: 0, hy: 0 }; view = { yaw: 0, pitch: .14, dist: 4.8, len: 4.8, pos: new T.Vector3(), look: new T.Vector3(), snap: true, kick: 0, settle: 0 }; found = new Set<string>(); auto = true; scale = 1; ft: number[] = []; last = 0; clock = 0; shotT = 0; shotI = 0; shotDur = 9; onShotEnd?: () => void; goal: { i?: Item; p?: T.Vector3; path?: T.Vector3[] } | null = null; route!: Route; trail = new Trail(); guide: Item | null = null; frames = 0; mouse = { x: 0, y: 0, on: false, down: false }; hover: Hover = null;
 
   constructor(public canvas: HTMLCanvasElement, tier?: Tier) {
@@ -58,6 +59,7 @@ export class Game {
   post() {
     this.comp?.dispose(); const c = (this.comp = new EffectComposer(this.r, { frameBufferType: T.HalfFloatType, multisampling: 0 })), q = this.q; FINE.value = q.fine;
     c.addPass(new RenderPass(this.scene, this.cam));
+    this.behind = new Occlude(this.r, this.cam); c.addPass(this.behind);
     if (q.ao) { const a = new N8AOPostPass(this.scene, this.cam, 100, 100) as any; Object.assign(a.configuration, { transparencyAware: false, aoRadius: 1.4, distanceFalloff: .8, intensity: 3.1, halfRes: true, gammaCorrection: false, depthAwareUpsampling: true }); a.setQualityMode(q.ao); c.addPass(a); }
     this.air = undefined; if (q.air) { this.air = new Volume(this.cam, q.air); c.addPass(new EffectPass(this.cam, this.air)); }
     this.blur = undefined; if (q.blur && this.motion) { this.blur = new MotionBlur(this.cam, q.blur); c.addPass(new EffectPass(this.cam, this.blur)); }
@@ -66,12 +68,14 @@ export class Game {
     c.addPass(new EffectPass(this.cam, this.bloom, new ToneMappingEffect({ mode: ToneMappingMode.ACES_FILMIC }), this.grade, this.vig)); if (q.smaa) c.addPass(new EffectPass(this.cam, new SMAAEffect())); this.resized = true;
   }
   setTier(t: Tier | 'auto') { this.auto = t === 'auto'; keep('re-tier', t); const n = t === 'auto' ? this.tier : t; this.scale = 1; if (n !== this.tier) { this.tier = n; this.q = TIERS[n]; this.post(); if (this.w) this.look(); } this.resized = true; }
-  setOpt(k: 'bake' | 'shadow' | 'mirror' | 'flip' | 'look', v: number | boolean) { (this.opt as any)[k] = v; keep('re-' + k, String(+v)); if (this.w && (k === 'shadow' || k === 'mirror' || k === 'bake')) this.look(); }
+  setOpt(k: 'bake' | 'cull' | 'detail' | 'cards' | 'shadow' | 'mirror' | 'flip' | 'look', v: number | boolean) { (this.opt as any)[k] = v; keep('re-' + k, String(+v)); if (this.w && (k === 'shadow' || k === 'mirror' || k === 'bake' || k === 'cull')) this.look(); }
+  /** How many points on the screen a metre takes up a metre away. */
+  get px() { return this.r.domElement.height / 2 / Math.tan(this.cam.fov * Math.PI / 360); }
   setCalm(on: boolean) { this.reduce = on; keep('re-calm', on ? '1' : '0'); }
   setMotion(on: boolean) { this.motion = on; keep('re-blur', on ? '1' : '0'); this.post(); if (this.w) this.look(); }
   size() { const w = innerWidth, h = innerHeight; this.cam.aspect = w / h; this.cam.fov = (this.w?.cam.fov ?? 58) * (w < h ? 1.18 : 1); this.wd = 0; this.cam.updateProjectionMatrix(); this.r.setPixelRatio(Math.min(devicePixelRatio, this.q.dpr) * this.scale); this.r.setSize(w, h, false); this.comp.setSize(w, h, false); }
   look() {
-    const w = this.w; this.bloom.intensity = .8 * w.bloom; this.grade.set(w.tone); this.scene.background = w.bg ?? null; this.scene.backgroundIntensity = 1; this.scene.environment = w.envTex ?? null; this.scene.environmentIntensity = w.env; this.scene.fog = this.air && w.air ? null : w.fog ?? null; this.r.toneMappingExposure = w.exposure; if (w.mirror) w.mirror.on.value = this.q.mirror && this.opt.mirror ? 1 : 0; if (w.sun) w.sun.castShadow = this.opt.shadow; if (w.baked) { w.baked.light.castShadow = this.opt.shadow; if (this.opt.shadow) w.baked.bake(this); } this.cam.far = w.far;
+    const w = this.w; this.bloom.intensity = .8 * w.bloom; this.grade.set(w.tone); this.scene.background = w.bg ?? null; this.scene.backgroundIntensity = 1; this.scene.environment = w.envTex ?? null; this.scene.environmentIntensity = w.env; this.scene.fog = this.air && w.air ? null : w.fog ?? null; this.r.toneMappingExposure = w.exposure; if (w.mirror) w.mirror.on.value = this.q.mirror && this.opt.mirror ? 1 : 0; if (w.sun) w.sun.castShadow = this.opt.shadow; if (w.baked) { w.baked.light.castShadow = this.opt.shadow; if (this.opt.shadow) w.baked.bake(this); } this.behind.on = this.opt.cull && (this.opt.bake || !this.opt.shadow); this.behind.set(w.sift?.all ?? []); this.cam.far = w.far;
     this.lamps = w.lamps?.all ?? []; this.air?.set(w.air, w.sun, this.lamps as any, this.opt.bake && this.opt.shadow ? w.baked?.light : undefined); this.resized = true;
   }
 
@@ -92,7 +96,7 @@ export class Game {
     if ((this.quiet += dt) < 1.2 || this.urgent) return; this.quiet = 0; if ([...this.made.values()].some((e) => !e.done)) return; const P = this.player.pos, near = this.w.items.filter((i) => i.portal).sort((a, b) => a.at.distanceToSquared(P) - b.at.distanceToSquared(P)).map((i) => i.portal!), next = near.slice(0, this.room - 1).find((id) => !this.made.has(id)); if (!next) return;
     if (this.made.size >= this.room) { const out = [...this.made].filter(([id]) => id !== this.w.id && !near.slice(0, this.room - 1).includes(id)).sort((a, b) => a[1].used - b[1].used)[0]; if (!out) return; this.drop(out[0]); } this.make(next, false);
   }
-  private drop(id: string) { const e = this.made.get(id); if (!e?.done) return; const w = e.w; this.made.delete(id); w.mirror?.dispose(); w.phys.dispose(); dispose(w.root, id); w.sky?.dispose(); w.envTex?.dispose(); }
+  private drop(id: string) { const e = this.made.get(id); if (!e?.done) return; const w = e.w; this.made.delete(id); w.mirror?.dispose(); w.grove.dispose(); w.phys.dispose(); dispose(w.root, id); w.sky?.dispose(); w.envTex?.dispose(); }
 
   /** Puts the visitor in a world, making it first if it is not ready yet. */
   async open(id: string, from?: string, at?: string) {
@@ -251,7 +255,7 @@ export class Game {
   private wd = 0; private wide = 0; talkTo: T.Vector3 | null = null;
   nearest() { let b: Item | null = null, bs = 1e9; const p = this.player; for (const i of this.w.items) { if (i.hidden) continue; const dx = i.at.x - p.pos.x, dz = i.at.z - p.pos.z, d = Math.hypot(dx, dz); if (d > i.r || Math.abs(i.at.y - p.pos.y) > 3.5) continue; let a = Math.abs(((Math.atan2(dx, dz) - p.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI); if (d < .8) a = 0; if (a > (this.board?.on ? 2.6 : 1.9)) continue; const s = d + a * .8; if (s < bs) { bs = s; b = i; } } this.focus = b; }
 
-  draw(dt: number) { if (this.resized) { this.resized = false; this.size(); } const r = this.r; r.info.reset(); const sm = r.shadowMap; sm.autoUpdate = true; this.scene.matrixWorldAutoUpdate = false; this.scene.updateMatrixWorld(); this.w.baked?.tick(dt, this); this.w.sift?.update(this.cam, this.q.fine ? 1 : .6, this.cut); this.cut = false; if (this.q.mirror && this.opt.mirror && this.w.mirror && this.w.mirror.render(r, this.scene, this.cam, this.q.mirror)) sm.autoUpdate = false; this.comp.render(dt); }
+  draw(dt: number) { if (this.resized) { this.resized = false; this.size(); } const r = this.r; r.info.reset(); const sm = r.shadowMap; sm.autoUpdate = true; this.scene.matrixWorldAutoUpdate = false; this.scene.updateMatrixWorld(); this.w.baked?.tick(dt, this); this.w.grove.tick(this); this.w.sift?.update(this.cam, this.q.fine ? 1 : .6, this.opt.detail ? this.px : 0, this.cut); if (this.cut) this.behind.clear(); this.cut = false; if (this.q.mirror && this.opt.mirror && this.w.mirror && this.w.mirror.render(r, this.scene, this.cam, this.q.mirror)) sm.autoUpdate = false; this.comp.render(dt); }
   loop = (now: number) => {
     requestAnimationFrame(this.loop); if (document.hidden || this.paused) return; const raw = this.last ? (now - this.last) / 1000 : .016; this.last = now;
     // the clock of the screen is steadier than the one the browser reports, so small wobbles are evened out and what is left over is paid back later

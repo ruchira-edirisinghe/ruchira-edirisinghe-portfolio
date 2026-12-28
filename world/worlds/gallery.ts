@@ -2,7 +2,7 @@ import * as T from 'three';
 import type { World } from '../engine/world';
 import type { Game } from '../engine/game';
 import { clamp, glow, mat4, NOISE, patch, pbr, rnd, std, TAU, worldPos } from '../engine/kit';
-import { flames, motes, scatter, scatterModel } from '../engine/fx';
+import { flames, motes, scatter, plant } from '../engine/fx';
 import { wordmark, words } from '../engine/name3d';
 import { pieces, texture } from '../engine/assets';
 import { blades, crowns, flock, palm } from './city';
@@ -37,8 +37,8 @@ export default async function build(w: World, g: Game) {
   /* landing stage */
   await w.rest(); { const [, X, Z, R, Y] = ISL[0]; const n = await wordmark(10.5, std({ color: '#4a1f4e', roughness: .4, metalness: .2, emissive: '#3a1238', emissiveIntensity: .5 }), glow('#00b4d8', 1.4), 34); n.position.set(X, 6.4, Z - 6.4); root.add(n); const t = await words('GRAPHIC DESIGN', .62, std({ color: '#7a2a5a', roughness: .5, emissive: '#5a1a40', emissiveIntensity: .5 }), .3); t.position.set(X, 4.75, Z - 6.4); root.add(t); w.tick.push((_, q) => { n.position.y = 6.4 + Math.sin(q * .7) * .1; t.position.y = 4.75 + Math.sin(q * .7) * .1; }); for (const s of [-1, 1]) { k.lathe(marble, [[.62, 0], [.62, .2], [.42, .34], [.36, .6], [.32, 4], [.42, 4.3], [.6, 4.5], [.6, 4.7], [0, 4.7]], X + s * 6.9, Y, Z - 5.6, 24); k.geo(gold, new T.SphereGeometry(.36, 18, 12), X + s * 6.9, Y + 5.05, Z - 5.6); w.circle(X + s * 6.9, Z - 5.6, .62); } w.put('woodbench', X - 7, Y, Z + 3, .9, Math.PI / 2 + .4, { col: .9 }); w.put('woodbench', X + 7, Y, Z + 3, .9, -Math.PI / 2 - .4, { col: .9 }); void R; }
   await w.rest(); { const free = (X: number, Z: number, a: number, d: number) => !bridges.some((b) => { const x = X + Math.sin(a) * d - b.ax, z = Z + Math.cos(a) * d - b.az, t = x * b.ux + z * b.uz; return t > -4 && t < b.l + 4 && Math.abs(-x * b.uz + z * b.ux) < 1.9; }), rim = (n: number, off: number) => ISL.flatMap(([, X, Z, R, Y]) => [...Array(n)].map(() => { let a = 0; for (let i = 0; i < 12; i++) { a = r() * TAU; if (free(X, Z, a, R - off)) break; } return [X + Math.sin(a) * (R - off), Y, Z + Math.cos(a) * (R - off)] as [number, number, number]; }));
-    [palm(3), palm(11)].forEach((p, i) => root.add(scatterModel(p, rim(1, .8).map(([x, y, z]) => mat4(x, y, z, r() * TAU, 0, 0, .74 + r() * .25)).filter((_, j) => i === 0 || j % 2 === 0))));
-    const C = crowns([[8.6, .05, 9.4, 5.4], [-37, 1.4, -14, 6], [34, -.6, -3, 5.4], [-23.6, 2.4, -52, 5.6], [8.4, 3.2, -82, 6]]); root.add(scatter(C.g, C.m, C.M, undefined, true, { size: 3 })); for (const [x, , z] of [[8.6, 0, 9.4], [-37, 0, -14], [34, 0, -3], [-23.6, 0, -52], [8.4, 0, -82]]) w.circle(x, z, .3);
+    [palm(3), palm(11)].forEach((p, i) => plant(w, p, rim(1, .8).map(([x, y, z]) => mat4(x, y, z, r() * TAU, 0, 0, .74 + r() * .25)).filter((_, j) => i === 0 || j % 2 === 0)));
+    crowns(w, [[8.6, .05, 9.4, 5.4], [-37, 1.4, -14, 6], [34, -.6, -3, 5.4], [-23.6, 2.4, -52, 5.6], [8.4, 3.2, -82, 6]]); for (const [x, , z] of [[8.6, 0, 9.4], [-37, 0, -14], [34, 0, -3], [-23.6, 0, -52], [8.4, 0, -82]]) w.circle(x, z, .3);
     const big = ISL.map((q) => q[3] * q[3]), sum = big.reduce((a, b) => a + b), G = blades(24000, (r) => { let t = r() * sum, i = 0; while (t > big[i] && i < 5) t -= big[i++]; const [, X, Z, R, Y] = ISL[i], a = r() * TAU, d = R * Math.sqrt(.33 + r() * .65); return [X + Math.sin(a) * d, Y, Z + Math.cos(a) * d]; }); root.add(scatter(G.g, G.m, G.M, undefined, false, { near: 44, cell: 13 }));
     w.loads.push(pieces('gazania').then((P) => { const at = rim(16, 1.1).map(([x, y, z]) => mat4(x + (r() - .5), y, z + (r() - .5), r() * TAU, 0, 0, 1.5 + r())); P.forEach((set, i) => { const M = at.filter((_, j) => j % P.length === i); if (M.length) for (const s of set) root.add(scatter(s.geo, s.mat, M, undefined, false)); }); })); }
 
