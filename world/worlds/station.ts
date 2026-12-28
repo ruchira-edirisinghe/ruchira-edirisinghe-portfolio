@@ -1,6 +1,7 @@
 import * as T from 'three';
 import type { World } from '../engine/world';
 import type { Game } from '../engine/game';
+import { NIGHTS } from '../engine/scope';
 import { boxGeo, canvasTex, clamp, glow, Kit, mat4, panels, pbr, rnd, std, textCanvas, TAU } from '../engine/kit';
 import { leaf } from '../engine/materials';
 import { blackHole, starField } from '../engine/sky';
@@ -122,7 +123,7 @@ export default async function build(w: World, g: Game) {
   await w.rest(); aquarium(w, g, -10.4, -9.4, { base: dark, trim: glow('#5fe0ff', 2.4) });
   await w.rest(); hoop(w, g, 17.6, 4.6, -Math.PI / 2, { ball: [12.4, 4.6], frame: rib, board: wall, color: '#ff8a3a' });
   await w.rest(); tiles(w, g, Array.from({ length: 9 }, (_, i) => { const [x, z, ry] = at(180 + (i - 4) * 12.5, 7); return [x, z, ry] as [number, number, number]; }), { y: 0, size: 1.25, notes: [0, 2, 4, 7, 9, 12, 14, 16, 19] });
-  await w.rest(); { const [x, z] = at(-17, 24.6); telescope(w, g, x, z, Math.atan2(x, z), { id: 'scope', name: 'Telescope', tube: wall, trim: brass, s: 1.15, see: [['Pointed at the ring', 'The far side of the station, upside down from here. Somebody over there is waving back.'], ['Pointed at the black hole', 'The bright band over the top is the back of the disc. The light bends round to reach you. Do not wait for it to stop.'], ['Pointed at a pale blue dot', 'Home. If you look very hard you can see a kettle in Kurunegala.']] }); }
+  await w.rest(); { const [x, z] = at(-17, 24.6); telescope(w, g, x, z, Math.atan2(x, z), { id: 'scope', name: 'Telescope', tube: wall, trim: brass, s: 1.15, night: NIGHTS.station }); }
   await w.rest(); { const [x, z, ry] = at(-99, 26); jukebox(w, g, x, z, ry, { wood: pbr('dark_wood', 1.1), trim: brass, lit: amber }); }
   for (const [x, z, n] of [[-16, 5.4, 1], [9.6, 16, 2], [-10, 21, 3]]) { await w.rest(); bed(w, x, z, n, { rim: pbr('dark_wood', 1.2), side: dark, lit: soft }); }
   await w.rest(); drone(w, g, { body: wall, dark, lit: amber });

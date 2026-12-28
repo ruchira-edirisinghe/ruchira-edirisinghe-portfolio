@@ -1,6 +1,7 @@
 import * as T from 'three';
 import type { World } from '../engine/world';
 import type { Game } from '../engine/game';
+import { NIGHTS } from '../engine/scope';
 import { beam, motes, scatter } from '../engine/fx';
 import { clamp, glow, Kit, lerp, mat4, panels, rnd, smooth, std, TAU } from '../engine/kit';
 import { course, crystals, hunt, telescope, tiles } from './fun';
@@ -71,7 +72,7 @@ export async function plains(w: World, g: Game, m: { rock: T.Material; steel: T.
 
   /* somewhere to jump, behind the gate */
   await w.rest(); { const y = w.ground(0, 48); k.cyl(deckM, 13, 13.4, .14, 0, y - .09, 48, 90); k.geo(glow('#7dffb0', 1.8), new T.TorusGeometry(12.7, .04, 10, 160), 0, y + .06, 48, 0, Math.PI / 2); const o = { y: y + .05 }, up = ramp(w, -9.6, 50.6, Math.PI / 2, Y, { w: 3.4, L: 4.8, h: 1.5, ...o }), [hx, hz] = up.at(0, 8.8); halo(w, hx, y + 3.4, hz, Math.PI / 2, '#ffb05a', { r: 1.7, posts: steel, foot: y }); ramp(w, 9.4, 43.6, -Math.PI / 2, Y, { w: 3.6, L: 3.6, h: 1.05, flat: 3, down: 3.6, ...o }); rail(w, [-4, y + .62, 55.4], [4, y + .62, 55.4], { pipe: red, post: steel }, { abs: true, name: 'Rail slide' });
-    tiles(w, g, [...Array(8)].map((_, i) => [-5.6 + i * 1.6, 39.2 - Math.abs(i - 3.5) * -.16, 0] as [number, number, number]), { y: y + .05, round: true }); telescope(w, g, 19, 52, .8, { id: 'scope', name: 'Field glass', tube: white, trim: steel, see: [['A ring, turning', 'A ship, slowly spinning so that everybody aboard can keep their tea in the cup.'], ['The red line', 'It is not a line. It is a crowd of very small things, all going to lunch.'], ['A pale dot', 'Somebody over there has left a light on. It looks like a desk lamp.'], ['A wave', 'You are nearly sure that it waved.']] }); }
+    tiles(w, g, [...Array(8)].map((_, i) => [-5.6 + i * 1.6, 39.2 - Math.abs(i - 3.5) * -.16, 0] as [number, number, number]), { y: y + .05, round: true }); telescope(w, g, 19, 52, .8, { id: 'scope', name: 'Field glass', tube: white, trim: steel, night: NIGHTS.signal }); }
 
   /* a run between the dishes */
   await w.rest(); course(w, g, { id: 'dishes', name: 'Dish run', wide: 2.9, start: 'In and out of the dishes. Follow the green gate.', at: [[14.1, -17.9, 3.4], [10, -34, 3.5], [5.75, -47.3, 3.4], [-5.75, -55, -1.6], [-17.2, -45.9, -.5], [-24, -33, -.1], [-14.1, -17.9, .8]], gate: (i, lit, q) => { for (const s of [-1, 1]) { q.cyl(dark, .26, .32, .12, s * 2.4, 0, 0, 24); q.cyl(steel, .06, .07, 2.5, s * 2.4, .1, 0, 14); q.cyl(lit, .085, .085, 1.3, s * 2.4, .7, 0, 18); } q.tube(lit, [[-2.4, 2.5, 0], [-1.6, 3.05, 0], [0, 3.3, 0], [1.6, 3.05, 0], [2.4, 2.5, 0]], .055, 40, 10); void i; } });

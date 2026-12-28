@@ -41,6 +41,7 @@ export class UI {
     <button class="h-jump" aria-label="Jump">${ico('jump')}<small>Jump</small></button><button class="h-boost" aria-label="Boost">${ico('zap')}<small>Boost</small></button>
     <div class="h-coach" hidden aria-live="polite"><i>${ico('finger')}</i><p></p></div>
     <button class="h-board" hidden></button><div class="h-hint h-tip" hidden></div>
+    <div class="h-eye" hidden><div aria-live="polite"><b></b><p></p></div><button><span class="k">Press <kbd>ESC</kbd> to exit telescope view</span><span class="t">${ico('x')}Exit telescope</span></button><small><span class="k">Drag to look around, scroll to zoom</span><span class="t">Drag to look around, pinch to zoom</span></small></div>
     <section class="h-talk" hidden aria-live="polite"><header><b></b><span></span></header><p></p><div class="h-ch"></div></section>
     <div class="h-title" hidden><b></b><p></p></div>
     <div class="h-pts" aria-live="polite"></div>
@@ -96,6 +97,9 @@ export class UI {
     const g = this.g, c = $('.h-coach'); let yaw = 0, n = this.step = 0; const S: [string, string, () => boolean][] = [['walk', 'Slide to walk, further to run', () => g.player.speed > 1.2], ['look', 'Drag to look around', () => Math.abs(g.view.yaw - yaw) > .5], ['tap', 'Tap a place or a person to go there', () => !!g.goal]];
     const next = () => { if (n >= S.length) { keep('re-coach', '1'); return; } const [k, t, done] = S[n++]; yaw = g.view.yaw; c.className = 'h-coach ' + k; $('p', c).textContent = t; c.hidden = false; const go = setInterval(() => { if (g.mode !== 'play' || !done()) return; clearInterval(go); c.classList.add('ok'); g.sound.hit('confirm', { k: .4 }); setTimeout(() => { c.hidden = true; setTimeout(next, 700); }, 450); }, 120); }; setTimeout(next, 2600);
   }
+  /** What is on screen while looking through a telescope: the way out, and the name of whatever is in view. */
+  gaze(out: (() => void) | null) { const e = $('.h-eye'); e.hidden = !out; $('div', e).className = ''; if (out) { const b = $('button', e); b.onclick = out; b.blur(); } }
+  sight(n: string, s: string) { const d = $('.h-eye > div'); d.className = ''; if (!n) return; $('b', d).textContent = n; $('p', d).textContent = s; void d.offsetWidth; d.className = 'on'; }
   toast(t: string) { this.note.textContent = t; this.note.hidden = false; clearTimeout((this.note as any).x); (this.note as any).x = setTimeout(() => (this.note.hidden = true), 3200); }
 
   private ptAt = 0;

@@ -1,6 +1,7 @@
 import * as T from 'three';
 import type { World } from '../engine/world';
 import type { Game } from '../engine/game';
+import { NIGHTS } from '../engine/scope';
 import { glow, Kit, mat4, pbr, rnd, std, TAU } from '../engine/kit';
 import { motes, scatter } from '../engine/fx';
 import { canvas, hunt, telescope, tiles } from './fun';
@@ -20,7 +21,7 @@ export async function meadow(w: World, g: Game, garden: Isle, shop: Isle, m: { w
     // beds of flowers that go round the lawn in rings
     await w.rest(); { const M: T.Matrix4[] = []; for (let j = 0; j < 4; j++) for (let i = 0; i < 22; i++) { const b = i / 22 * TAU + j * .14, d = 1.7 + j * .58; M.push(mat4(X + 5.6 + Math.sin(b) * d, Y, Z + 1.6 + Math.cos(b) * d, r() * TAU, 0, 0, .85 + r() * .4)); } blooms(w, M, (i) => Math.floor(i / 22)); }
     k.lathe(m.marble, [[1.15, 0], [1.15, .38], [.95, .42], [.9, .3], [0, .3]], X + 5.6, Y, Z + 1.6, 40); k.lathe(m.marble, [[.16, .3], [.12, .9], [.55, 1.1], [.6, 1.2], [0, 1.16]], X + 5.6, Y, Z + 1.6, 30); k.geo(std({ color: '#6fc3d8', roughness: .08, emissive: '#2a7f98', emissiveIntensity: .4 }), new T.CircleGeometry(.95, 40), X + 5.6, Y + .36, Z + 1.6, 0, -Math.PI / 2); w.circle(X + 5.6, Z + 1.6, 1.2, Y + .5); root.add(motes({ n: 90, box: [.9, 1.5, .9], at: [X + 5.6, Y + .5, Z + 1.6], color: '#dff8ff', size: .07, speed: [0, -.9, 0], k: 1.1 }), motes({ n: 60, box: [18, 2.4, 18], at: [X, Y + .5, Z], color: '#ffb0dc', size: .1, speed: [.3, .12, .2], sway: .8, k: .8 }));
-    telescope(w, g, X - 9.6, Z + 5.4, -2.2, { id: 'cloudscope', name: 'cloud telescope', tube: white, trim: m.gold, see: [['Pointed down', 'A gap in the cloud, and far below it a very small island shaped like a teardrop. Home.'], ['Pointed at a balloon', 'Saman is up there, asleep, with a good logo over his face.'], ['Pointed at the far island', 'Somebody is trying to hang a poster straight. They have been at it for a while.']] }); rail(w, [X - 3, .55, Z + 9.6], [X + 4.6, .55, Z + 8.4], { pipe: std({ color: '#ff7aa8', roughness: .3 }), post: m.wood }, { name: 'Fence slide' });
+    telescope(w, g, X - 9.6, Z + 5.4, -2.2, { id: 'cloudscope', name: 'cloud telescope', tube: white, trim: m.gold, night: NIGHTS.gallery }); rail(w, [X - 3, .55, Z + 9.6], [X + 4.6, .55, Z + 8.4], { pipe: std({ color: '#ff7aa8', roughness: .3 }), post: m.wood }, { name: 'Fence slide' });
     w.person('amaya', 'Amaya', 'Looks after the garden', { model: 'zuri', at: [X + 1.4, Z - 2.6], yaw: .6, h: 1.7 }, ['Colour theory, but you have to water it.', 'The pink ones open at sunset. It is always sunset here, so they are exhausted.']); void R; }
 
   /* the workshop */

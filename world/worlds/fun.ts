@@ -1,6 +1,7 @@
 import * as T from 'three';
 import type { World } from '../engine/world';
 import type { Game } from '../engine/game';
+import type { Night } from '../engine/scope';
 import { clamp, glow, Kit, std, TAU } from '../engine/kit';
 
 /* Things to do that more than one world has. Each takes a spot and brings its
@@ -73,10 +74,10 @@ export function carousel(w: World, g: Game, x: number, z: number, o: { slugs: st
 }
 
 /** A telescope on three legs. */
-export function telescope(w: World, g: Game, x: number, z: number, ry: number, o: { id: string; name: string; see: [string, string][]; tube: T.Material; trim: T.Material; s?: number }) {
+export function telescope(w: World, g: Game, x: number, z: number, ry: number, o: { id: string; name: string; night: Night; tube: T.Material; trim: T.Material; s?: number }) {
   const s = o.s ?? 1, y = w.ground(x, z), G = new T.Group(), k = new Kit(G); for (let i = 0; i < 3; i++) { const a = i / 3 * TAU + .5; k.tube(o.trim, [[Math.sin(a) * .62, 0, Math.cos(a) * .62], [Math.sin(a) * .08, 1.25, Math.cos(a) * .08]], .035, 3, 8); } k.geo(o.trim, new T.SphereGeometry(.13, 20, 14), 0, 1.3, 0);
   const T0 = -.62; for (const [r0, r1, l, at, m] of [[.15, .17, 1.1, .35, o.tube], [.18, .18, .1, .9, o.trim], [.11, .12, .7, -.5, o.tube], [.13, .13, .07, -.84, o.trim], [.05, .07, .16, -.94, o.trim]] as [number, number, number, number, T.Material][]) { const c = new T.CylinderGeometry(r1, r0, l, 28); k.geo(m, c, 0, 1.46 - Math.sin(T0) * at, Math.cos(T0) * at, 0, Math.PI / 2 + T0); } k.flush(); G.position.set(x, y, z); G.rotation.y = ry; G.scale.setScalar(s); w.root.add(G); w.circle(x, z, .5 * s, y + 1.6); let n = 0;
-  w.item(o.id, o.name, 'Look through the', x - Math.sin(ry) * .9, z - Math.cos(ry) * .9, () => { const [a, b] = o.see[n++ % o.see.length]; g.sound.hit('lever'); g.ui.talk(o.name, a, [b], [{ label: 'Turn it a little', run: () => w.items.find((i) => i.id === o.id)!.run() }], undefined, { f: 1, kind: 'robot', size: 1, rate: 0 } as any); }, { r: 1.9, top: 2.2 * s });
+  w.item(o.id, o.name, 'Look through the', x - Math.sin(ry) * .9, z - Math.cos(ry) * .9, () => { g.player.yaw = ry; void g.gaze(o.night, n++); }, { r: 1.9, top: 2.2 * s }); w.tick.push(g.nearScope({ x, z }, o.night));
 }
 
 /** Somewhere for eyes to rest: a crystal cluster that hums a note when touched. */
