@@ -4,6 +4,7 @@ import '@/styles/projects/projects.css';
 import '@/styles/projects/projects-index.css';
 import '@/styles/projects/graphic.css';
 import GraphicProjectsClient from '@/components/pages/GraphicProjectsClient';
+import CrumbJsonLd from '@/components/CrumbJsonLd';
 
 export const metadata: Metadata = pageMeta('/projects/graphic/', {
   title: 'Graphic Projects - Ruchira Edirisinghe',
@@ -12,5 +13,5 @@ export const metadata: Metadata = pageMeta('/projects/graphic/', {
 });
 
 export default function GraphicProjectsPage() {
-  return <GraphicProjectsClient />;
+  return <><CrumbJsonLd trail={[{ name: 'Projects', route: '/projects/' }, { name: 'Graphic Projects', route: '/projects/graphic/' }]} /><GraphicProjectsClient /></>;
 }

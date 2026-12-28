@@ -7,6 +7,7 @@ import '@/styles/voices.css';
 import '@/styles/signoff.css';
 import '@/styles/astro-peek.css';
 import ExperienceClient from '@/components/pages/ExperienceClient';
+import CrumbJsonLd from '@/components/CrumbJsonLd';
 
 export const metadata: Metadata = pageMeta('/experience/', {
   title: 'Experience - Ruchira Edirisinghe',
@@ -15,5 +16,5 @@ export const metadata: Metadata = pageMeta('/experience/', {
 });
 
 export default function ExperiencePage() {
-  return <ExperienceClient />;
+  return <><CrumbJsonLd trail={[{ name: 'Experience', route: '/experience/' }]} /><ExperienceClient /></>;
 }

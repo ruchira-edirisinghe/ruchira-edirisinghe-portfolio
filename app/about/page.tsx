@@ -8,6 +8,7 @@ import '@/styles/voices.css';
 import '@/styles/signoff.css';
 import '@/styles/astro-peek.css';
 import AboutClient from '@/components/pages/AboutClient';
+import CrumbJsonLd from '@/components/CrumbJsonLd';
 
 export const metadata: Metadata = pageMeta('/about/', {
   title: 'About Me - Ruchira Edirisinghe',
@@ -16,5 +17,5 @@ export const metadata: Metadata = pageMeta('/about/', {
 });
 
 export default function AboutPage() {
-  return <AboutClient />;
+  return <><CrumbJsonLd trail={[{ name: 'About Me', route: '/about/' }]} /><AboutClient /></>;
 }

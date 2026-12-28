@@ -3,6 +3,7 @@ import { pageMeta } from '@/lib/seo';
 import '@/styles/projects/projects.css';
 import '@/styles/projects/graphic.css';
 import GalleryPage from '@/components/pages/galleries/GalleryPage';
+import CrumbJsonLd from '@/components/CrumbJsonLd';
 
 export const metadata: Metadata = pageMeta('/projects/graphic/mobile-wallpapers/', {
   title: 'Mobile Wallpapers | Ruchira Edirisinghe',
@@ -11,5 +12,5 @@ export const metadata: Metadata = pageMeta('/projects/graphic/mobile-wallpapers/
 });
 
 export default function MobileWallpapersPage() {
-  return <GalleryPage slug="mobile-wallpapers" />;
+  return <><CrumbJsonLd trail={[{ name: 'Projects', route: '/projects/' }, { name: 'Graphic Projects', route: '/projects/graphic/' }, { name: 'Mobile Wallpapers', route: '/projects/graphic/mobile-wallpapers/' }]} /><GalleryPage slug="mobile-wallpapers" /></>;
 }

@@ -2,6 +2,9 @@ import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { defineConfig } from 'vite';
+import { jsonLd } from '../lib/jsonld';
+import { startGraph } from '../lib/person';
+import { PAGES } from '../lib/site';
 
 const site = (process.env.NEXT_PUBLIC_SITE_URL || 'https://ruchiraedirisinghe.com').replace(/\/+$/, '');
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH || '';
@@ -30,5 +33,5 @@ export default defineConfig({
   resolve: { alias: { '@': resolve(import.meta.dirname, '..') } },
   build: { outDir: '../out', emptyOutDir: false, copyPublicDir: false, assetsDir: 'world/code', chunkSizeWarningLimit: 900, target: 'es2022' },
   server: { port: 4321, strictPort: true, fs: { allow: ['..'] }, proxy: { '^/(home|about|experience|projects|contact|links|coming-soon|errors|_next)(/|$)': 'http://localhost:3000' } },
-  plugins: [first, { name: 'site-url', transformIndexHtml: (html) => html.replaceAll('%SITE%', site).replace('%YEAR%', new Date().getFullYear()) }],
+  plugins: [first, { name: 'site-url', transformIndexHtml: (html) => html.replaceAll('%SITE%', site).replace('%YEAR%', new Date().getFullYear()).replace('%PERSON%', () => jsonLd(startGraph)).replace('%PAGES%', () => PAGES.filter((p) => p.route.split('/').length < 4).map((p) => `<a href="${basePath}${p.route}">${p.name}</a>`).join('')) }],
 });
