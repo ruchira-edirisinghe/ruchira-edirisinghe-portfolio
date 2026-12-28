@@ -45,6 +45,12 @@ if (chunk.shadowmap_pars_fragment.includes(pcf) && five.test(chunk.shadowmap_par
 				if ( shadow < .01 || shadow > 3.99 ) shadow *= .25; else { for ( int i = 0; i < 5; i ++ ) shadow += texture( shadowMap, vec3( shadowCoord.xy + vogelDiskSample( i, 9, phi ) * radius, shadowCoord.z ) ); shadow /= 9.; }`);
 } else console.warn('shader part moved: shadows');
 
+// ---- the same shadows with fewer looks, for chips that a full look would bring to a crawl
+/** Call it before anything is drawn: it is written into every shader. */
+export function lighten() {
+  const c = 'shadowmap_pars_fragment'; chunk[c] = chunk[c].replace(/float phi0 =[\s\S]*?far \* \.25 \);/, 'float radius = shadowRadius * texelSize.x * 1.2;').replace(/shadow = 0\.; for \( int i = 5;[\s\S]*?shadow \/= 9\.; \}/, 'shadow = 0.; for ( int i = 0; i < 4; i ++ ) shadow += texture( shadowMap, vec3( shadowCoord.xy + vogelDiskSample( i, 4, phi ) * radius, shadowCoord.z ) ); shadow *= .25;').replace(/if \( s > 3\.99 \) return 1\.;[\s\S]*?return mix\( 1\., s \/ 9\., shadowIntensity \);/, 'return mix( 1., s * .25, shadowIntensity );');
+}
+
 // ---- the detail map: two channels of relief, one of stains, one of fine grain
 const N = 512;
 function detailMap() {

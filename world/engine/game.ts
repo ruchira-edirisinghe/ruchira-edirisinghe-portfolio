@@ -2,7 +2,7 @@ import * as T from 'three';
 import { EffectComposer, RenderPass, EffectPass, BloomEffect, ToneMappingEffect, ToneMappingMode, VignetteEffect, SMAAEffect } from 'postprocessing';
 import { N8AOPostPass } from 'n8ao';
 import { Volume, MotionBlur, Grade, Rush } from './post';
-import { FINE } from './materials';
+import { FINE, lighten } from './materials';
 import { grouped, note } from './thrift';
 import { early } from './early';
 import { Scope, type Night } from './scope';
@@ -37,6 +37,8 @@ const TIERS = {
 export type Tier = keyof typeof TIERS;
 /** A first guess from the graphics card's name; the frame rate has the last word. */
 function guess(r: T.WebGLRenderer): Tier { const g = r.getContext(), x = g.getExtension('WEBGL_debug_renderer_info'), n = String(g.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : g.RENDERER)); if (/swiftshader|llvmpipe|basic render|software/i.test(n)) return 'low'; return /RTX|GTX 1[06]|Radeon (RX|Pro)|Apple M\d|Arc/i.test(n) ? 'high' : 'medium'; }
+/** Chips made for small screens and thin laptops: they get the same picture with fewer looks at each shadow. */
+function modest(r: T.WebGLRenderer) { const g = r.getContext(), x = g.getExtension('WEBGL_debug_renderer_info'); return /Mali-(T|4|G31|G5[127]|G7[126])|Adreno[^\d]*([2-5]\d\d|6[01]\d)\b|PowerVR|Intel.*\bU?HD\b|swiftshader|llvmpipe|basic render/i.test(String(g.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : g.RENDERER))); }
 /** How far to go in one frame to arrive the same way at any frame rate. */
 const ease = (dt: number, rate: number) => 1 - Math.exp(-dt * rate);
 const C0 = new T.Vector3(), C1 = new T.Vector3(), C2 = new T.Vector3(), C3 = new T.Vector3();
@@ -58,7 +60,7 @@ export class Game {
     const phone = matchMedia('(pointer: coarse)').matches; const kept = keep('re-tier') as Tier | null; tier ??= kept && kept in TIERS ? kept : undefined; this.tier = tier ?? (phone ? 'low' : guess(r)); this.lampN = phone ? 4 : 8; this.room = phone ? 2 : ((navigator as any).deviceMemory ?? 8) >= 8 ? 5 : 3; r.debug.checkShaderErrors = import.meta.env.DEV; this.auto = !tier; this.q = TIERS[this.tier];
     for (const k of JSON.parse(keep('re-found') ?? '[]')) this.found.add(k);
     this.ring = new T.Mesh(new T.RingGeometry(.82, 1, 48).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: '#fff', transparent: true, depthWrite: false, toneMapped: false })); this.ring.visible = false; this.ring.renderOrder = 4; this.scene.add(this.puffs.o, this.ring, this.trail.o);
-    grouped(r); warmLight(r); paintNoise(r); this.post(); this.input(); addEventListener('resize', () => (this.resized = true));
+    this.weak = keep('re-weak') === '1' || modest(r); if (this.weak) lighten(); grouped(r); warmLight(r); paintNoise(r); this.post(); this.input(); addEventListener('resize', () => (this.resized = true));
   }
   def(id: string): WorldDef { return WORLDS.find((w) => w.id === id)!; }
   /** The picture's finishing steps: contact shade, light in the air, motion blur, bloom, film response and colour. */
@@ -81,7 +83,7 @@ export class Game {
     const a = this.shade as any; if (a) { for (const k of ['depthDownsampleQuad', 'effectShaderQuad', 'copyQuad']) on(a[k]?._mesh, a[k]?._mesh.material); on(a.copyQuad?._mesh, a.standardDenoiseMaterial, a.standardCompositerMaterial); on(a.depthMipAtlas?.quad?._mesh, a.depthMipAtlas?.quad?._mesh.material); }
     if (this.air) one(this.air.scene, this.air.c, this.air.rt); r.setRenderTarget(was);
   }
-  setTier(t: Tier | 'auto') { this.auto = t === 'auto'; keep('re-tier', t); const n = t === 'auto' ? this.tier : t; this.relax(0); if (n !== this.tier) { this.tier = n; this.q = TIERS[n]; this.post(); if (this.w) this.look(); } this.resized = true; }
+  setTier(t: Tier | 'auto') { this.auto = t === 'auto'; keep('re-tier', t); const n = t === 'auto' ? this.tier : t; this.relax(0); if (n !== this.tier || this.q !== TIERS[n]) { this.tier = n; this.dropTier = false; this.q = TIERS[n]; this.post(); if (this.w) this.look(); } this.resized = true; }
   setOpt(k: 'bake' | 'cull' | 'detail' | 'cards' | 'shadow' | 'mirror' | 'flip' | 'look', v: number | boolean) { (this.opt as any)[k] = v; keep('re-' + k, String(+v)); if (this.w && (k === 'shadow' || k === 'mirror' || k === 'bake' || k === 'cull')) this.look(); }
   /** How many points on the screen a metre takes up a metre away. */
   get px() { return this.r.domElement.height / 2 / Math.tan(this.cam.fov * Math.PI / 360); }
@@ -119,11 +121,11 @@ export class Game {
   async open(id: string, from?: string, at?: string) {
     setProgress((f) => { this.ui?.progress(f * .8); this.veil.progress(f * .9); }); this.urgent = id; const e = this.make(id, true); let w: World; try { w = await e.p; } finally { this.urgent = ''; setProgress(() => {}); } this.ui?.progress(.95); e.used = performance.now();
     const old = this.w; if (old && old !== w) { this.scene.remove(old.root); old.baked?.leave(); this.made.get(old.id)!.used = performance.now(); }
-    if (this.dropTier) { this.dropTier = false; this.tier = this.tier === 'high' ? 'medium' : 'low'; this.q = TIERS[this.tier]; this.post(); this.relax(0); } else this.relax(Math.max(0, this.spare - 1));
+    if (this.dropTier) { this.dropTier = false; const less = TIERS[this.q === TIERS.high ? 'medium' : 'low']; if (this.auto) this.tier = this.q === TIERS.high ? 'medium' : 'low'; this.q = less; this.post(); this.relax(0); } else this.relax(Math.max(0, this.spare - 1));
     if (w.late) { w.late = false; void w.phys.start(); }
     this.w = w; this.scene.add(w.root); this.look(); this.sound.play(w.mood);
     const s = (at && w.arrivals[at]) || (from && w.arrivals[from]) || w.spawn; this.stand(s.x, s.z, s.yaw); this.focus = null; this.goal = null; this.route ??= new Route(w); if (this.route.w !== w) this.route = new Route(w); this.lead(null); if (this.mode !== 'gate') this.equip(); w.lamps?.update(this.player.pos, 0, true);
-    this.camera(1); this.draw(0); this.ui?.enter(w); this.frames = 0; this.ft = []; this.quiet = -1.5;
+    this.camera(1); this.draw(0); this.ui?.enter(w); this.frames = 0; this.ft = []; this.rest = 0; this.quiet = -1.5;
   }
   /** Puts the visitor somewhere, standing still. */
   stand(x: number, z: number, yaw: number) { const p = this.player; p.pos.set(x, this.w.ground(x, z), z); if (this.board?.on) p.pos.y = this.board.base(x, z, p.pos.y); p.yaw = yaw; this.halt(); p.air = false; this.view.yaw = yaw; this.view.pitch = this.w.cam.pitch; this.view.dist = this.w.cam.dist; this.view.snap = true; if (this.blur) this.blur.first = true; }
@@ -294,7 +296,7 @@ export class Game {
   private wd = 0; private wide = 0; talkTo: T.Vector3 | null = null;
   nearest() { let b: Item | null = null, bs = 1e9; const p = this.player; for (const i of this.w.items) { if (i.hidden) continue; const dx = i.at.x - p.pos.x, dz = i.at.z - p.pos.z, d = Math.hypot(dx, dz); if (d > i.r || Math.abs(i.at.y - p.pos.y) > 3.5) continue; let a = Math.abs(((Math.atan2(dx, dz) - p.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI); if (d < .8) a = 0; if (a > (this.board?.on ? 2.6 : 1.9)) continue; const s = d + a * .8; if (s < bs) { bs = s; b = i; } } this.focus = b; }
 
-  draw(dt: number) { if (this.frames % 400 === 60) note(this.r, this.scene); if (this.resized) { this.resized = false; this.size(); } const r = this.r; r.info.reset(); const sm = r.shadowMap; sm.autoUpdate = true; this.scene.matrixWorldAutoUpdate = false; this.scene.updateMatrixWorld(); this.w.baked?.tick(dt, this); this.w.grove.tick(this); this.w.sift?.update(this.cam, this.q.fine ? 1 : .6, this.opt.detail ? this.px : 0, this.cut); const jump = this.cut; if (jump) this.behind.clear(); this.cut = false; if (this.q.mirror && this.opt.mirror && this.spare < 3 && this.w.mirror && (jump || ++this.turnM % (this.spare ? 3 : 2) === 0) && this.w.mirror.render(r, this.scene, this.cam, this.q.mirror)) sm.autoUpdate = false; this.comp.render(dt); }
+  draw(dt: number) { if (this.frames % 400 === 60) note(this.r, this.scene); if (this.resized) { this.resized = false; this.size(); } const r = this.r; r.info.reset(); const sm = r.shadowMap; sm.autoUpdate = true; this.scene.matrixWorldAutoUpdate = false; this.scene.updateMatrixWorld(); this.w.baked?.tick(dt, this); this.w.grove.tick(this); this.w.sift?.update(this.cam, this.q.fine ? 1 : .6, this.opt.detail ? this.px : 0, this.cut); const jump = this.cut; if (jump) this.behind.clear(); this.cut = false; if (this.q.mirror && this.opt.mirror && this.spare < 3 && this.w.mirror && (jump || ++this.turnM % (this.spare ? 3 : 2) === 0) && this.w.mirror.render(r, this.scene, this.cam, this.q.mirror)) sm.autoUpdate = false; if (sm.autoUpdate && !jump && (this.weak || this.spare > 1) && ++this.turnS % 2) sm.autoUpdate = false; this.comp.render(dt); }
   private turnM = 0; private shade?: { enabled: boolean };
   /** Building a world costs frames, so while one is on show another is only built behind an open page, never in the middle of a walk. */
   private read = 0; get free() { return this.read > .8; }
@@ -309,9 +311,9 @@ export class Game {
       for (const a of this.w.actors) a.update(dt, this.clock, this.mode === 'gate' ? FAR : this.player.pos, this.cam.position); for (const f of this.w.tick) f(dt, this.clock); this.face.update(dt, this.clock); this.bodies.update(dt); this.w.lamps?.update(this.mode === 'gate' || this.mode === 'shot' ? this.view.look : this.player.pos, dt); this.ahead(dt); if (this.mode === 'play') this.nearest(); this.showWay(dt); this.camera(dt); const s = this.w.sun; if (s) { const c = this.mode === 'play' || this.mode === 'talk' || this.mode === 'arrive' || this.mode === 'drink' ? this.player.pos : this.view.look; s.target.position.set(Math.round(c.x), Math.round(c.y), Math.round(c.z)); s.position.copy(s.target.position).addScaledVector(s.userData.dir, 70); } if (this.mouse.on && this.frames % 3 === 0 && (this.mode === 'play' || this.mode === 'gate') && !this.mouse.down) this.hover = this.pick(this.mouse.x, this.mouse.y); this.frames++; if (this.blur) this.blur.who.copy(this.player.pos); this.sound.ears(this.cam.position, this.cam.getWorldDirection(DIR)); this.ui.frame(); this.draw(dt); this.adapt(raw); }
   };
   private even = .016; private owed = 0; paused = false; /** The camera has jumped, so everything must be looked at again. */ cut = true;
-  private dropTier = false;
+  /** A chip that needs sparing from the start. */ weak = false; private dropTier = false; private turnS = 0; /** Seconds since it was last known what this device can do. */ private rest = 0;
   /** Keeps the frame rate up without ever softening the picture: first reflections are drawn less often, then the shade in corners goes, then the reflections. Anything heavier waits for the next gate. */
-  adapt(dt: number) { if (!this.auto || this.frames < 90 || dt > .25) return; this.ft.push(dt); if (this.ft.length < 60) return; const m = this.ft.sort((a, b) => a - b)[36]; this.ft = []; if (m < 1 / 50) return; if (this.spare < 3) { this.relax(this.spare + 1); this.frames = 30; } else if (this.tier !== 'low') this.dropTier = true; }
+  adapt(dt: number) { if (document.hidden || dt > 2 || (this.rest += dt) < 2) return; this.ft.push(dt); if (this.ft.length < 60 && !(this.ft.length > 5 && this.rest > 3.4)) return; this.rest = 2; const m = this.ft.sort((a, b) => a - b)[Math.floor(this.ft.length * .6)]; this.ft = []; if (m < 1 / 50) return; if (this.spare < 3) { this.relax(m > 1 / 26 ? 3 : this.spare + 1); this.rest = 1; } else { if (this.q !== TIERS.low) this.dropTier = true; if (m > 1 / 34 && matchMedia('(pointer: coarse)').matches) keep('re-weak', '1'); } }
 }
 /** Metres per second on foot with the jets on. */
 const BOOST = 8.8, GRIP: Partial<Record<Step, number>> = { snow: .72, wet: .8, sand: .78 }, FAR = new T.Vector3(1e4, 0, 1e4), DIR = new T.Vector3(), SIDE = new T.Vector3();
