@@ -32,32 +32,47 @@ const voiceOf = (name: string, model: string, h = 1.7): Voice => { let k = 7; fo
 /** What the map shows: how far from `at` it reaches, how high the cut is made that opens a roof, and how much light the picture gets. */
 export interface Plan { r: number; at?: [number, number]; top?: number; light?: number }
 
+/** Turns skies and rooms into soft light. One for all worlds, so its costly shaders are only ever built once. */
+let soft: T.PMREMGenerator | undefined; const soften = (r: T.WebGLRenderer) => (soft ??= new T.PMREMGenerator(r));
+/** Resolves when those shaders are built. */
+async function softReady(r: T.WebGLRenderer) { const p = soften(r) as any, ok = (m: any) => { const q = m && (r.properties.get(m) as any).currentProgram; return !q?.program || q.isReady(); }; for (const t0 = performance.now(); !(ok(p._ggxMaterial) && ok(p._blurMaterial) && ok(p._equirectMaterial)) && performance.now() - t0 < 6000;) await new Promise((f) => setTimeout(f, 12)); }
+/** Has those shaders built in the background from the first moment. */
+export function warmLight(r: T.WebGLRenderer) {
+  const p = soften(r) as any, was = r.getRenderTarget(); if (!p._allocateTargets || !p._compileMaterial) return;
+  p._setSize(256); const t = p._allocateTargets(); r.setRenderTarget(t); p.compileEquirectangularShader(); for (const m of [p._blurMaterial, p._ggxMaterial]) if (m) r.compile(new T.Mesh(p._lodMeshes[0].geometry, m), new T.OrthographicCamera()); r.setRenderTarget(was); t.dispose();
+}
 const shrink = (() => { const m = new T.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { s: { value: null } }, vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: 'varying vec2 v;uniform sampler2D s;void main(){vec4 c=vec4(0.);for(int i=0;i<4;i++)c+=min(textureLod(s,v+vec2(float(i%2)-.5,float(i/2)-.5)/vec2(2048.,1024.),0.),vec4(200.));gl_FragColor=c*.25;}' }), q = new T.Mesh(new T.PlaneGeometry(2, 2), m), s = new T.Scene(); q.frustumCulled = false; s.add(q); return { m, s, c: new T.Camera() }; })();
 /** Everything one dimension owns: its scenery, people, colliders and things to do. */
 export class World {
   root = new T.Group(); kit = new Kit(this.root); actors: Actor[] = []; items: Item[] = []; cols: Col[] = []; /** Solid things that move by themselves and are not people. */ bodies: Body[] = []; tick: ((dt: number, t: number) => void)[] = [];
   /** What there is to ride here. */ ride?: Ride; /** Which board it is, where there are wheels or none at all. */ deck?: Skin; ramps: Ramp[] = []; rails: Rail[] = []; rings: Ring[] = []; /** Its picture from above, once taken. */ aerial?: HTMLCanvasElement; mirror?: Mirror; ground: (x: number, z: number) => number = () => 0; bound: (p: T.Vector3) => void = () => {};
   spawn = { x: 0, z: 0, yaw: Math.PI }; cam = { dist: 4.8, h: 1.5, pitch: .12, fov: 58 }; shots: Shot[] = []; gate?: { x: number; z: number; yaw: number }; mood: Mood = { music: 'station' }; air?: Air; tone: Look = {}; phys!: Physics; stepOn: (x: number, z: number) => Step | undefined = () => undefined; plan: Plan = { r: 22 }; /** Where the camera starts on arrival: how far behind, above and beside. */ crane: [number, number, number] = [20, 11, 5];
-  sun?: T.DirectionalLight; fog?: T.FogExp2; env = 1; exposure = 1; sat = 0; bloom = 1; gravity = 1; bg?: T.Texture; envTex?: T.Texture; far = 1600; arrivals: Record<string, { x: number; z: number; yaw: number }> = {}; loads: Promise<unknown>[] = []; sky?: T.WebGLRenderTarget;
+  sun?: T.DirectionalLight; fog?: T.FogExp2; env = 1; exposure = 1; sat = 0; bloom = 1; gravity = 1; bg?: T.Texture; envTex?: T.Texture; /** The first world opens without waiting for the physics engine to arrive. */ late = false; far = 1600; arrivals: Record<string, { x: number; z: number; yaw: number }> = {}; loads: Promise<unknown>[] = []; sky?: T.WebGLRenderTarget;
   lamps?: Lamps; sift?: Sift; baked?: Baked; lean?: Lean; /** Trees, which turn into pictures of themselves far away. */ grove = new Grove(this); hurry = true; private since = 0;
   constructor(public g: Game, public id: string) { this.phys = new Physics(this); }
 
   /** Called between the parts of a build: lets frames through, so a world can be made while another is played in. */
   async rest() {
-    if (performance.now() - this.since < (this.hurry ? 40 : 4)) return;
+    if (performance.now() - this.since < (this.hurry && !this.g.w ? 40 : this.hurry ? 24 : 4)) return;
+    while (!this.hurry && !this.g.free) await new Promise((f) => setTimeout(f, 200));
     do { if (this.hurry) await new Promise((f) => setTimeout(f, 0)); else await new Promise<void>((f) => { const x = setTimeout(f, 400); requestAnimationFrame(() => { clearTimeout(x); setTimeout(f, 0); }); }); } while (this.g.urgent && this.g.urgent !== this.id);
     own(this.id); this.since = performance.now();
   }
+  /** The same for work on the world that is being walked in: a few milliseconds of it in a frame. */
+  async breathe() { if (performance.now() - this.since < 2) return; await new Promise((f) => requestAnimationFrame(() => setTimeout(f, 0))); this.since = performance.now(); }
   /** A photographed sky that also lights the world. */
   async hdr(name: string, o: Hdr & { light?: boolean } = {}) { await this.rest(); this.sky = await hdrSky(this.g.r, name, o); await this.rest(); this.bg = this.sky.texture; if (o.light !== false) this.lightFrom(this.sky.texture); }
   /** The light of a sky, at the one size every world uses. */
-  private lightFrom(t: T.Texture) { const r = this.g.r, rt = new T.WebGLRenderTarget(1024, 512, { type: T.HalfFloatType, depthBuffer: false }), was = r.getRenderTarget(); r.setRenderTarget(rt); shrink.m.uniforms.s.value = t; r.render(shrink.s, shrink.c); r.setRenderTarget(was); rt.texture.mapping = T.EquirectangularReflectionMapping; const pm = new T.PMREMGenerator(r); this.envTex = pm.fromEquirectangular(rt.texture).texture; pm.dispose(); rt.dispose(); }
+  private lightFrom(t: T.Texture) { this.glow = () => this.shine(t); }
+  private shine(t: T.Texture) { const r = this.g.r, rt = new T.WebGLRenderTarget(1024, 512, { type: T.HalfFloatType, depthBuffer: false }), was = r.getRenderTarget(); r.setRenderTarget(rt); shrink.m.uniforms.s.value = t; r.render(shrink.s, shrink.c); r.setRenderTarget(was); rt.texture.mapping = T.EquirectangularReflectionMapping; this.envTex = soften(r).fromEquirectangular(rt.texture).texture; rt.dispose(); }
   setSky(s: SkySpec, stars = 0, w = 2048) {
     this.sky = bakeSky(this.g.r, s, w); this.bg = this.sky.texture; this.lightFrom(this.sky.texture);
     if (stars) this.root.add(starField(stars));
   }
   /** Lights the scene from a small stand-in room instead of the sky, for interiors. */
-  setEnv(fill: (s: T.Scene) => void, blur = .03) { const s = new T.Scene(); fill(s); const pm = new T.PMREMGenerator(this.g.r); this.envTex = pm.fromScene(s, Math.min(blur, .038)).texture; pm.dispose(); }
+  setEnv(fill: (s: T.Scene) => void, blur = .03) { const s = new T.Scene(); fill(s); this.glow = () => { this.envTex = soften(this.g.r).fromScene(s, Math.min(blur, .038)).texture; }; }
+  /** Works out the light of the sky or the room. Left until the world is built, when the shaders for it are ready. */
+  private glow = () => {};
   setSun(color: string, k: number, dir: [number, number, number], amb = 0, ambC = '#ffffff') {
     const l = (this.sun = new T.DirectionalLight(color, k)); l.userData.dir = new T.Vector3(...dir).normalize(); l.castShadow = true; const S = this.g.q.shadow; l.shadow.mapSize.set(S, S);  const c = l.shadow.camera, e = 34; c.left = c.bottom = -e; c.right = c.top = e; c.near = 1; c.far = 160; l.shadow.bias = -.0004; l.shadow.normalBias = .05; l.shadow.radius = 3;
     this.root.add(l, l.target); if (amb) this.root.add(new T.AmbientLight(ambC, amb));
@@ -114,7 +129,7 @@ export class World {
   }
   /** Something loose that can be pushed, kicked and thrown. */
   toy(o: T.Object3D, shape: Shape, opt: { mass?: number; bounce?: number; sound?: string; float?: number } = {}) { this.phys.add(o, shape, opt); return o; }
-  async done() { await Promise.all(this.loads); await this.rest(); await this.kit.settle(() => this.rest()); await this.phys.start(); await this.rest(); }
+  async done() { await Promise.all(this.loads); await this.rest(); await this.kit.settle(() => this.rest()); if (!this.late) await this.phys.start(); await this.rest(); await softReady(this.g.r); this.glow(); await this.rest(); }
   /** The ramp underfoot, how high it is there and how steep. */
   rampAt(x: number, z: number, y: number) {
     let best: { r: Ramp; h: number; s: number } | null = null; for (const r of this.ramps) { const s = Math.sin(r.ry), c = Math.cos(r.ry), dx = x - r.x, dz = z - r.z, d = dx * s + dz * c; if (d < 0 || d > r.L || Math.abs(dx * c - dz * s) > r.w / 2) continue; const h = r.y + r.h(d); if (h > y + .62 || (best && best.h >= h)) continue; const a = Math.max(0, d - .08), b = Math.min(r.L, d + .08); best = { r, h, s: (r.h(b) - r.h(a)) / (b - a) }; } return best;

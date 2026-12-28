@@ -8,6 +8,8 @@ export const MIRROR = 1;
 /** Everything there is to know about one thing in order to leave it out: how big and how far it is, which version of it is drawn and whether something hides it. */
 export interface Entry { o: any; c: T.Vector3; r: number; size: number; near: number; n: number; at: number; tris: number; box: T.Box3 | null; on: boolean; small: boolean; /** How often in a row it was found behind something. */ gone: number; step: number; k: number; set: () => void }
 const V = new T.Vector3();
+/** Whether a thing has so many triangles that a plainer version is worth having. */
+export const heavy = (o: any) => { const g = o.geometry as T.BufferGeometry, m = o.material; return !!o.isMesh && !o.isSkinnedMesh && o.frustumCulled !== false && !o.userData.near && o.onBeforeRender === T.Object3D.prototype.onBeforeRender && !Array.isArray(m) && (m.isMeshStandardMaterial || m.isMeshBasicMaterial) && (g.index?.count ?? g.attributes.position.count) / 3 >= 1400 && !Object.keys(g.morphAttributes).length; };
 /**
  * Leaves out what nobody would miss: things too small to see from here, things
  * behind others, blades of grass far off, and small things in reflections. What
@@ -25,7 +27,7 @@ export class Sift {
   }
   /** Has plainer versions made of everything heavy, one after another, while the world is already being walked in. */
   async plainer(rest: () => Promise<void>) {
-    for (const e of [...this.all]) { const g = e.o.geometry as T.BufferGeometry, m = e.o.material; if (e.near || e.o.onBeforeRender !== T.Object3D.prototype.onBeforeRender || Array.isArray(m) || !m.isMeshStandardMaterial && !m.isMeshBasicMaterial || e.tris / Math.max(1, e.n) < 1400 || Object.keys(g.morphAttributes).length) continue; await rest(); await ease(g, !!e.o.userData.piece); if (g.userData.steps) follow(e.o, e); }
+    for (const e of [...this.all]) { if (e.near || !heavy(e.o)) continue; await rest(); await ease(e.o.geometry, !!e.o.userData.piece); if (e.o.geometry.userData.steps) follow(e.o, e); }
   }
   /** `fine` is how much smaller than usual a thing may be and still be drawn, `px` how many points on the screen a metre takes up a metre away. */
   update(cam: T.Camera, fine: number, px: number, everything = false) {
@@ -34,7 +36,7 @@ export class Sift {
       this.i = (this.i + 1) % n; const e = this.all[this.i], o = e.o, d = Math.max(.1, V.copy(e.c).applyMatrix4(o.matrixWorld).distanceTo(cam.position) - e.r), a = e.size / d; let on = a > .0017 / fine; const here = mark(o); if (here !== e.at) { e.at = here; e.box = null; e.gone = 0; this.w.baked?.wake(o); }
       if (e.near) { const k = Math.min(1, Math.max(0, (e.near * fine - d) / (e.near * .4))); o.count = Math.ceil(e.n * k); on = k > 0; }
       const s = o.geometry.userData.steps as Steps | null | undefined; e.step = -1; if (s && px) for (let i = 0; i < s.length; i++) if (s[i][2] * e.k * px / d < .9 / fine) e.step = i;
-      e.on = on; e.small = a <= .045; e.set();
+      e.on = on; e.small = a <= .1; e.set();
     }
   }
 }

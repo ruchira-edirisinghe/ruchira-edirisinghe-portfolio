@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { surface } from './assets';
+import { canBitmap, surface, track } from './assets';
+import { bumps } from './normal';
 import { rich, type Rich } from './materials';
 import { dip, painted, plain } from './trim';
 
@@ -155,15 +156,13 @@ export const canvasTex = (c: HTMLCanvasElement, srgb = true, repeat = false) => 
   if (repeat) t.wrapS = t.wrapT = T.RepeatWrapping;
   return t;
 };
-/** Height map to normal map. */
-function normalFrom(c: HTMLCanvasElement, k = 2) {
-  const w = c.width, h = c.height, s = c.getContext('2d')!.getImageData(0, 0, w, h).data, [o, x] = cv(w, h), im = x.createImageData(w, h);
-  const H = (i: number, j: number) => s[(((j + h) % h) * w + ((i + w) % w)) * 4] / 255;
-  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
-    const dx = (H(i - 1, j) - H(i + 1, j)) * k, dy = (H(i, j + 1) - H(i, j - 1)) * k, l = Math.hypot(dx, dy, 1), n = (j * w + i) * 4;
-    im.data[n] = (dx / l * .5 + .5) * 255; im.data[n + 1] = (dy / l * .5 + .5) * 255; im.data[n + 2] = (1 / l * .5 + .5) * 255; im.data[n + 3] = 255;
-  }
-  x.putImageData(im, 0, 0); return o;
+/** Height map to normal map, worked out in a worker where the browser can. */
+let bumper: Worker | undefined, asks = 0; const answers = new Map<number, (b: ImageBitmap) => void>();
+function normalFrom(c: HTMLCanvasElement, k = 2): T.Texture {
+  if (!canBitmap) { const w = c.width, h = c.height, s = c.getContext('2d')!.getImageData(0, 0, w, h).data, [o, x] = cv(w, h), im = x.createImageData(w, h); bumps(s, new Uint32Array(im.data.buffer), w, h, k); x.putImageData(im, 0, 0); return canvasTex(o, false, true); }
+  if (!bumper) { bumper = new Worker(new URL('./normal.worker.ts', import.meta.url), { type: 'module' }); bumper.onmessage = ({ data }) => { answers.get(data.id)?.(data.b); answers.delete(data.id); }; }
+  const t = new T.Texture(), id = ++asks; t.anisotropy = 8; t.wrapS = t.wrapT = T.RepeatWrapping; t.flipY = false; (t as any).isCanvasTexture = true;
+  track(new Promise<void>((f) => { answers.set(id, (b) => { t.image = b; t.needsUpdate = true; f(); }); })); void createImageBitmap(c).then((p) => bumper!.postMessage({ id, p, k }, [p])); return t;
 }
 /** Spacecraft panelling: plates, seams, bolts, scratches and stencils. */
 type Plates = { base?: string; tile?: number; seed?: number; metal?: number; rough?: number; plates?: number; marks?: boolean };
@@ -193,7 +192,7 @@ function plate(opts: Plates) {
   for (let i = 0; i < 260; i++) { const a = r() * n, b = r() * n, l = r() * 60, t = r() * 6.3; x.strokeStyle = `rgba(${r() > .5 ? '255,255,255' : '0,0,0'},${r() * .12})`; x.lineWidth = r() * 1.6; x.beginPath(); x.moveTo(a, b); x.lineTo(a + Math.cos(t) * l, b + Math.sin(t) * l); x.stroke(); }
   for (let i = 0; i < 40; i++) { const a = r() * n, b = r() * n, R = 40 + r() * 140, g = x.createRadialGradient(a, b, 0, a, b, R); g.addColorStop(0, `rgba(20,16,12,${r() * .22})`); g.addColorStop(1, 'rgba(20,16,12,0)'); x.fillStyle = g; x.fillRect(a - R, b - R, R * 2, R * 2); }
   const fit = (t: T.Texture) => { t.repeat.setScalar(1 / tile); return t; }, a = fit(canvasTex(rc, false, true));
-  return { map: fit(canvasTex(c, true, true)), normalMap: fit(canvasTex(normalFrom(hc, 2.4), false, true)), roughnessMap: a, metalnessMap: a, roughness: 1, metalness: 1 };
+  return { map: fit(canvasTex(c, true, true)), normalMap: fit(normalFrom(hc, 2.4)), roughnessMap: a, metalnessMap: a, roughness: 1, metalness: 1 };
 }
 
 /** Text on a transparent canvas. Lines may set their own size, colour and font. */
