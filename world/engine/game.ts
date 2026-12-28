@@ -7,7 +7,7 @@ import { OUT, World, type Item } from './world';
 import { Actor } from './actors';
 import { Veil } from './veil';
 import { Occlude } from './occlude';
-import { Sound } from './audio';
+import { Sound, type Step } from './audio';
 import { dispose, model, own, setAniso, setProgress, settled } from './assets';
 import { Puffs, ticks } from './fx';
 import type { Lamp } from './lamps';
@@ -145,12 +145,21 @@ export class Game {
     addEventListener('keyup', (e) => k.delete(e.code)); addEventListener('blur', () => k.clear());
     let id = -1, x = 0, y = 0, mv = 0;
     addEventListener('pointermove', (e) => { M.x = e.clientX; M.y = e.clientY; M.on = e.pointerType !== 'touch'; });
-    c.addEventListener('pointerdown', (e) => { if (id >= 0) return; id = e.pointerId; x = e.clientX; y = e.clientY; mv = 0; M.x = x; M.y = y; M.down = true; c.setPointerCapture(id); });
-    c.addEventListener('pointermove', (e) => { if (e.pointerId !== id) return; const dx = e.clientX - x, dy = e.clientY - y; x = e.clientX; y = e.clientY; mv += Math.abs(dx) + Math.abs(dy); if (this.mode !== 'play') return; const s = (e.pointerType === 'touch' ? .0062 : .0042) * this.opt.look; this.view.yaw -= dx * s; this.view.pitch = clamp(this.view.pitch + dy * s * (this.opt.flip ? -1 : 1), -.55, 1.1); });
-    const up = (e: PointerEvent) => { if (e.pointerId !== id) return; id = -1; M.down = false; if (mv < 8 && !this.ui.blocking() && (this.mode === 'play' || this.mode === 'gate' || this.mode === 'drink')) this.tap(e.clientX, e.clientY); }; c.addEventListener('pointerup', up); c.addEventListener('pointercancel', () => { id = -1; M.down = false; });
+    c.addEventListener('pointerdown', (e) => { if (id >= 0) return; id = e.pointerId; x = e.clientX; y = e.clientY; mv = 0; M.x = x; M.y = y; M.down = true; c.setPointerCapture(id); if (this.mode === 'play') { const h = this.pick(x, y); if (h?.kind === 'toy') this.take(h.t); } });
+    c.addEventListener('pointermove', (e) => { if (e.pointerId !== id) return; const dx = e.clientX - x, dy = e.clientY - y; x = e.clientX; y = e.clientY; mv += Math.abs(dx) + Math.abs(dy); if (this.mode !== 'play' || this.arm) return; const s = (e.pointerType === 'touch' ? .0062 : .0042) * this.opt.look; this.view.yaw -= dx * s; this.view.pitch = clamp(this.view.pitch + dy * s * (this.opt.flip ? -1 : 1), -.55, 1.1); });
+    const up = (e: PointerEvent) => { if (e.pointerId !== id) return; id = -1; M.down = false; const threw = this.let(mv >= 8); if (!threw && mv < 8 && !this.ui.blocking() && (this.mode === 'play' || this.mode === 'gate' || this.mode === 'drink')) this.tap(e.clientX, e.clientY); }; c.addEventListener('pointerup', up); c.addEventListener('pointercancel', () => { id = -1; M.down = false; this.let(false); });
     c.addEventListener('wheel', (e) => { if (this.mode !== 'play') return; e.preventDefault(); this.view.dist = clamp(this.view.dist * (1 + Math.sign(e.deltaY) * .09), 1.8, 9); }, { passive: false });
     document.addEventListener('visibilitychange', () => { if (document.hidden) { k.clear(); this.sound.ctx?.suspend(); } else { this.last = 0; if (this.sound.on) this.sound.ctx?.resume(); } });
   }
+  /** How far off the thing in hand is held, and how high over its own middle the ground may come. */
+  private arm = 0;
+  /** Takes hold of something loose; it hangs from the pointer until it is let go or thrown. */
+  private take(t: Toy) { const d = t.o.position.distanceTo(this.cam.position); if (this.player.pos.distanceTo(t.o.position) > 14 || !this.w.phys.grab(t)) return; this.arm = d; }
+  private haul(dt: number) {
+    if (!this.arm) return; const t = this.w.phys.holding; if (!t || this.mode !== 'play') { this.let(false); return; } this.v2.set(this.mouse.x / innerWidth * 2 - 1, 1 - this.mouse.y / innerHeight * 2); this.ray.setFromCamera(this.v2, this.cam); const o = this.ray.ray, want = this.player.pos.distanceTo(this.cam.position) + 2.4; this.arm = lerp(this.arm, clamp(this.arm, 2.2, want + 3), ease(dt, 3)); const q = C0.copy(o.origin).addScaledVector(o.direction, this.arm), low = this.w.ground(q.x, q.z) + t.low + .02; if (q.y < low) q.y = low; this.w.phys.drag(q);
+  }
+  /** Lets go of it. True if it left with some speed. */
+  private let(moved: boolean) { if (!this.arm) return false; this.arm = 0; const v = this.w.phys.release(); if (moved && v > 5) { this.sound.hit('jump', { k: .5, rate: 1.3 }); this.player.actor?.gesture('Cheer', .5); } return moved; }
   private ray = new T.Raycaster(); private v2 = new T.Vector2();
   /** What is under the pointer: something to do, something loose, the astronaut, or the ground. */
   pick(x: number, y: number): Hover {
@@ -201,10 +210,10 @@ export class Game {
    */
   move(dt: number) {
     const p = this.player, a = p.actor!, V = p.vel, w = this.w, G = w.gravity, k = this.keys, ask = this.steer(dt); if (this.board?.on) return this.board.move(dt, ask); const { l, dir, run } = ask;
-    const want = l > .1 ? Math.min(l, 1) * (run ? p.top + (BOOST - p.top) * this.boost.k : 2.8) : 0, tx = Math.sin(dir) * want, tz = Math.cos(dir) * want, grip = p.air ? 5 * (.4 + .6 * G) : want ? (run ? 15 + 5 * this.boost.k : 19) : 21, ax = tx - V.x, az = tz - V.z, al = Math.hypot(ax, az), st = Math.min(al, grip * dt); if (al > 1e-4) { V.x += ax / al * st; V.z += az / al * st; }
+    const nx = Math.sin(dir), nz = Math.cos(dir), rise = l > .1 && !p.air ? clamp((w.ground(p.pos.x + nx * .5, p.pos.z + nz * .5) - w.ground(p.pos.x - nx * .5, p.pos.z - nz * .5)), -.7, .9) : 0; this.climb = lerp(this.climb, rise, ease(dt, 8)); const held0 = p.air ? 0 : w.phys.kick(p.pos, V, .36), want = l > .1 ? Math.min(l, 1) * (run ? p.top + (BOOST - p.top) * this.boost.k : 2.8) * (1 - Math.max(0, this.climb) * .42 - Math.min(0, this.climb) * .12) * (1 - held0) : 0, tx = Math.sin(dir) * want, tz = Math.cos(dir) * want, grip = (p.air ? 5 * (.4 + .6 * G) : want ? (run ? 15 + 5 * this.boost.k : 19) : 21) * (p.air ? 1 : GRIP[this.under()] ?? 1), ax = tx - V.x, az = tz - V.z, al = Math.hypot(ax, az), st = Math.min(al, grip * dt); if (al > 1e-4) { V.x += ax / al * st; V.z += az / al * st; }
     p.speed = Math.hypot(V.x, V.z); const y0 = p.yaw; if (this.turnRound > 0) { this.turnRound = p.speed > .25 ? 0 : this.turnRound - dt; if (this.turnRound < .9) p.yaw = turn(p.yaw, this.view.yaw, ease(dt, 5)); } { let q = p.speed > .25 ? (Math.atan2(V.x, V.z) - p.yaw) % (Math.PI * 2) : 0; if (q > Math.PI) q -= Math.PI * 2; if (q < -Math.PI) q += Math.PI * 2; p.spin = lerp(p.spin, clamp(q * (p.air ? 5 : 13), -13, 13), ease(dt, 24)); p.yaw += p.spin * dt; }
     this.slide(dt);
-    const gy = w.floor(p.pos.x, p.pos.z, p.pos.y); p.wish -= dt; p.coyote = p.air ? p.coyote - dt : .12; const held = k.has('Space');
+    const gy = Math.max(w.floor(p.pos.x, p.pos.z, p.pos.y), w.phys.top(p.pos.x, p.pos.z, p.pos.y)); p.wish -= dt; p.coyote = p.air ? p.coyote - dt : .12; const held = k.has('Space');
     if (p.wish > 0 && p.coyote > 0 && this.mode === 'play') { V.y = 5.4; p.air = true; p.coyote = p.wish = 0; p.sv = 2.6; this.sound.hit('jump', { k: .8 }); this.dust(5); }
     if (p.air) { V.y -= (V.y > 0 && held ? 12.5 : V.y > 0 ? 21 : 18) * G * dt; if (V.y > 0 && !held && G > .5) V.y = Math.min(V.y, 3.4); p.pos.y += V.y * dt; if (p.pos.y <= gy) { const hit = -V.y; p.pos.y = gy; p.air = false; V.y = 0; p.sv = -Math.min(4.5, hit * .55); this.view.kick = Math.min(.16, hit * .016); this.sound.hit('land', { k: clamp(hit / 9, .2, 1) }); this.sound.step(this.under(), true); this.dust(Math.min(16, 4 + hit * 1.4)); } }
     else if (p.pos.y > gy + .45) { p.air = true; V.y = 0; } else p.pos.y = lerp(p.pos.y, gy, clamp(dt * 16));
@@ -216,7 +225,7 @@ export class Game {
     const act = a.acts[a.cur]; if (act) act.timeScale = a.cur === 'Walk' ? clamp(p.pace / 1.35, .6, 2.1) : a.cur === 'Run' ? clamp(p.pace / 3.3, .8, 1.8) : 1; a.animate(dt); this.pose();
     p.step += p.speed * dt; if (p.step > (p.pace > 2.9 ? 1.05 : .62) && !p.air) { p.step = 0; const s = this.under(); this.sound.step(s, p.pace > 2.9); if (p.pace > 2.9 || s === 'wet' || s === 'snow' || s === 'sand') this.dust(p.pace > 2.9 ? 3 : 2); }
   }
-  private stuck = 0; turnRound = 0;
+  private stuck = 0; turnRound = 0; private climb = 0;
   /** Shows the way to something with arrows on the ground, until it is reached. */
   lead(i: Item | null) { this.guide = i; this.trail.path = []; this.trailT = 0; }
   private trailT = 0; left = 0;
@@ -261,7 +270,7 @@ export class Game {
     // the clock of the screen is steadier than the one the browser reports, so small wobbles are evened out and what is left over is paid back later
     const want = Math.min(raw, .05); this.even = Math.abs(want - this.even) > this.even * .6 ? want : lerp(this.even, want, .12); this.owed += want - this.even; const back = clamp(this.owed * .1, -.001, .001); this.owed = Math.abs(this.owed) > .05 ? 0 : this.owed - back; const dt = Math.min(.05, this.even + back); this.clock += dt; ticks.forEach((t) => (t.value = this.clock));
     if (!this.w) return; if (this.mode !== 'travel') { if (this.mode === 'play' || this.mode === 'talk') this.move(dt); else if (this.drinking) this.drinking.update(dt); else if (this.player.actor) { const a = this.player.actor; if (a.busy > 0) { a.busy -= dt; if (a.busy <= 0) a.play('Idle', .4); } a.animate(dt); this.pose(); }
-      this.w.phys.step(dt, this.player.pos); this.puffs.update(dt); this.board?.idle(this.clock); if (this.ring.visible) { this.ringT += dt * 1.8; const k = this.ringT; this.ring.scale.setScalar(.15 + .45 * (1 - Math.pow(1 - clamp(k), 3))); (this.ring.material as T.MeshBasicMaterial).opacity = clamp(1.2 - k); if (k > 1.2) this.ring.visible = false; }
+      this.haul(dt); this.w.phys.step(dt, this.player.pos); this.puffs.update(dt); this.board?.idle(this.clock); if (this.ring.visible) { this.ringT += dt * 1.8; const k = this.ringT; this.ring.scale.setScalar(.15 + .45 * (1 - Math.pow(1 - clamp(k), 3))); (this.ring.material as T.MeshBasicMaterial).opacity = clamp(1.2 - k); if (k > 1.2) this.ring.visible = false; }
       for (const a of this.w.actors) a.update(dt, this.clock, this.mode === 'gate' ? FAR : this.player.pos, this.cam.position); for (const f of this.w.tick) f(dt, this.clock); this.bodies.update(dt); this.w.lamps?.update(this.mode === 'gate' || this.mode === 'shot' ? this.view.look : this.player.pos, dt); this.ahead(dt); if (this.mode === 'play') this.nearest(); this.showWay(dt); this.camera(dt); const s = this.w.sun; if (s) { const c = this.mode === 'play' || this.mode === 'talk' || this.mode === 'arrive' || this.mode === 'drink' ? this.player.pos : this.view.look; s.target.position.set(Math.round(c.x), Math.round(c.y), Math.round(c.z)); s.position.copy(s.target.position).addScaledVector(s.userData.dir, 70); } if (this.mouse.on && this.frames % 3 === 0 && (this.mode === 'play' || this.mode === 'gate') && !this.mouse.down) this.hover = this.pick(this.mouse.x, this.mouse.y); this.frames++; if (this.blur) this.blur.who.copy(this.player.pos); this.sound.ears(this.cam.position, this.cam.getWorldDirection(DIR)); this.ui.frame(); this.draw(dt); this.adapt(raw); }
   };
   private even = .016; private owed = 0; paused = false; /** The camera has jumped, so everything must be looked at again. */ cut = true;
@@ -270,5 +279,5 @@ export class Game {
   adapt(dt: number) { if (!this.auto || this.frames < 90 || dt > .25) return; this.ft.push(dt); if (this.ft.length < 60) return; const m = this.ft.sort((a, b) => a - b)[36]; this.ft = []; if (m < 1 / 50) return; if (this.scale > .62) { this.scale = Math.max(.6, this.scale - .13); this.resized = true; this.frames = 30; } else if (this.tier !== 'low') this.dropTier = true; }
 }
 /** Metres per second on foot with the jets on. */
-const BOOST = 8.8, FAR = new T.Vector3(1e4, 0, 1e4), DIR = new T.Vector3(), SIDE = new T.Vector3();
+const BOOST = 8.8, GRIP: Partial<Record<Step, number>> = { snow: .72, wet: .8, sand: .78 }, FAR = new T.Vector3(1e4, 0, 1e4), DIR = new T.Vector3(), SIDE = new T.Vector3();
 export { model };
