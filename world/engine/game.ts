@@ -6,7 +6,7 @@ import { FINE } from './materials';
 import { early } from './early';
 import { Scope, type Night } from './scope';
 import { RUN, type Touch } from '../touch';
-import { OUT, World, warmLight, type Item } from './world';
+import { HEAD, OUT, SUIT, World, warmLight, type Item } from './world';
 import { Actor } from './actors';
 import { Veil } from './veil';
 import { Occlude } from './occlude';
@@ -153,7 +153,7 @@ export class Game {
     if (u >= 1) { const f = this.dove; this.dove = undefined; f?.(); }
   }
   tween(s: number, fn: (k: number) => void) { return new Promise<void>((f) => { const t0 = performance.now(), go = () => { const k = clamp((performance.now() - t0) / 1000 / s); fn(k); k < 1 ? requestAnimationFrame(go) : f(); }; go(); }); }
-  goto(id: string) { const i = this.w.items.find((x) => x.id === id), a = this.w.arrivals[id]; if (a) return this.stand(a.x, a.z, a.yaw); if (!i) return; let best = 0, bd = 1e9; const R = Math.min(2.2, i.r * .82); for (let k = 0; k < 16; k++) { const y = k / 16 * Math.PI * 2, p = new T.Vector3(i.at.x + Math.sin(y) * R, 0, i.at.z + Math.cos(y) * R), q = p.clone(); q.y = this.w.ground(p.x, p.z); this.w.collide(q); const d = Math.hypot(q.x - p.x, q.z - p.z) + Math.hypot(p.x - this.w.spawn.x, p.z - this.w.spawn.z) * .002; if (d < bd) { bd = d; best = y; } } this.stand(i.at.x + Math.sin(best) * R, i.at.z + Math.cos(best) * R, best + Math.PI); }
+  goto(id: string) { const i = this.w.items.find((x) => x.id === id), a = this.w.arrivals[id]; if (a) return this.stand(a.x, a.z, a.yaw); if (!i) return; let best = 0, bd = 1e9; const R = Math.min(2.2, i.r * .82); for (let k = 0; k < 16; k++) { const y = k / 16 * Math.PI * 2, p = new T.Vector3(i.at.x + Math.sin(y) * R, 0, i.at.z + Math.cos(y) * R), q = p.clone(); q.y = this.w.ground(p.x, p.z); this.w.collide(q, SUIT, HEAD); const d = Math.hypot(q.x - p.x, q.z - p.z) + Math.hypot(p.x - this.w.spawn.x, p.z - this.w.spawn.z) * .002; if (d < bd) { bd = d; best = y; } } this.stand(i.at.x + Math.sin(best) * R, i.at.z + Math.cos(best) * R, best + Math.PI); }
   save() { keep('re-found', JSON.stringify([...this.found])); this.ui.count(); }
 
   input() {
@@ -229,7 +229,7 @@ export class Game {
   /** Moves the visitor by their velocity, round whatever is in the way. */
   slide(dt: number) {
     const p = this.player, V = p.vel, w = this.w;
-    if (p.speed > .02) { const n = Math.max(1, Math.ceil(p.speed * dt / .15)); for (let i = 0; i < n; i++) { const x = p.pos.x, z = p.pos.z; p.pos.x += V.x * dt / n; p.pos.z += V.z * dt / n; w.collide(p.pos); if (w.floor(p.pos.x, p.pos.z, p.pos.y) > p.pos.y + .62) { p.pos.x = x; p.pos.z = z; V.x *= .2; V.z *= .2; break; } const mx = p.pos.x - x, mz = p.pos.z - z, m = Math.hypot(mx, mz), e = p.speed * dt / n; if (m < e * .97) { V.x = mx * n / dt; V.z = mz * n / dt; } } }
+    if (p.speed > .02) { const n = Math.max(1, Math.ceil(p.speed * dt / .15)); for (let i = 0; i < n; i++) { const x = p.pos.x, z = p.pos.z; p.pos.x += V.x * dt / n; p.pos.z += V.z * dt / n; w.collide(p.pos, SUIT, HEAD); if (w.floor(p.pos.x, p.pos.z, p.pos.y) > p.pos.y + .62) { p.pos.x = x; p.pos.z = z; V.x *= .2; V.z *= .2; break; } const mx = p.pos.x - x, mz = p.pos.z - z, m = Math.hypot(mx, mz), e = p.speed * dt / n; if (m < e * .97) { V.x = mx * n / dt; V.z = mz * n / dt; } } }
   }
   /**
    * One step of the visitor. Speed is a real velocity that builds and fades, more

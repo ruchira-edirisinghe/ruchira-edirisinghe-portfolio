@@ -21,6 +21,7 @@
     "test": "node tests/site.mjs",
     "test:world": "node tests/world.mjs",
     "needs:world": "node scripts/world-needs.mjs",
+    "solid:world": "node scripts/world-solid.mjs",
     "postbuild": "npm run build:world && node scripts/netlify-headers.mjs && node scripts/base-path.mjs && node scripts/csp-hashes.mjs"
   },
   "dependencies": {
