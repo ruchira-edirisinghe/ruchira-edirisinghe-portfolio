@@ -1,6 +1,7 @@
 import * as T from 'three';
 import type { Game } from './game';
 import type { Actor } from './actors';
+import { HEAD, SUIT } from './world';
 import { clamp } from './kit';
 
 /** Something solid that moves by itself. `half` stretches it along z, for things longer than they are wide; without `push` it does not give way. */
@@ -20,7 +21,7 @@ export class Bodies {
     if (g.mode !== 'play') return; const mine = g.board?.on ? .5 : .4; let hit = false;
     for (const a of A) if (a.ready && !a.s.bob) hit = this.meet(a.root.position, a.r + mine, a.human ? 2 : a.size.y, 0, a.fixed ? undefined : (x, z) => a.shove(x, z), a, dt) || hit;
     for (const b of w.bodies) hit = this.meet(b.p, b.r + mine, b.h ?? 2, b.half ?? 0, b.push, b, dt) || hit;
-    if (hit) w.collide(p.pos);
+    if (hit) w.collide(p.pos, SUIT, HEAD);
   }
   private meet(c: T.Vector3, r: number, h: number, half: number, push: ((x: number, z: number) => void) | undefined, who: object, dt: number) {
     const g = this.g, p = g.player, V = p.vel, dz0 = p.pos.z - c.z; N.set(c.x - p.pos.x, 0, half ? -(dz0 - clamp(dz0, -half, half)) : c.z - p.pos.z); let d = Math.hypot(N.x, N.z); if (d > r || p.pos.y > c.y + h * .85 || c.y > p.pos.y + 2.2) return false;

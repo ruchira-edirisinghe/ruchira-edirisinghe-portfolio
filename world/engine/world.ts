@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { Hard } from './hard';
 import { Kit, clamp, signMesh, glow, std, panels, type Line } from './kit';
 import { Actor, WOMEN, type ActorSpec } from './actors';
 import { own, spawnModel, surface, texture } from './assets';
@@ -26,6 +27,9 @@ export interface Shot { from: [number, number, number]; to: [number, number, num
 
 /** How far in front of a gate you land: enough for the camera to stand between you and it. */
 export const OUT = 6.8;
+/** How much room the suit takes, below and at the helmet. */
+export const SUIT = .46;
+export const HEAD = .57;
 /** Everybody's own voice, always the same for the same name. */
 const voiceOf = (name: string, model: string, h = 1.7): Voice => { let k = 7; for (const c of name) k = (k * 31 + c.charCodeAt(0)) % 997; const r = k / 997, she = WOMEN.has(model), child = model === 'pupil' || model === 'boy' || h < 1.45; return { f: child ? 270 + r * 50 : she ? 182 + r * 48 : 96 + r * 42, size: child ? .74 : she ? .87 : .98 + r * .1, rate: .92 + ((k * 7) % 100) / 100 * .26 }; };
 
@@ -48,7 +52,7 @@ export class World {
   /** What there is to ride here. */ ride?: Ride; /** Which board it is, where there are wheels or none at all. */ deck?: Skin; ramps: Ramp[] = []; rails: Rail[] = []; rings: Ring[] = []; /** Its picture from above, once taken. */ aerial?: HTMLCanvasElement; mirror?: Mirror; ground: (x: number, z: number) => number = () => 0; bound: (p: T.Vector3) => void = () => {};
   spawn = { x: 0, z: 0, yaw: Math.PI }; cam = { dist: 4.8, h: 1.5, pitch: .12, fov: 58 }; shots: Shot[] = []; gate?: { x: number; z: number; yaw: number }; mood: Mood = { music: 'station' }; air?: Air; tone: Look = {}; phys!: Physics; stepOn: (x: number, z: number) => Step | undefined = () => undefined; plan: Plan = { r: 22 }; /** Where the camera starts on arrival: how far behind, above and beside. */ crane: [number, number, number] = [20, 11, 5];
   sun?: T.DirectionalLight; fog?: T.FogExp2; env = 1; exposure = 1; sat = 0; bloom = 1; gravity = 1; bg?: T.Texture; envTex?: T.Texture; /** The first world opens without waiting for the physics engine to arrive. */ late = false; far = 1600; arrivals: Record<string, { x: number; z: number; yaw: number }> = {}; loads: Promise<unknown>[] = []; sky?: T.WebGLRenderTarget;
-  lamps?: Lamps; sift?: Sift; baked?: Baked; lean?: Lean; /** Trees, which turn into pictures of themselves far away. */ grove = new Grove(this); hurry = true; private since = 0;
+  /** The true outline of the scenery, on top of `cols`. */ hard?: Hard; lamps?: Lamps; sift?: Sift; baked?: Baked; lean?: Lean; /** Trees, which turn into pictures of themselves far away. */ grove = new Grove(this); hurry = true; private since = 0;
   constructor(public g: Game, public id: string) { this.phys = new Physics(this); }
 
   /** Called between the parts of a build: lets frames through, so a world can be made while another is played in. */
@@ -129,7 +133,7 @@ export class World {
   }
   /** Something loose that can be pushed, kicked and thrown. */
   toy(o: T.Object3D, shape: Shape, opt: { mass?: number; bounce?: number; sound?: string; float?: number } = {}) { this.phys.add(o, shape, opt); return o; }
-  async done() { await Promise.all(this.loads); await this.rest(); await this.kit.settle(() => this.rest()); if (!this.late) await this.phys.start(); await this.rest(); await softReady(this.g.r); this.glow(); await this.rest(); }
+  async done() { const hard = Hard.of(this.id); await Promise.all(this.loads); this.hard = await hard; await this.rest(); await this.kit.settle(() => this.rest()); if (!this.late) await this.phys.start(); await this.rest(); await softReady(this.g.r); this.glow(); await this.rest(); }
   /** The ramp underfoot, how high it is there and how steep. */
   rampAt(x: number, z: number, y: number) {
     let best: { r: Ramp; h: number; s: number } | null = null; for (const r of this.ramps) { const s = Math.sin(r.ry), c = Math.cos(r.ry), dx = x - r.x, dz = z - r.z, d = dx * s + dz * c; if (d < 0 || d > r.L || Math.abs(dx * c - dz * s) > r.w / 2) continue; const h = r.y + r.h(d); if (h > y + .62 || (best && best.h >= h)) continue; const a = Math.max(0, d - .08), b = Math.min(r.L, d + .08); best = { r, h, s: (r.h(b) - r.h(a)) / (b - a) }; } return best;
@@ -138,14 +142,15 @@ export class World {
   floor(x: number, z: number, y: number) {
     let h = this.ground(x, z); for (const c of this.cols) { if (c.h === undefined || c.h > y + .42 || c.h <= h || c.h > 90) continue; if ('r' in c) { if (Math.hypot(x - c.x, z - c.z) < c.r + .12) h = c.h; } else { const a = c.ry ?? 0, s = Math.sin(a), q = Math.cos(a), dx = x - c.x, dz = z - c.z; if (Math.abs(dx * q - dz * s) < c.w / 2 + .12 && Math.abs(dx * s + dz * q) < c.d / 2 + .12) h = c.h; } } if (this.ramps.length) { const q = this.rampAt(x, z, y); if (q && q.h > h) h = q.h; } return h;
   }
-  collide(p: T.Vector3, rad = .34) {
+  /** `head` is for somebody in a helmet, which is wider than the shoulders under it: anything that reaches up to it is kept that much further off. */
+  collide(p: T.Vector3, feet = .34, head = feet) {
     for (const c of this.cols) {
-      if (c.h !== undefined && p.y > c.h - .43) continue;
+      if (c.h !== undefined && p.y > c.h - .43) continue; const rad = c.h === undefined || c.h > p.y + .86 ? head : feet;
       if ('r' in c) { const dx = p.x - c.x, dz = p.z - c.z, d = Math.hypot(dx, dz), m = c.r + rad; if (d < m && d > 1e-4) { p.x = c.x + dx / d * m; p.z = c.z + dz / d * m; } }
       else { const a = c.ry ?? 0, s = Math.sin(a), q = Math.cos(a), dx = p.x - c.x, dz = p.z - c.z, lx = dx * q - dz * s, lz = dx * s + dz * q, hx = c.w / 2 + rad, hz = c.d / 2 + rad; if (Math.abs(lx) < hx && Math.abs(lz) < hz) { const ox = hx - Math.abs(lx), oz = hz - Math.abs(lz); let nx = lx, nz = lz; if (ox < oz) nx = Math.sign(lx || 1) * hx; else nz = Math.sign(lz || 1) * hz; p.x = c.x + nx * q + nz * s; p.z = c.z - nx * s + nz * q; } }
     }
-    for (const r of this.ramps) { const s = Math.sin(r.ry), c = Math.cos(r.ry), dx = p.x - r.x, dz = p.z - r.z, d = dx * s + dz * c, l = dx * c - dz * s, W = r.w / 2 + rad * .6; if (d < 0 || d > r.L + rad * .6 || Math.abs(l) > W || r.y + r.h(Math.min(d, r.L)) < p.y + .6) continue; const back = r.L + rad * .6 - d, side = W - Math.abs(l); if (back < side) { p.x += s * back; p.z += c * back; } else { const k = Math.sign(l || 1) * side; p.x += c * k; p.z -= s * k; } }
-    this.bound(p);
+    for (const r of this.ramps) { const s = Math.sin(r.ry), c = Math.cos(r.ry), dx = p.x - r.x, dz = p.z - r.z, d = dx * s + dz * c, l = dx * c - dz * s, rad = r.y + r.h(clamp(d, 0, r.L)) > p.y + .86 ? head : feet, W = r.w / 2 + rad * .6; if (d < 0 || d > r.L + rad * .6 || Math.abs(l) > W || r.y + r.h(Math.min(d, r.L)) < p.y + .6) continue; const back = r.L + rad * .6 - d, side = W - Math.abs(l); if (back < side) { p.x += s * back; p.z += c * back; } else { const k = Math.sign(l || 1) * side; p.x += c * k; p.z -= s * k; } }
+    if (head > feet) this.hard?.push(p, head - .04); this.bound(p);
   }
   blocked(p: T.Vector3) {
     for (const c of this.cols) { if (c.h !== undefined && p.y > c.h) continue; if ('r' in c) { if (c.r > .6 && Math.hypot(p.x - c.x, p.z - c.z) < c.r) return true; } else { const a = c.ry ?? 0, s = Math.sin(a), q = Math.cos(a), dx = p.x - c.x, dz = p.z - c.z; if (Math.abs(dx * q - dz * s) < c.w / 2 && Math.abs(dx * s + dz * q) < c.d / 2) return true; } }
