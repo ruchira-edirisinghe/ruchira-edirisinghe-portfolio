@@ -9,17 +9,21 @@ import { hunt } from './fun';
 import { burst } from './library';
 import { halo, rail, ramp } from './park';
 import { books } from './props';
+import { den, DEN } from './den';
 
-/* Two rooms behind the shelves: a round one for looking up, and a court under
-   the moon where the books are large enough to jump off. */
+/* Three rooms behind the shelves: a round one for looking up, a court under the
+   moon where the books are large enough to jump off, and one for playing in
+   (den.ts). */
 
 /** Where the doors are, along the hall. */
 export const DOOR = 13.35;
-export const WEST = { x: -33, r: 13.4 }, EAST = { x: 38.4, r: 18.6 };
-/** Everywhere one may stand: the hall, two passages and two rounds. The nearest of them wins. */
+export const WEST = { x: -33, z: DOOR, r: 13.4 }, EAST = { x: 38.4, z: DOOR, r: 18.6 };
+/** Every door: which wall it is in, how far along, and what is behind it. */
+export const DOORS: { s: -1 | 1; to: { x: number; z: number; r: number }; name: string }[] = [{ s: -1, to: WEST, name: 'OBSERVATORY' }, { s: 1, to: EAST, name: 'MOON COURT' }, { s: -1, to: DEN, name: 'ZENITRON GAMING' }];
+/** Everywhere one may stand: the hall, three passages and three rounds. The nearest of them wins. */
 export function within(hx: number, z0: number, z1: number) {
-  const q = new T.Vector2(), box = (p: T.Vector3, x0: number, x1: number, a: number, b: number) => q.set(clamp(p.x, x0, x1), clamp(p.z, a, b)), round = (p: T.Vector3, x: number, r: number) => { const dx = p.x - x, dz = p.z - DOOR, d = Math.hypot(dx, dz), k = d > r ? r / d : 1; return q.set(x + dx * k, DOOR + dz * k); };
-  const rooms = [(p: T.Vector3) => box(p, -hx, hx, z0, z1), (p: T.Vector3) => box(p, WEST.x + WEST.r - 3, -hx + 1, DOOR - 1.35, DOOR + 1.35), (p: T.Vector3) => box(p, hx - 1, EAST.x - EAST.r + 3, DOOR - 1.35, DOOR + 1.35), (p: T.Vector3) => round(p, WEST.x, WEST.r - 1.3), (p: T.Vector3) => round(p, EAST.x, EAST.r - 1.2)];
+  const q = new T.Vector2(), box = (p: T.Vector3, x0: number, x1: number, a: number, b: number) => q.set(clamp(p.x, x0, x1), clamp(p.z, a, b)), round = (p: T.Vector3, x: number, z: number, r: number) => { const dx = p.x - x, dz = p.z - z, d = Math.hypot(dx, dz), k = d > r ? r / d : 1; return q.set(x + dx * k, z + dz * k); };
+  const rooms = [(p: T.Vector3) => box(p, -hx, hx, z0, z1), ...DOORS.flatMap(({ s, to: { x, z, r } }) => [(p: T.Vector3) => (s < 0 ? box(p, x + r - 3, -hx + 1, z - 1.35, z + 1.35) : box(p, hx - 1, x - r + 3, z - 1.35, z + 1.35)), (p: T.Vector3) => round(p, x, z, r - (s < 0 ? 1.3 : 1.2))])];
   return (p: T.Vector3) => { let bx = 0, bz = 0, bd = 1e9; for (const f of rooms) { const a = f(p), d = Math.hypot(a.x - p.x, a.y - p.z); if (d < bd) { bd = d; bx = a.x; bz = a.y; if (!d) return; } } p.x = bx; p.z = bz; };
 }
 
@@ -30,8 +34,8 @@ export async function wings(w: World, g: Game, m: Mats, W2: number) {
   const k = w.kit, r = rnd(19), { stone, wood, wood2, marble, gold, brass, red, dark, candle } = m, Z = DOOR;
 
   /* the passages, and what is cut over their doors */
-  await w.rest(); for (const [s, C, name] of [[-1, WEST, 'OBSERVATORY'], [1, EAST, 'MOON COURT']] as [number, typeof WEST, string][]) {
-    await w.rest(); const x0 = W2, x1 = Math.abs(C.x) - C.r + .35, L = x1 - x0, X = s * (x0 + L / 2); k.box(marble, L + .5, .5, 3.9, X, -.5, Z); k.box(red, L + 2, .02, 1.7, X, 0, Z); for (const e of [-1, 1]) { k.box(gold, L + 2, .024, .06, X, 0, Z + e * .8); k.box(stone, L, 5.4, .6, X, 0, Z + e * 2.15); k.box(wood, L, 1.2, .1, X, 0, Z + e * 1.82); k.box(gold, L, .05, .13, X, 1.2, Z + e * 1.82); } k.box(stone, L, .6, 4.9, X, 5, Z);
+  await w.rest(); for (const { s, to: C, name } of DOORS) {
+    await w.rest(); const Z = C.z, x0 = W2, x1 = Math.abs(C.x) - C.r + .35, L = x1 - x0, X = s * (x0 + L / 2); k.box(marble, L + .5, .5, 3.9, X, -.5, Z); k.box(red, L + 2, .02, 1.7, X, 0, Z); for (const e of [-1, 1]) { k.box(gold, L + 2, .024, .06, X, 0, Z + e * .8); k.box(stone, L, 5.4, .6, X, 0, Z + e * 2.15); k.box(wood, L, 1.2, .1, X, 0, Z + e * 1.82); k.box(gold, L, .05, .13, X, 1.2, Z + e * 1.82); } k.box(stone, L, .6, 4.9, X, 5, Z);
     for (let i = 0; i < 2; i++) { const x = s * (x0 + L * (.28 + i * .5)); for (const e of [-1, 1]) { k.box(brass, .12, .3, .1, x, 2.1, Z + e * 1.8); k.tube(brass, [[x, 2.2, Z + e * 1.78], [x, 2.14, Z + e * 1.55], [x, 2.3, Z + e * 1.5]], .025, 10, 8); k.cyl(candle, .045, .05, .2, x, 2.3, Z + e * 1.5, 12); } w.root.add(flames([[x, 2.58, Z - 1.5], [x, 2.58, Z + 1.5]], .13)); if (i) w.point('#ffb068', 16, x, 2.7, Z, 9); }
     /* a pointed arch on both faces of the door */ for (const x of [s * (W2 - .9), s * x1]) { const c = new T.CatmullRomCurve3([[-1.8, 0], [-1.8, 2.3], [-1.45, 3.35], [0, 4.25], [1.45, 3.35], [1.8, 2.3], [1.8, 0]].map(([z, y]) => new T.Vector3(x, y, Z + z)), false, 'catmullrom', .25); k.geo(gold, new T.TubeGeometry(c, 90, .1, 12)); const sh = new T.Shape(); sh.moveTo(-2.05, 0); sh.lineTo(-2.05, 5.05); sh.lineTo(2.05, 5.05); sh.lineTo(2.05, 0); sh.lineTo(1.8, 0); const P = c.getPoints(60).map((p) => new T.Vector2(p.z - Z, p.y)); [...P].reverse().forEach((p) => sh.lineTo(p.x, p.y)); k.geo(wood2, new T.ExtrudeGeometry(sh, { depth: .3, bevelEnabled: false }).translate(0, 0, -.15), x, 0, Z, Math.PI / 2); }
     const t = await words(name, .3, gold, .06); t.position.set(s * (W2 - 1.09), 4.5, Z); t.rotation.y = -s * Math.PI / 2; w.root.add(t); w.point('#ffdca0', 9, s * (W2 - 2.2), 4.7, Z, 6);
@@ -86,6 +90,8 @@ export async function wings(w: World, g: Game, m: Mats, W2: number) {
     w.items.push({ id: 'court', name: 'Golden moth', verb: 'Whistle for the', at: new T.Vector3(X - R + 3.4, 0, Z), r: 1.8, top: 2, stop: true, run: () => { g.sound.hit('bell', { k: .4, rate: 1.6 }); at.set(X - R + 6, 1.4, Z); turn = 4; g.ui.toast('It heard you. Catch it, on foot or on the carpet.'); } });
   }
   await w.rest(); w.person('amaya', 'Amaya', 'Carpet instructor', { model: 'painter', at: [EAST.x - 12.6, DOOR + 6.4], yaw: -2.2, h: 1.68 }, ['These are the books that would not fit on the shelves. So we ride on them.', 'Run at the red one, go through the ring, and turn over before you land. Then act as if it was planned.', 'The moth is fair game. It has never lost before.']);
+
+  await den(w, g, m);
 
   /* pages from one book, all over the place */
   await w.rest(); { const p = new T.PlaneGeometry(.34, .46, 8, 8), q = p.attributes.position; for (let i = 0; i < q.count; i++) q.setZ(i, Math.sin(q.getX(i) * 7) * .03 + Math.cos(q.getY(i) * 6) * .025); p.computeVertexNormals(); hunt(w, g, { id: 'pages', what: 'lost pages', color: '#ffe2a0', geo: p, lift: .95, mat: std({ color: '#f6ead0', roughness: .8, side: T.DoubleSide, emissive: '#ffcf7a', emissiveIntensity: .45 }, { own: true }), at: [[-9.4, 23.4], [9.6, 14.6], [-9.8, -3.2], [8.8, -24.6], [WEST.x - 10.4, DOOR + 1], [WEST.x + 3, DOOR + 10.8], [WEST.x - 2, DOOR - 10.8], [EAST.x + 16, DOOR], [EAST.x + 1, DOOR - 16], [EAST.x - 4, DOOR + 15.4]], end: 'The whole chapter. It turns out to be the index.' }); }
