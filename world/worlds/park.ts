@@ -1,6 +1,6 @@
 import * as T from 'three';
 import type { World } from '../engine/world';
-import { glow, Kit } from '../engine/kit';
+import { Kit } from '../engine/kit';
 
 /* Things to jump off, slide along and fly through. Every world builds them out of its own stuff. */
 
@@ -32,7 +32,7 @@ export function rail(w: World, a: [number, number, number], b: [number, number, 
 }
 /** A ring of light in the air. It swells when somebody flies through. */
 export function halo(w: World, x: number, y: number, z: number, ry: number, color: string, o: { r?: number; posts?: T.Material; foot?: number } = {}) {
-  const r = o.r ?? 1.5, lit = glow(color, 2.1).clone() as T.MeshBasicMaterial, G = new T.Group(), k = new Kit(G); k.geo(lit, new T.TorusGeometry(r, .06, 14, 90)); k.geo(lit, new T.TorusGeometry(r + .17, .014, 8, 90)); k.flush(false, false); G.position.set(x, y, z); G.rotation.y = ry; w.root.add(G); const c0 = lit.color.clone(); let hot = 0; w.tick.push((dt, t) => { hot = Math.max(0, hot - dt * 1.1); G.scale.setScalar(1 + hot * .35 * Math.sin(hot * 9) + hot * .1); G.rotation.z = t * .2; lit.color.copy(c0).multiplyScalar(.8 + Math.sin(t * 2 + x) * .14 + hot * 1.6); });
+  const r = o.r ?? 1.5, lit = new T.MeshBasicMaterial({ color: new T.Color(color).multiplyScalar(2.1), toneMapped: false }), G = new T.Group(), k = new Kit(G); k.geo(lit, new T.TorusGeometry(r, .06, 14, 90)); k.geo(lit, new T.TorusGeometry(r + .17, .014, 8, 90)); k.flush(false, false); G.position.set(x, y, z); G.rotation.y = ry; w.root.add(G); const c0 = lit.color.clone(); let hot = 0; w.tick.push((dt, t) => { hot = Math.max(0, hot - dt * 1.1); G.scale.setScalar(1 + hot * .35 * Math.sin(hot * 9) + hot * .1); G.rotation.z = t * .2; lit.color.copy(c0).multiplyScalar(.8 + Math.sin(t * 2 + x) * .14 + hot * 1.6); });
   if (o.posts) for (const s of [-1, 1]) { const X = x + Math.cos(ry) * (r + .3) * s, Z = z - Math.sin(ry) * (r + .3) * s, f = o.foot ?? w.ground(X, Z); w.kit.cyl(o.posts, .05, .07, y - f + .2, X, f, Z, 14); w.kit.cyl(o.posts, .22, .26, .08, X, f, Z, 22); w.kit.geo(o.posts, new T.SphereGeometry(.1, 18, 12), X, y + .22, Z); w.circle(X, Z, .16, y); }
   w.rings.push({ p: new T.Vector3(x, y, z), ry, r, hit: () => { hot = 1; } });
 }
