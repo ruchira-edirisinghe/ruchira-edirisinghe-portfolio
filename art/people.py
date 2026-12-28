@@ -122,8 +122,8 @@ class Piece:
             s = d.cross(up).normalized()
             t = s.cross(d)
             vs += [p + (s * math.cos(TAU * k / seg) + t * math.sin(TAU * k / seg)) * rr[i] for k in range(seg)]
-        fs = [(j * seg + i, j * seg + (i + 1) % seg, (j + 1) * seg + (i + 1) % seg, (j + 1) * seg + i) for j in range(len(P) - 1) for i in range(seg)]
-        fs += [tuple(reversed(range(seg))), tuple((len(P) - 1) * seg + i for i in range(seg))]
+        fs = [(j * seg + i, (j + 1) * seg + i, (j + 1) * seg + (i + 1) % seg, j * seg + (i + 1) % seg) for j in range(len(P) - 1) for i in range(seg)]
+        fs += [tuple(range(seg)), tuple((len(P) - 1) * seg + i for i in reversed(range(seg)))]
         self.add(vs, fs, [rgb(c) if isinstance(c, str) else c] * 99, bone, mat)
 
     def build(self, name):
