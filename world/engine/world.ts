@@ -44,10 +44,13 @@ export class World {
 
   /** Called between the parts of a build: lets frames through, so a world can be made while another is played in. */
   async rest() {
-    if (performance.now() - this.since < (this.hurry ? 40 : 4)) return;
+    if (performance.now() - this.since < (this.hurry && !this.g.w ? 40 : this.hurry ? 24 : 4)) return;
+    while (!this.hurry && !this.g.free) await new Promise((f) => setTimeout(f, 200));
     do { if (this.hurry) await new Promise((f) => setTimeout(f, 0)); else await new Promise<void>((f) => { const x = setTimeout(f, 400); requestAnimationFrame(() => { clearTimeout(x); setTimeout(f, 0); }); }); } while (this.g.urgent && this.g.urgent !== this.id);
     own(this.id); this.since = performance.now();
   }
+  /** The same for work on the world that is being walked in: a few milliseconds of it in a frame. */
+  async breathe() { if (performance.now() - this.since < 3) return; do await new Promise((f) => requestAnimationFrame(() => setTimeout(f, 0))); while (!this.g.free); this.since = performance.now(); }
   /** A photographed sky that also lights the world. */
   async hdr(name: string, o: Hdr & { light?: boolean } = {}) { await this.rest(); this.sky = await hdrSky(this.g.r, name, o); await this.rest(); this.bg = this.sky.texture; if (o.light !== false) this.lightFrom(this.sky.texture); }
   /** The light of a sky, at the one size every world uses. */

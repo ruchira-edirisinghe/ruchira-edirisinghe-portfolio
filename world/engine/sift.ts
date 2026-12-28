@@ -34,7 +34,7 @@ export class Sift {
       this.i = (this.i + 1) % n; const e = this.all[this.i], o = e.o, d = Math.max(.1, V.copy(e.c).applyMatrix4(o.matrixWorld).distanceTo(cam.position) - e.r), a = e.size / d; let on = a > .0017 / fine; const here = mark(o); if (here !== e.at) { e.at = here; e.box = null; e.gone = 0; this.w.baked?.wake(o); }
       if (e.near) { const k = Math.min(1, Math.max(0, (e.near * fine - d) / (e.near * .4))); o.count = Math.ceil(e.n * k); on = k > 0; }
       const s = o.geometry.userData.steps as Steps | null | undefined; e.step = -1; if (s && px) for (let i = 0; i < s.length; i++) if (s[i][2] * e.k * px / d < .9 / fine) e.step = i;
-      e.on = on; e.small = a <= .045; e.set();
+      e.on = on; e.small = a <= .1; e.set();
     }
   }
 }

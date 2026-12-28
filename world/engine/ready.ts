@@ -26,5 +26,5 @@ export async function prime(w: World, g: Game) {
   // shapes: drawn a few at a time into a picture nobody looks at
   const rt = new T.WebGLRenderTarget(8, 8, { type: T.HalfFloatType }), cam = g.cam.clone(); cam.layers.set(NOW); root.traverse((o) => o.layers.set(HID)); lights.forEach((l) => l.layers.enable(NOW)); const auto = r.shadowMap.autoUpdate;
   for (let i = 0; i < things.length;) { const now = things.slice(i, (i += w.hurry ? 60 : 10)), cull = now.map((o) => o.frustumCulled); now.forEach((o) => { o.layers.enable(NOW); o.frustumCulled = false; }); const was = r.getRenderTarget(); r.shadowMap.autoUpdate = true; r.setRenderTarget(rt); r.render(S, cam); r.setRenderTarget(was); r.shadowMap.autoUpdate = auto; now.forEach((o, j) => { o.layers.set(HID); o.frustumCulled = cull[j]; }); await w.rest(); }
-  root.traverse((o) => o.layers.set(0)); lean.hide(); rt.dispose(); S.remove(root); const sift = (w.sift = new Sift(w)); lean.onOut = (o) => { sift.add(o); w.baked!.loose(o); }; void sift.plainer(() => w.rest());
+  root.traverse((o) => o.layers.set(0)); lean.hide(); rt.dispose(); S.remove(root); const sift = (w.sift = new Sift(w)); lean.onOut = (o) => { sift.add(o); w.baked!.loose(o); }; void sift.plainer(() => w.breathe());
 }
