@@ -14,7 +14,7 @@ const FEEL = {
   wheels: { cruise: 5.4, run: 7.6, top: 12, turn: [4, 1.7], grip: 8, drag: .5, hop: 4.6 },
 };
 /** The soles stand this high above the rider's own origin. */
-const DECK = .145, /** How far the surfboard's fins reach below it, how high the carpet's cloth lies, and how high the surfboard floats. */ FINS = .17, CLOTH = .12, FLOAT = .09, smooth = (a: number, b: number, x: number) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+const DECK = .145, /** How far the surfboard's fins reach below it, how high the carpet's cloth lies, and how high the surfboard floats. */ FINS = .255, CLOTH = .12, FLOAT = .11, /** Half the surfboard's thickness. */ HALF = .14, smooth = (a: number, b: number, x: number) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 const arc = (a: number, b: number) => { let d = (b - a) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return d; };
 
 /** One alpine ski, nose forwards along z, its top face at the origin where the boot stands. */
@@ -31,16 +31,40 @@ function pole() {
   const k = new Painted(), L = POLE; k.add(new T.CylinderGeometry(.03, .025, .17, 12), '#1c2b3f', 0, .02, 0); k.add(new T.SphereGeometry(.036, 12, 8), '#e8632a', 0, .11, 0); k.add(new T.TorusGeometry(.055, .008, 6, 18), '#1c2b3f', 0, .05, -.05, [0, Math.PI / 2, 0]);
   k.add(new T.CylinderGeometry(.017, .011, L - .06, 10), (_, y) => (y > .3 || (y < -.18 && y > -.3) ? '#f4f1ea' : '#e8632a'), 0, -L / 2 - .03, 0, [0, 0, 0], 'shine'); k.add(new T.CylinderGeometry(.075, .06, .016, 16), '#1c2b3f', 0, -L + .1, 0); k.add(new T.ConeGeometry(.011, .06, 8), '#c9d0d8', 0, -L - .02, 0, [Math.PI, 0, 0], 'shine'); return k.done();
 }
-/** A surfboard with a small outboard motor on its tail. Returns the board and the propeller. */
+/** The surfboard's paint: a deck seen from above, a band round the rails and the hull. */
+function livery() {
+  const tex = (w: number, h: number, draw: (q: CanvasRenderingContext2D) => void, channel = 0) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d')!); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; t.channel = channel; return new T.MeshStandardMaterial({ map: t, roughness: .3 }); };
+  const W = 2048, H = 700, C = H / 2;
+  const deck = tex(W, H, (q) => {
+    q.fillStyle = '#f7efdd'; q.fillRect(0, 0, W, H);
+    // the sea at the nose, and three bands that sweep from the tail up to it
+    const band = (o: number, w: number, c: string) => { q.strokeStyle = c; q.lineWidth = w; for (const m of [-1, 1]) { q.beginPath(); q.moveTo(-20, C + m * (300 - o)); q.bezierCurveTo(620, C + m * (330 - o), 1240, C + m * (330 - o), 1760 - o * 1.1, C); q.stroke(); } };
+    q.fillStyle = '#1f9fb2'; q.beginPath(); q.moveTo(W, 0); q.lineTo(1180, 0); q.bezierCurveTo(1500, 90, 1700, 200, 1815, C); q.bezierCurveTo(1700, H - 200, 1500, H - 90, 1180, H); q.lineTo(W, H); q.fill();
+    band(0, 34, '#e8632a'); band(44, 30, '#f3b13c'); band(84, 26, '#1f9fb2');
+    q.fillStyle = '#b9824a'; q.fillRect(0, C - 5, W, 10); q.fillStyle = '#e8632a'; q.beginPath(); q.arc(1890, C, 46, 0, 7); q.fill(); q.fillStyle = '#f7efdd'; q.beginPath(); q.arc(1890, C, 28, 0, 7); q.fill();
+    // grip where the feet go
+    for (const [x, w, h] of [[430, 500, 330], [1130, 400, 300]]) { q.save(); q.beginPath(); q.roundRect(x, C - h / 2, w, h, 60); q.fillStyle = '#26313c'; q.fill(); q.clip(); q.strokeStyle = '#3c4a58'; q.lineWidth = 5; for (let d = -h; d < w + h; d += 26) { q.beginPath(); q.moveTo(x + d, C - h / 2); q.lineTo(x + d + h, C + h / 2); q.moveTo(x + d, C + h / 2); q.lineTo(x + d + h, C - h / 2); q.stroke(); } q.restore(); q.strokeStyle = '#e8632a'; q.lineWidth = 7; q.beginPath(); q.roundRect(x + 14, C - h / 2 + 14, w - 28, h - 28, 48); q.stroke(); }
+  });
+  const rail = tex(8, 256, (q) => { for (const [y, h, c] of [[0, 256, '#f7efdd'], [92, 44, '#e8632a'], [136, 10, '#f7efdd'], [146, 12, '#f3b13c'], [168, 88, '#1f9fb2']] as const) { q.fillStyle = c; q.fillRect(0, y, 8, h); } }, 1);
+  const hull = tex(512, 176, (q) => { q.fillStyle = '#1f9fb2'; q.fillRect(0, 0, 512, 176); q.fillStyle = '#f7efdd'; q.fillRect(0, 84, 512, 8); q.fillStyle = '#e8632a'; q.fillRect(400, 0, 26, 176); q.fillStyle = '#f3b13c'; q.fillRect(434, 0, 14, 176); });
+  return [deck, rail, hull];
+}
+/** A thick surfboard with a small outboard motor on its tail. Returns the board and the propeller. */
 function surfer() {
-  const k = new Painted(), W = (u: number) => .37 * Math.pow(Math.max(0, 1 - Math.pow(Math.max(0, u * .5 + .5), 3.4)), .62) * (.74 + .26 * smooth(-1, -.35, u)) + .004;
-  k.add(loft(2.35, W, (u) => .1 * Math.sqrt(Math.max(0, 1 - Math.pow(Math.abs(u), 5))) + .003, (u) => DECK - .1 + .13 * Math.pow(Math.max(0, (u - .25) / .75), 2)), (x, y, z) => (y < DECK - .15 ? '#23b3c4' : y < DECK - .085 && y > DECK - .125 ? '#e8632a' : y < DECK - .07 ? '#f4f1ea' : Math.abs(z) < .022 ? '#e8632a' : x > .62 && x < .74 ? '#e8632a' : x > .78 && x < .84 ? '#23b3c4' : '#f6f0e2'), 0, 0, 0, [0, 0, 0], 'shine');
-  for (const [x, w] of [[.36, .3], [-.34, .34]]) for (let i = -1; i < 2; i++) k.add(new T.BoxGeometry(w, .012, .1), '#26313c', x, DECK + .002, i * .125);
-  for (const z of [-.16, .16]) k.add(new T.ConeGeometry(.08, .16, 4), '#23b3c4', -.86, -.09, z, [Math.PI, Math.PI / 4, 0]);
+  const LONG = 2.4, WIDE = .41, N = 80, S = 40, pw = (v: number, e: number) => Math.sign(v) * Math.pow(Math.abs(v), e), W = (u: number) => WIDE * Math.pow(Math.max(0, 1 - Math.pow(Math.max(0, u * .5 + .5), 3.6)), .58) * (.76 + .24 * smooth(-1, -.3, u)) + .003, thick = (u: number) => HALF * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(u), u < 0 ? 14 : 3.6)), .5) + .002;
+  // the deck stays level while the hull curves up to it, with a lift at the nose; each side of the shell has its own paint
+  const at3: number[] = [], uv: number[] = [], uv1: number[] = [], side: number[][] = [[], [], []];
+  for (let i = 0; i <= N; i++) { const u = -Math.cos(i / N * Math.PI) * .5 + (i / N * 2 - 1) * .5, w = W(u), t = thick(u), y = DECK - t + .17 * Math.pow(Math.max(0, (u - .2) / .8), 2.1); for (let j = 0; j < S; j++) { const a = j / S * Math.PI * 2, h = pw(Math.sin(a), .42), z = pw(Math.cos(a), .66) * w; at3.push(u * LONG / 2, y + h * t, z); uv.push(u * .5 + .5, z / WIDE * .5 + .5); uv1.push(u * .5 + .5, h * .5 + .5); } }
+  for (let i = 0; i < N; i++) for (let j = 0; j < S; j++) { const a = i * S + j, b = i * S + (j + 1) % S, c = a + S, d = b + S; side[j < 2 || j >= S - 2 || (j >= S / 2 - 2 && j < S / 2 + 2) ? 1 : j < S / 2 ? 0 : 2].push(a, c, b, b, c, d); }
+  const g0 = new T.BufferGeometry(); g0.setAttribute('position', new T.Float32BufferAttribute(at3, 3)); g0.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g0.setAttribute('uv1', new T.Float32BufferAttribute(uv1, 2)); g0.setIndex(side.flat()); let at = 0; side.forEach((l, i) => { g0.addGroup(at, l.length, i); at += l.length; }); g0.computeVertexNormals();
+  const shell = new T.Mesh(g0, livery()), k = new Painted(); shell.castShadow = shell.receiveShadow = true;
+  // a kick pad on the tail, a cleat for the leash and three swept fins
+  k.add(new T.BoxGeometry(.07, .05, .4), '#26313c', -.98, DECK + .02, 0, [0, 0, .35]); k.add(new T.CylinderGeometry(.03, .036, .014, 20), '#c9d0d8', -.82, DECK + .004, 0, [0, 0, 0], 'shine');
+  const fin = new T.Shape(); fin.moveTo(.1, 0); fin.quadraticCurveTo(0, -.09, -.1, -.115); fin.quadraticCurveTo(-.06, -.05, -.08, 0); for (const [x, z] of [[-.9, 0], [-.72, .2], [-.72, -.2]]) k.add(new T.ExtrudeGeometry(fin, { depth: .014, bevelEnabled: true, bevelSize: .004, bevelThickness: .004, bevelSegments: 2, curveSegments: 10 }), '#e8632a', x, DECK - HALF * 2 + .012, z - .007, [0, 0, 0], 'shine');
   // the motor, on a hinge of its own: a clamp, a rounded cowling, a leg into the water and a guard round the propeller
-  const board = k.done(), m = new Painted(); m.add(new T.BoxGeometry(.12, .1, .2), '#4a5561', -1.1, DECK + .03, 0); m.add(new T.CapsuleGeometry(.105, .13, 8, 20), (_, y) => (y > .03 ? '#e8632a' : y > .005 ? '#f4f1ea' : '#26313c'), -1.2, .37, 0, [0, 0, .12], 'shine'); m.add(new T.TorusGeometry(.04, .012, 8, 16), '#26313c', -1.2, .56, 0, [Math.PI / 2, 0, 0]);
-  m.add(new T.CylinderGeometry(.035, .04, .42, 12), '#4a5561', -1.23, .06, 0, [0, 0, .06]); m.add(new T.CapsuleGeometry(.045, .14, 6, 14), '#4a5561', -1.25, -.15, 0, [0, 0, Math.PI / 2]); m.add(new T.TorusGeometry(.13, .016, 8, 26), '#26313c', -1.36, -.15, 0, [0, Math.PI / 2, 0]); m.add(new T.SphereGeometry(.018, 10, 8), '#7dffc0', -1.09, .4, .06, [0, 0, 0], 'glow');
-  const g = new T.Group(), motor = new T.Group(), body = m.done(), p = new Painted(); motor.position.set(-1.12, DECK + .04, 0); body.position.copy(motor.position).negate(); motor.add(body); g.add(board, motor); for (let i = 0; i < 3; i++) { const b = new T.BoxGeometry(.012, .11, .05); b.translate(0, .06, 0); p.add(b, '#e8b13a', 0, 0, 0, [i * Math.PI * 2 / 3, .5, 0]); } const prop = p.done(); prop.position.set(-1.35, -.15, 0); body.add(prop); return { g, prop, motor };
+  const board = k.done(), m = new Painted(); board.add(shell); m.add(new T.BoxGeometry(.12, .1, .2), '#4a5561', -1.13, DECK + .03, 0); m.add(new T.CapsuleGeometry(.105, .13, 8, 20), (_, y) => (y > .03 ? '#e8632a' : y > .005 ? '#f4f1ea' : '#26313c'), -1.2, .37, 0, [0, 0, .12], 'shine'); m.add(new T.TorusGeometry(.04, .012, 8, 16), '#26313c', -1.2, .56, 0, [Math.PI / 2, 0, 0]);
+  m.add(new T.CylinderGeometry(.035, .04, .54, 12), '#4a5561', -1.25, .0, 0, [0, 0, .06]); m.add(new T.CapsuleGeometry(.045, .14, 6, 14), '#4a5561', -1.27, -.27, 0, [0, 0, Math.PI / 2]); m.add(new T.TorusGeometry(.13, .016, 8, 26), '#26313c', -1.38, -.27, 0, [0, Math.PI / 2, 0]); m.add(new T.SphereGeometry(.018, 10, 8), '#7dffc0', -1.09, .4, .06, [0, 0, 0], 'glow');
+  const g = new T.Group(), motor = new T.Group(), body = m.done(), p = new Painted(); motor.position.set(-1.12, DECK + .04, 0); body.position.copy(motor.position).negate(); motor.add(body); g.add(board, motor); for (let i = 0; i < 3; i++) { const b = new T.BoxGeometry(.012, .11, .05); b.translate(0, .06, 0); p.add(b, '#e8b13a', 0, 0, 0, [i * Math.PI * 2 / 3, .5, 0]); } const prop = p.done(); prop.position.set(-1.37, -.27, 0); body.add(prop); return { g, prop, motor };
 }
 
 /** What a board leaves behind: a groove in the snow, or a wake that spreads and fades. */
