@@ -248,16 +248,16 @@ def skis(rig, t):
 
 
 def rug(rig, t):
-    """Cross-legged on a flying carpet: hands on the knees, or holding on to the front edge when it runs fast."""
+    """Sitting on a flying carpet with both legs out in front, side by side: hands on the thighs, or holding on to the front edge when it runs fast."""
     out = []
     add = lambda *a: out.append(clip(rig, t, *a))  # noqa: E731
     both = lambda x, y, z: {"l": (x, y, z), "r": (-x, y, z)}  # noqa: E731
-    feet = {"l": (-.1, -.42, .12), "r": (.1, -.3, .1)}
-    toes = {"l": (0, 0, -50), "r": (0, 0, 50)}
+    feet = both(.17, -.66, .13)
+    toes = both(0, 0, 0)
 
     def sit(f, k, lean=4., hand=(.42, -.36, .34), nod=0.):
         b = math.sin(k * TAU)
-        pose(rig, t, f, lean=lean + 1.5 * b, hips=(0, .06, -.27 + .006 * b), head=(nod - b, 0, 0), hand=both(hand[0], hand[1], hand[2] + .012 * b), foot=feet, toes=toes, knee=both(1.3, -.5, .3), elbow=both(1.1, .4, .5))
+        pose(rig, t, f, lean=lean + 1.5 * b, hips=(0, .06, -.27 + .006 * b), head=(nod - b, 0, 0), hand=both(hand[0], hand[1], hand[2] + .012 * b), foot=feet, toes=toes, knee=both(.2, -.5, 1.6), elbow=both(1.1, .4, .5))
     add("Rug", 70, sit)
     add("RugFast", 40, lambda f, k: sit(f, k, 24, (.34, -.62, .24), -6))
     return out
