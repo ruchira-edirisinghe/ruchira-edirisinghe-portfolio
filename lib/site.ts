@@ -15,7 +15,7 @@ export const PERSON = {
   name: 'Ruchira Edirisinghe',
   jobTitle: 'UI/UX Engineer & Game Developer',
   email: 'ruchira.ed@proton.me',
-  image: '/Images/mynew.png',
+  image: '/Images/mynew.png?v=2',
   country: 'Sri Lanka',
   alumniOf: 'University of Plymouth',
   worksFor: ['FunExtreme Technology LLC', 'Techwire Lanka'],
