@@ -6,7 +6,7 @@
   "outputDirectory": "out",
   "trailingSlash": true,
   "functions": {
-    "api/cv.ts": {
+    "api/cv.mjs": {
       "includeFiles": "private/**"
     }
   },
