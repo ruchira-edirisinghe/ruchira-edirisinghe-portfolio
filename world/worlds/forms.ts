@@ -19,8 +19,8 @@ export function chunk(seed: number, o: { sub?: number; planes?: number; rough?: 
 }
 
 /** Peaks all the way round, starting `near` metres out and `size` metres wide. */
-export function range(near: number, size: number, tall: number, seed = 0, seg = 220, base = 0) {
+export async function range(rest: () => Promise<void>, near: number, size: number, tall: number, seed = 0, seg = 220, base = 0) {
   const g = new T.PlaneGeometry(size, size, seg, seg); g.rotateX(-Math.PI / 2); const p = g.attributes.position, u = g.attributes.uv;
-  for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), d = Math.hypot(x, z), k = smooth(near, size * .36, d); p.setY(i, d < near ? base - 14 : base - 3 + k * tall * Math.pow(ridge(x / size * 15 + seed, z / size * 15 + seed * 1.7, 8), 1.15) * 1.3); u.setXY(i, x, z); }
+  for (let i = 0; i < p.count; i++) { if (i % 6000 === 5999) await rest(); const x = p.getX(i), z = p.getZ(i), d = Math.hypot(x, z), k = smooth(near, size * .36, d); p.setY(i, d < near ? base - 14 : base - 3 + k * tall * Math.pow(ridge(x / size * 15 + seed, z / size * 15 + seed * 1.7, 8), 1.15) * 1.3); u.setXY(i, x, z); }
   g.computeVertexNormals(); return g;
 }

@@ -53,7 +53,9 @@ export const std = (p: T.MeshStandardMaterialParameters, o: Rich = {}) => rich(n
 export const coat = (p: T.MeshPhysicalMaterialParameters, o: Rich = {}) => rich(new T.MeshPhysicalMaterial({ roughness: .5, clearcoat: 1, clearcoatRoughness: .12, ...p }), { bump: .15, stain: .2, ...o });
 export const pbr = (id: string, tile = 2, p: T.MeshStandardMaterialParameters = {}, g = 0.35) => grime(rich(new T.MeshStandardMaterial({ ...surface(id, tile), roughness: 1, metalness: 0, ...p }), { bump: .22, stain: .25, scale: .8 }), g);
 /** A light: brighter than white, so the bloom picks it up. */
-export const glow = (c: T.ColorRepresentation, k = 3) => new T.MeshBasicMaterial({ color: new T.Color(c).multiplyScalar(k), toneMapped: false });
+export const glow = (c: T.ColorRepresentation, k = 3) => { const m = new T.MeshBasicMaterial({ color: new T.Color(c).multiplyScalar(k), toneMapped: false }); m.userData.glow = true; return m; };
+/** Every light in a kit is drawn in one go, each with its own colour. */
+const GLOW = new T.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
 
 const M4 = new T.Matrix4(), Q = new T.Quaternion(), EU = new T.Euler(), V = new T.Vector3(), S = new T.Vector3();
 export const mat4 = (x: number, y: number, z: number, ry = 0, rx = 0, rz = 0, s: number | [number, number, number] = 1) => {
@@ -94,6 +96,10 @@ export function scaleUV(g: T.BufferGeometry, u: number, v: number) {
   return g;
 }
 
+/** Shapes asked for again and again are only worked out once. */
+const boxes = new Map<string, T.BufferGeometry>();
+const boxOf = (w: number, h: number, d: number) => { const k = `${w.toFixed(4)},${h.toFixed(4)},${d.toFixed(4)}`; let g = boxes.get(k); if (!g) { if (boxes.size > 4000) boxes.clear(); boxes.set(k, (g = boxGeo(w, h, d))); } return g; };
+
 /** Collects pieces and merges them by material: a whole building in a few draw calls. */
 export class Kit {
   parts = new Map<T.Material, T.BufferGeometry[]>();
@@ -105,11 +111,12 @@ export class Kit {
     if (!q.attributes.uv) q.setAttribute('uv', new T.BufferAttribute(new Float32Array(q.attributes.position.count * 2), 2));
     q.morphAttributes = {};
     q.applyMatrix4(at);
+    if (m.userData.glow && !m.transparent && m.side === T.FrontSide) { const c = (m as T.MeshBasicMaterial).color, n = q.attributes.position.count, f = new Float32Array(n * 3); for (let i = 0; i < n; i++) { f[i * 3] = c.r; f[i * 3 + 1] = c.g; f[i * 3 + 2] = c.b; } q.setAttribute('color', new T.BufferAttribute(f, 3)); m = GLOW; }
     (this.parts.get(m) ?? this.parts.set(m, []).get(m)!).push(q);
     return this;
   }
   /** Box standing on y. */
-  box(m: T.Material, w: number, h: number, d: number, x: number, y: number, z: number, ry = 0, rx = 0, rz = 0) { return this.add(m, boxGeo(w, h, d), mat4(x, y + h / 2, z, ry, rx, rz)); }
+  box(m: T.Material, w: number, h: number, d: number, x: number, y: number, z: number, ry = 0, rx = 0, rz = 0) { return this.add(m, boxOf(w, h, d), mat4(x, y + h / 2, z, ry, rx, rz)); }
   cyl(m: T.Material, rt: number, rb: number, h: number, x: number, y: number, z: number, seg = 20, open = false) {
     return this.add(m, scaleUV(new T.CylinderGeometry(rt, rb, h, seg, 1, open), TAU * Math.max(rt, rb), h), mat4(x, y + h / 2, z));
   }
@@ -120,6 +127,8 @@ export class Kit {
   tube(m: T.Material, pts: [number, number, number][], r: number, seg = 24, rs = 6) {
     return this.add(m, scaleUV(new T.TubeGeometry(new T.CatmullRomCurve3(pts.map((p) => new T.Vector3(...p))), seg, r, rs), 6, 1), mat4(0, 0, 0));
   }
+  /** The same as flush, with a rest between materials. */
+  async settle(rest: () => Promise<void>) { const all = [...this.parts]; for (const p of all) { this.parts = new Map([p]); this.flush(); await rest(); } this.parts.clear(); }
   flush(cast = true, receive = true) {
     const out: T.Mesh[] = [];
     for (const [m, gs] of this.parts) {
@@ -152,7 +161,10 @@ function normalFrom(c: HTMLCanvasElement, k = 2) {
   x.putImageData(im, 0, 0); return o;
 }
 /** Spacecraft panelling: plates, seams, bolts, scratches and stencils. */
-export function panels(opts: { base?: string; tile?: number; seed?: number; metal?: number; rough?: number; plates?: number; marks?: boolean } = {}) {
+type Plates = { base?: string; tile?: number; seed?: number; metal?: number; rough?: number; plates?: number; marks?: boolean };
+const plated = new Map<string, ReturnType<typeof plate>>();
+export const panels = (o: Plates = {}) => { const k = JSON.stringify(o); let p = plated.get(k); if (!p) plated.set(k, (p = plate(o))); return p; };
+function plate(opts: Plates) {
   const { base = '#8d939c', tile = 4, seed = 1, metal = 0.55, rough = 0.5, plates = 5, marks = true } = opts, n = 1024, r = rnd(seed);
   const [c, x] = cv(n), [hc, hx] = cv(n), [rc, rx] = cv(n);
   x.fillStyle = base; x.fillRect(0, 0, n, n); hx.fillStyle = '#999'; hx.fillRect(0, 0, n, n); rx.fillStyle = `rgb(255,${rough * 255},${metal * 255})`; rx.fillRect(0, 0, n, n);
@@ -190,7 +202,7 @@ export function textCanvas(lines: (string | Line)[], o: { w?: number; h?: number
   for (const l of L) {
     let s = l.s ?? 64; const font = () => { x.font = `${l.w ?? 600} ${s}px ${l.f ?? 'Montserrat'}, 'Gemunu', sans-serif`; };
     font();
-    if (l.s && l.f) while (x.measureText(l.t).width > w - pad * 2 && s > 12) { s -= 2; font(); }
+    if (l.s && l.f) for (let i = 0, a = 0; i < 6 && s > 12 && (a = x.measureText(l.t).width) > w - pad * 2; i++) { s = Math.max(12, Math.floor(s * (w - pad * 2) / a)); font(); }
     let cur = '';
     for (const word of l.t.split(' ')) { const n = cur ? cur + ' ' + word : word; if (x.measureText(n).width > w - pad * 2 && cur) { rows.push({ t: cur, l, s }); cur = word; } else cur = n; }
     rows.push({ t: cur, l, s });
