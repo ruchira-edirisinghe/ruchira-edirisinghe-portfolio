@@ -42,10 +42,12 @@ export class Baked {
   light: T.DirectionalLight; still: T.Mesh[] = []; private moving: T.Mesh[] = []; private again = 0; ready = false;
   constructor(private w: World, g: Game, moves: Set<T.Object3D>) {
     g.r.initRenderTarget(NONE); const l = (this.light = new T.DirectionalLight('#000', 0)); l.castShadow = true; l.shadow.autoUpdate = false; l.shadow.bias = -.0003; l.shadow.normalBias = .045; l.shadow.radius = 3; l.shadow.mapSize.set(8, 8); l.shadow.map = NONE; w.root.add(l, l.target);
-    w.root.traverse((o: any) => { if (o.isMesh && o.castShadow) (moves.has(o) ? this.moving : this.still).push(o); });
+    w.root.traverse((o: any) => { if (o.isMesh && o.castShadow && !o.userData.joined) (moves.has(o) ? this.moving : this.still).push(o); });
   }
   /** Something thought to stand still has moved: it casts its own shadow from now on, and the map is drawn again without it. */
   wake(o: any) { const i = this.still.indexOf(o); if (i < 0) return; this.still.splice(i, 1); this.moving.push(o); o.castShadow = true; this.again = .25; }
+  /** Something that was part of a joined shape is on its own again. */
+  loose(o: T.Mesh) { if (o.castShadow) { this.moving.push(o); this.again = .25; } }
   tick(dt: number, g: Game) { if (this.again > 0 && (this.again -= dt) <= 0 && this.ready) this.bake(g); }
   /** Draws the shadows of everything that stands still, or gives them back to the small map if baking is switched off. */
   bake(g: Game) {

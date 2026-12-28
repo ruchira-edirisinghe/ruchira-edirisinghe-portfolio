@@ -15,6 +15,7 @@ import type { Game } from './game';
 import { Lamp, type Lamps } from './lamps';
 import type { Sift } from './sift';
 import type { Baked } from './bake';
+import type { Lean } from './lean';
 
 export interface Item { id: string; name: string; verb: string; at: T.Vector3; r: number; run: () => void; actor?: Actor; portal?: string; stop?: boolean; hidden?: boolean; top?: number }
 export type Col = { x: number; z: number; r: number; h?: number } | { x: number; z: number; w: number; d: number; ry?: number; h?: number };
@@ -37,7 +38,7 @@ export class World {
   /** What there is to ride here. */ ride?: Ride; mirror?: Mirror; ground: (x: number, z: number) => number = () => 0; bound: (p: T.Vector3) => void = () => {};
   spawn = { x: 0, z: 0, yaw: Math.PI }; cam = { dist: 4.8, h: 1.5, pitch: .12, fov: 58 }; shots: Shot[] = []; gate?: { x: number; z: number; yaw: number }; mood: Mood = { music: 'station' }; air?: Air; tone: Look = {}; phys!: Physics; stepOn: (x: number, z: number) => Step | undefined = () => undefined; plan: Plan = { r: 22, land: [] }; /** Where the camera starts on arrival: how far behind, above and beside. */ crane: [number, number, number] = [20, 11, 5];
   sun?: T.DirectionalLight; fog?: T.FogExp2; env = 1; exposure = 1; sat = 0; bloom = 1; gravity = 1; bg?: T.Texture; envTex?: T.Texture; far = 1600; arrivals: Record<string, { x: number; z: number; yaw: number }> = {}; loads: Promise<unknown>[] = []; sky?: T.WebGLRenderTarget;
-  lamps?: Lamps; sift?: Sift; baked?: Baked; hurry = true; private since = 0;
+  lamps?: Lamps; sift?: Sift; baked?: Baked; lean?: Lean; hurry = true; private since = 0;
   constructor(public g: Game, public id: string) { this.phys = new Physics(this); }
 
   /** Called between the parts of a build: lets frames through, so a world can be made while another is played in. */
