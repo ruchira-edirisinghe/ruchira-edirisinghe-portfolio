@@ -18,6 +18,8 @@ swap('lights_physical_pars_fragment', 'vec3 irradiance = dotNL * directLight.col
 		reflectedLight.directDiffuse += uSss.rgb * uSss.a * ( back + .12 ) * directLight.color * BRDF_Lambert( material.diffuseColor ) * 1.6; }
 	#endif`);
 
+/** The lamps are gone through in a real loop, written once, so the check costs next to nothing to build. */
+const lamps = (c: string) => { const a = c.indexOf('NUM_POINT_LIGHTS > 0'), b = c.indexOf('NUM_SPOT_LIGHTS > 0'); return c.slice(0, a) + c.slice(a, b).replace(/#pragma unroll_loop_(start|end)/g, '').replace(/#if defined\( USE_SHADOWMAP \) && \( UNROLLED[\s\S]*?#endif/, '').replace(/RE_Direct\( directLight,[^;]*;/, 'if ( REACHES ) { $& }') + c.slice(b); };
 // ---- light that cannot reach a surface is not worked out for it: lamps out of range, and any light behind it
 if (/RE_Direct\( directLight,[^;]*;/.test(chunk.lights_fragment_begin)) chunk.lights_fragment_begin = `
 #if defined( SSS ) || defined( USE_CLEARCOAT )
@@ -25,7 +27,7 @@ if (/RE_Direct\( directLight,[^;]*;/.test(chunk.lights_fragment_begin)) chunk.li
 #else
 	#define REACHES ( directLight.visible && dot( geometryNormal, directLight.direction ) > 0. )
 #endif
-` + chunk.lights_fragment_begin.replace(/RE_Direct\( directLight,[^;]*;/g, 'if ( REACHES ) { $& }'); else console.warn('shader part moved: lights');
+` + lamps(chunk.lights_fragment_begin); else console.warn('shader part moved: lights');
 
 // ---- soft shadows: the further the thing casting it, the softer the edge
 const pcf = 'float radius = shadowRadius * texelSize.x;', five = /shadow = \([\s\S]*?\) \* 0\.2;/;

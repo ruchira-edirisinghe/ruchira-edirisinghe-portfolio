@@ -16,7 +16,7 @@ import './materials';
 const chunk = T.ShaderChunk as unknown as Record<string, string>, F = 'lights_fragment_begin';
 const start = chunk[F].indexOf('directionalLight = directionalLights[ i ];'), end = chunk[F].indexOf('#pragma unroll_loop_end', start);
 if (start > 0 && end > start) {
-  const body = chunk[F].slice(start, end), at = body.lastIndexOf('}'), inner = body.slice(0, at).replace(/directLight\.color \*= \( directLight\.visible && receiveShadow \)[^;]*;/, '').replace(/(if \( REACHES \) \{ )?RE_Direct\( directLight,/, `if ( REACHES ) {
+  const body = chunk[F].slice(start, end), at = body.lastIndexOf('}'), inner = body.slice(0, at).replace(/directLight\.color \*= \( directLight\.visible && receiveShadow \)[^;]*;/, '').replace(/(?:if \( REACHES \) \{ )?(RE_Direct\( directLight,[^;]*;)(?: \})?/, `if ( REACHES ) {
 		#if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
 		if ( receiveShadow ) { float lit = 1.;
 			#if NUM_DIR_LIGHT_SHADOWS > 1
@@ -25,7 +25,7 @@ if (start > 0 && end > start) {
 			if ( lit > 0. ) lit *= getShadowMoving( directionalShadowMap[ 0 ], directionalLightShadow.shadowMapSize, directionalLightShadow.shadowIntensity, directionalLightShadow.shadowBias, directionalLightShadow.shadowRadius, vDirectionalShadowCoord[ 0 ] );
 			directLight.color *= lit; }
 		#endif
-		RE_Direct( directLight,`);
+		$1 }`);
   chunk[F] = chunk[F].slice(0, start) + '\n#if UNROLLED_LOOP_INDEX == 0\n' + inner + '\n#endif\n' + body.slice(at) + chunk[F].slice(end);
 } else console.warn('shader part moved: sunlight');
 
