@@ -4,6 +4,8 @@
  * the place itself; and a piece of music for every world, mixed under it all.
  */
 export type Bed = { n: string; k?: number; at?: [number, number, number]; r?: number };
+/** The station plays the same song as the website, a touch lower so it sits level with the other worlds. */
+const SONG = '/audio/ambient.mp3';
 export interface Mood { music: string; beds?: Bed[]; step?: Step; wet?: number }
 export type Step = 'stone' | 'sand' | 'metal' | 'wood' | 'snow' | 'wet';
 /** A noise that goes on for as long as something moves: how fast, and how hard it works. */
@@ -40,7 +42,7 @@ export class Sound {
       await Promise.all(Object.entries(ix).map(async ([n, l]) => { this.bank[n] = await Promise.all(l.map(([o, s]) => this.ctx!.decodeAudioData(bin.slice(o, o + s)))); }));
     } catch (e) { console.warn('sounds missing', e); }
   }
-  private file(n: string) { let p = this.files.get(n); if (!p) { p = fetch(BASE + n + '.mp3').then((r) => r.arrayBuffer()).then((b) => this.ctx!.decodeAudioData(b)).catch(() => null); this.files.set(n, p); } return p; }
+  private file(n: string) { let p = this.files.get(n); if (!p) { p = fetch(n === 'm-station' ? SONG : BASE + n + '.mp3').then((r) => r.arrayBuffer()).then((b) => this.ctx!.decodeAudioData(b)).catch(() => null); this.files.set(n, p); } return p; }
 
   /** One sound. A place makes it come from there; `vary` keeps repeats from sounding copied. */
   hit(n: string, o: Opt = {}) {
@@ -60,7 +62,7 @@ export class Sound {
   }
   play(m: Mood) {
     this.mood = m; if (!this.ctx || !this.on) return; this.turn++; this.loops.forEach((l) => l.stop()); this.loops = []; const keep = (l: Loop | null) => { if (l) this.loops.push(l); }; this.wet.gain.setTargetAtTime(m.wet ?? .22, this.ctx.currentTime, .6);
-    this.loop('m-' + m.music, 1, this.music).then(keep); for (const b of m.beds ?? []) this.loop('l-' + b.n, b.k ?? .5, this.beds, b).then(keep);
+    this.loop('m-' + m.music, m.music === 'station' ? .86 : 1, this.music).then(keep); for (const b of m.beds ?? []) this.loop('l-' + b.n, b.k ?? .5, this.beds, b).then(keep);
   }
   /** Follows something that keeps making a noise, such as an engine. */
   async follow(n: string, k: number, r = 5) { if (!this.ctx || !this.on) return null; const l = await this.loop('l-' + n, k, this.beds, { n, at: [0, -999, 0], r }); if (l) this.loops.push(l); return l && ((at: { x: number; y: number; z: number }, rate = 1) => { if (!l.p) return; const t = this.ctx!.currentTime; l.p.positionX.setTargetAtTime(at.x, t, .05); l.p.positionY.setTargetAtTime(at.y, t, .05); l.p.positionZ.setTargetAtTime(at.z, t, .05); void rate; }); }

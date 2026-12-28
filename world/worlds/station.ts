@@ -22,7 +22,7 @@ export default async function build(w: World, g: Game) {
 
   /* surfaces */
   await w.rest(); const m = w.mirrorAt(0);
-  await w.rest(); const floor = m.apply(std({ ...panels({ base: '#4b5059', tile: 5, seed: 3, metal: .72, rough: .3, plates: 5 }) }), { amt: 1, bump: .012, blur: 5.5 });
+  await w.rest(); const floor = m.apply(std({ ...panels({ base: '#4b5059', tile: 5, seed: 3, metal: .5, rough: .46, plates: 5 }) }), { amt: .5, bump: .012, blur: 5.5 });
   await w.rest(); const wall = std({ ...panels({ base: '#dcd8ce', tile: 9, seed: 12, metal: .06, rough: .5, plates: 4 }) }), dark = std({ ...panels({ base: '#33373f', tile: 3, seed: 21, metal: .75, rough: .42 }) }), rib = std({ ...panels({ base: '#a9a69f', tile: 2.6, seed: 5, metal: .35, rough: .45, marks: false }) }), orange = std({ color: '#d8762a', roughness: .45, metalness: .15 }), black = std({ color: '#101216', roughness: .5, metalness: .4 });
   await w.rest(); const white = glow('#dfeaff', 3.2), amber = glow('#ffae5c', 3), soft = glow('#ffcf9a', 1.5), brass = std({ color: '#c39a5a', metalness: 1, roughness: .28 });
   await w.rest(); const at = (deg: number, r: number) => { const a = deg * Math.PI / 180; return [Math.sin(a) * r, -Math.cos(a) * r, Math.atan2(-Math.sin(a), Math.cos(a))] as const; };

@@ -66,7 +66,7 @@ export function ocean(o: { size?: [number, number]; seg?: number; deep?: string;
       .replace('#include <opaque_fragment>', `
       {vec3 V2=normalize(cameraPosition-vWp);float nv=clamp(dot(on,V2),0.,1.);float fr=.02+.98*pow(1.-nv,5.);
       float sh=${shore};float sc=clamp(1.-sh/9.,0.,1.);vec3 body=mix(outgoingLight,vec3(${c.r.toFixed(4)},${c.g.toFixed(4)},${c.b.toFixed(4)})*(.5+wv(op)*.4),clamp(.25+sc,0.,.85));outgoingLight=body;
-      ${mirror ? `vec4 mp=mM*vec4(vWp.x,${mirror.y.toFixed(3)},vWp.z,1.);vec2 mu=mp.xy/mp.w+on.xz*.16;vec3 mc=textureLod(mT,mu,1.5).rgb;outgoingLight=mix(outgoingLight,min(mc,vec3(8.)),mOn*clamp(fr*1.1+.06,0.,.92));` : ''}
+      ${mirror ? `vec4 mp=mM*vec4(vWp.x,${mirror.y.toFixed(3)},vWp.z,1.);vec2 mu=mp.xy/mp.w+on.xz*.16;vec3 mc=textureLod(mT,mu,1.5).rgb;outgoingLight=mix(outgoingLight,min(mc,vec3(8.)),mOn*clamp(fr*.85+.04,0.,.72));` : ''}
       float fl=vn(op*2.2+oT*.3)*.6+vn(op*7.+oT*.5)*.4;float ln=sin(sh*1.3+oT*1.1+vn(op*.3)*4.);float fo=smoothstep(4.5,0.,sh)*smoothstep(.35,.75,fl+ln*.35)+smoothstep(.62,.9,wv(op)*.8+fl*.4)*.25;
       outgoingLight+=vec3(.75,.85,.9)*fo*${foam.toFixed(2)}*(.12+.5*length(directLight.color));}
       #include <opaque_fragment>`.replace('directLight.color', 'reflectedLight.indirectDiffuse+reflectedLight.directDiffuse'));
