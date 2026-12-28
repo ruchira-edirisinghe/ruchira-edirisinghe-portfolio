@@ -5,7 +5,7 @@ from fontTools.ttLib import TTFont
 from fontTools.pens.svgPathPen import SVGPathPen
 from fontTools.pens.transformPen import TransformPen
 
-WORDS = ["UI/UX ENGINEER & GAME DEVELOPER", "COLOMBO", "GAMES", "ABOUT ME", "EXPERIENCE", "APPS & WEB", "GRAPHIC DESIGN", "CONTACT", "SAY HELLO"]
+WORDS = ["UI/UX ENGINEER & GAME DEVELOPER", "COLOMBO", "GAMES", "ABOUT ME", "EXPERIENCE", "APPS & WEB", "GRAPHIC DESIGN", "CONTACT", "SAY HELLO", "OBSERVATORY", "MOON COURT"]
 font = TTFont(sys.argv[1])
 cmap, gs = font.getBestCmap(), font.getGlyphSet()
 out = {}
