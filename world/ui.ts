@@ -8,7 +8,7 @@ import { Spark } from './spark';
 import { openMap } from './map';
 import { CREDITS } from './credits';
 import { BASE } from '../lib/base';
-import { ico, type IconName } from './icons';
+import { ico } from './icons';
 
 export { ico };
 
@@ -140,13 +140,14 @@ export class UI {
     const SAY: Record<string, string> = { auto: 'Picks what runs smoothly on this device.', high: 'Everything on. Best on a computer with a graphics card.', medium: 'Softer light and simpler reflections.', low: 'The lightest. Best for phones and older laptops.' };
     d.innerHTML = `<div class="p-in"><button class="p-x" data-x aria-label="Close">${ico('x')}</button><h2>Settings</h2><div class="s-cols"><div>
       <h3>Graphics</h3>${seg('tier', [['auto', 'Auto'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High']], cur)}<p class="s-say">${SAY[cur]}</p>${sw('shadow', 'Shadows', O.shadow)}${sw('mirror', 'Reflections', O.mirror)}${sw('blur', 'Motion blur', g.motion)}
+      <h3>Performance</h3>${sw('bake', 'Baked sunlight', O.bake)}${sw('cull', 'Skip what is hidden', O.cull)}${sw('detail', 'Simpler shapes far away', O.detail)}${sw('cards', 'Far trees as pictures', O.cards)}
       </div><div><h3>Sound</h3>${sw('sound', 'Sound', S.on)}${sl('music', 'Music', S.lv.music)}${sl('fx', 'Effects', S.lv.fx)}${sl('voice', 'Voices', S.lv.voice)}</div><div>
       <h3>Comfort</h3>${sl('look', 'Look speed', O.look, .3, 2)}${sw('flip', 'Flip up and down', O.flip)}${sw('calm', 'Calm motion', g.reduce, 'No rush into the gates or camera swoops')}${sw('text', 'Larger text', big)}</div></div>
       <div class="p-act"><button class="b2" data-r>${ico('reset')}Reset</button><button class="b2" data-t>One-minute tour</button></div></div>`;
     const fresh = () => { this.shut(d, true); setTimeout(() => this.settings(), 30); };
-    d.onchange = (e) => { const i = e.target as HTMLInputElement, n = i.name; if (n === 'tier') { g.setTier(i.value as any); $('.s-say', d).textContent = SAY[i.value]; } if (n === 'calm') g.setCalm(i.checked); if (n === 'blur') g.setMotion(i.checked); if (n === 'sound') this.sound(i.checked); if (n === 'shadow' || n === 'mirror' || n === 'flip') g.setOpt(n, i.checked); if (n === 'text') this.text(i.checked); if (i.type === 'checkbox') S.hit('toggle', { k: .6 }); if (n === 'voice') S.say('Like this?', { f: 190 }); if (n === 'fx') S.hit('sparkle'); };
+    d.onchange = (e) => { const i = e.target as HTMLInputElement, n = i.name; if (n === 'tier') { g.setTier(i.value as any); $('.s-say', d).textContent = SAY[i.value]; } if (n === 'calm') g.setCalm(i.checked); if (n === 'blur') g.setMotion(i.checked); if (n === 'sound') this.sound(i.checked); if (n === 'shadow' || n === 'mirror' || n === 'flip' || n === 'bake' || n === 'cull' || n === 'detail' || n === 'cards') g.setOpt(n, i.checked); if (n === 'text') this.text(i.checked); if (i.type === 'checkbox') S.hit('toggle', { k: .6 }); if (n === 'voice') S.say('Like this?', { f: 190 }); if (n === 'fx') S.hit('sparkle'); };
     d.oninput = (e) => { const i = e.target as HTMLInputElement; if (i.type !== 'range') return; i.style.setProperty('--v', String((+i.value - +i.min) / (+i.max - +i.min))); if (i.name === 'look') { g.setOpt('look', +i.value); return; } S.level(i.name as 'music', +i.value); keep('re-lv-' + i.name, i.value); };
-    $('[data-t]', d).onclick = () => { this.shut(d); this.tour(); }; $('[data-r]', d).onclick = () => { g.setTier('auto'); g.setOpt('shadow', true); g.setOpt('mirror', true); g.setOpt('look', 1); g.setOpt('flip', false); g.setMotion(false); g.setCalm(false); this.text(false); for (const [k, v] of [['music', 1], ['fx', 1], ['voice', 1]] as const) { S.level(k, v); keep('re-lv-' + k, String(v)); } fresh(); }; this.open(d);
+    $('[data-t]', d).onclick = () => { this.shut(d); this.tour(); }; $('[data-r]', d).onclick = () => { g.setTier('auto'); g.setOpt('shadow', true); g.setOpt('mirror', true); for (const k of ['bake', 'cull', 'detail', 'cards'] as const) g.setOpt(k, true); g.setOpt('look', 1); g.setOpt('flip', false); g.setMotion(false); g.setCalm(false); this.text(false); for (const [k, v] of [['music', 1], ['fx', 1], ['voice', 1]] as const) { S.level(k, v); keep('re-lv-' + k, String(v)); } fresh(); }; this.open(d);
   }
   text(on: boolean) { keep('re-text', on ? '1' : '0'); document.documentElement.classList.toggle('big', on); }
   about() {
