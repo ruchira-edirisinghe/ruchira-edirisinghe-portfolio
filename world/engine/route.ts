@@ -4,7 +4,7 @@ import type { World } from './world';
 /** Finds a way on foot from one place to another, round whatever is in between. */
 export class Route {
   private n: number; private s: number; private x0: number; private z0: number; private open: Int8Array; private p = new T.Vector3();
-  constructor(private w: World) { const { r, at = [0, 0] } = w.plan, R = r * 1.08; this.s = Math.max(.7, R / 95); this.n = Math.ceil(R * 2 / this.s); this.x0 = at[0] - R; this.z0 = at[1] - R; this.open = new Int8Array(this.n * this.n); }
+  constructor(public w: World) { const { r, at = [0, 0] } = w.plan, R = r * 1.08; this.s = Math.max(.7, R / 95); this.n = Math.ceil(R * 2 / this.s); this.x0 = at[0] - R; this.z0 = at[1] - R; this.open = new Int8Array(this.n * this.n); }
   private free(i: number, j: number) {
     if (i < 0 || j < 0 || i >= this.n || j >= this.n) return false; const k = j * this.n + i; if (this.open[k]) return this.open[k] > 0;
     const x = this.x0 + (i + .5) * this.s, z = this.z0 + (j + .5) * this.s, p = this.p; p.set(x, this.w.ground(x, z), z); this.w.collide(p, .42); let ok = Math.hypot(p.x - x, p.z - z) < .06; if (ok) for (const q of this.w.items) if (q.portal && Math.hypot(q.at.x - x, q.at.z - z) < 1.7) { ok = false; break; }

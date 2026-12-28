@@ -39,14 +39,17 @@ export function flames(pts: [number, number, number][], size = .16, color = '#ff
 }
 
 /** Instanced copies of one geometry with a matrix (and colour) each. */
-export function scatter(g: T.BufferGeometry, m: T.Material, mats: T.Matrix4[], colors?: T.Color[], cast = true) {
-  const o = new T.InstancedMesh(g, m, mats.length); mats.forEach((x, i) => o.setMatrixAt(i, x)); colors?.forEach((c, i) => o.setColorAt(i, c));
-  o.castShadow = cast; o.receiveShadow = true; o.computeBoundingSphere(); return o;
+export function scatter(g: T.BufferGeometry, m: T.Material, mats: T.Matrix4[], colors?: T.Color[], cast = true, o: { near?: number; size?: number; cell?: number } = {}): T.Object3D {
+  // in patches, so the ones out of sight cost nothing
+  const b = new T.Box3(), v = new T.Vector3(); mats.forEach((x) => b.expandByPoint(v.setFromMatrixPosition(x))); const s = b.getSize(v).clone(), side = Math.max(o.cell ?? 24, Math.max(s.x, s.z) / 7), cells = new Map<string, number[]>();
+  mats.forEach((x, i) => { const e = x.elements, k = mats.length < 12 ? '' : Math.floor((e[12] - b.min.x) / side) + ',' + Math.floor((e[14] - b.min.z) / side); (cells.get(k) ?? cells.set(k, []).get(k)!).push(i); });
+  const all = [...cells.values()].map((l) => { const q = new T.InstancedMesh(g, m, l.length); l.forEach((i, j) => { q.setMatrixAt(j, mats[i]); if (colors?.[i]) q.setColorAt(j, colors[i]); }); q.castShadow = cast; q.receiveShadow = true; q.computeBoundingSphere(); if (o.near) q.userData.near = o.near; if (o.size) q.userData.size = o.size; return q; });
+  if (all.length === 1) return all[0]; const grp = new T.Group(); if (all.length) grp.add(...all); return grp;
 }
 /** Instances a whole loaded model. */
 export function scatterModel(root: T.Object3D, mats: T.Matrix4[], cast = true) {
   const g = new T.Group(); root.updateMatrixWorld(true);
-  root.traverse((o: any) => { if (o.isMesh) { const local = o.matrixWorld; g.add(scatter(o.geometry, o.material, mats.map((m) => m.clone().multiply(local)), undefined, cast)); } });
+  root.traverse((o: any) => { if (o.isMesh) { const local = o.matrixWorld; g.add(scatter(o.geometry, o.material, mats.map((m) => m.clone().multiply(local)), undefined, cast, { cell: 40, size: 3 })); } });
   return g;
 }
 

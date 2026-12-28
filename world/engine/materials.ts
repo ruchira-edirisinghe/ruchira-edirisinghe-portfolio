@@ -79,3 +79,7 @@ export function rich<M extends T.Material>(m: M, o: Rich = {}): M {
 }
 /** Leaves let the light behind them through. */
 export const leaf = <M extends T.Material>(m: M, tint = '#7fae3a') => rich(m, { own: true, scale: .4, bump: .1, stain: .25, rough: .2, sss: tint, glow: .9 });
+
+/* One bad number in a picture this bright spreads through the glow and flashes
+   across the whole screen, so nothing leaves a material without being checked. */
+T.ShaderChunk.opaque_fragment = T.ShaderChunk.opaque_fragment.replace('gl_FragColor = vec4( outgoingLight, diffuseColor.a );', 'gl_FragColor = vec4( min( max( outgoingLight, vec3( 0. ) ), vec3( 60. ) ), diffuseColor.a );');

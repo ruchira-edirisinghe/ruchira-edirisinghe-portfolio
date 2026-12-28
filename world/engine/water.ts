@@ -1,12 +1,13 @@
 import * as T from 'three';
 import { NOISE, patch, worldPos } from './kit';
+import { MIRROR } from './sift';
 
 const list = new Set<Mirror>();
 const blank = new T.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); blank.needsUpdate = true;
 /** The scene seen in a flat floor: one low-resolution mirror per world, blurred by roughness. */
 export class Mirror {
   rt = new T.WebGLRenderTarget(512, 512, { type: T.HalfFloatType, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter });
-  cam = new T.PerspectiveCamera(); mat = new T.Matrix4(); on = { value: 1 }; hide: T.Object3D[] = [];
+  cam = (() => { const c = new T.PerspectiveCamera(); c.layers.set(MIRROR); return c; })(); mat = new T.Matrix4(); on = { value: 1 }; hide: T.Object3D[] = [];
   tex: { value: T.Texture } = { value: this.rt.texture }; time = { value: 0 };
   constructor(public y = 0) { list.add(this); }
   dispose() { this.rt.dispose(); list.delete(this); }

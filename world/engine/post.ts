@@ -1,4 +1,5 @@
 import * as T from 'three';
+import type { Lamp } from './lamps';
 import { Effect, EffectAttribute, BlendFunction } from 'postprocessing';
 
 const quad = 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}';
@@ -15,7 +16,7 @@ const blank = new T.DepthTexture(1, 1, T.UnsignedIntType); blank.compareFunction
  * their light along the line of sight, which costs almost nothing.
  */
 export class Volume extends Effect {
-  rt = new T.WebGLRenderTarget(8, 8, { type: T.HalfFloatType, depthBuffer: false }); scene = new T.Scene(); c = new T.Camera(); m: T.ShaderMaterial; lights: T.PointLight[] = []; sun?: T.DirectionalLight; frame = 0;
+  rt = new T.WebGLRenderTarget(8, 8, { type: T.HalfFloatType, depthBuffer: false }); scene = new T.Scene(); c = new T.Camera(); m: T.ShaderMaterial; lights: Lamp[] = []; sun?: T.DirectionalLight; frame = 0;
   static readonly L = 14;
   constructor(public cam: T.PerspectiveCamera, steps = 18) {
     super('Volume', `uniform sampler2D vol;uniform vec2 vpx;
@@ -40,7 +41,7 @@ export class Volume extends Effect {
         gl_FragColor=vec4(min(s,vec3(24.)),tr);}` });
     const q = new T.Mesh(new T.PlaneGeometry(2, 2), this.m); q.frustumCulled = false; this.scene.add(q);
   }
-  set(a: Air | undefined, sun: T.DirectionalLight | undefined, lights: T.PointLight[]) {
+  set(a: Air | undefined, sun: T.DirectionalLight | undefined, lights: Lamp[]) {
     const u = this.m.uniforms, z = a ?? { color: '#000', density: 0 }; u.fC.value.set(z.color); u.fK.value.set(z.density, z.height ?? .08, z.base ?? 0, z.g ?? .62); this.sun = z.sun ? sun : undefined; u.sC.value.set(sun?.color ?? 0).multiplyScalar((sun?.intensity ?? 0) * (z.sun ?? 0)); if (sun) u.sD.value.copy(sun.userData.dir); this.lights = z.lamps === 0 ? [] : lights; this.k = z.lamps ?? 1; u.far.value = z.far ?? 200;
   }
   k = 1; private v = new T.Vector3();

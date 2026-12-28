@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { Kit, clamp, signMesh, glow, std, panels, type Line } from './kit';
 import { Actor, WOMEN, type ActorSpec } from './actors';
-import { spawnModel, surface, texture } from './assets';
+import { own, spawnModel, surface, texture } from './assets';
 import { Mirror } from './water';
 import { wormhole } from './portal';
 import { bakeSky, hdrSky, starField, type Hdr, type SkySpec } from './sky';
@@ -10,6 +10,8 @@ import { rich } from './materials';
 import type { Air, Look } from './post';
 import type { Mood, Step, Voice } from './audio';
 import type { Game } from './game';
+import { Lamp, type Lamps } from './lamps';
+import type { Sift } from './sift';
 
 export interface Item { id: string; name: string; verb: string; at: T.Vector3; r: number; run: () => void; actor?: Actor; portal?: string; stop?: boolean; hidden?: boolean; top?: number }
 export type Col = { x: number; z: number; r: number; h?: number } | { x: number; z: number; w: number; d: number; ry?: number; h?: number };
@@ -25,18 +27,28 @@ export type Mark = { c: [number, number, number] } | { box: [number, number, num
 /** The drawn map: land, the paths over it, water in it, things that stand on it and trees. `r` is how far from `at` it reaches. */
 export interface Plan { r: number; at?: [number, number]; land: Mark[]; path?: Mark[]; water?: Mark[]; mark?: Mark[]; tree?: [number, number, number][] }
 
+const shrink = (() => { const m = new T.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { s: { value: null } }, vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: 'varying vec2 v;uniform sampler2D s;void main(){vec4 c=vec4(0.);for(int i=0;i<4;i++)c+=min(textureLod(s,v+vec2(float(i%2)-.5,float(i/2)-.5)/vec2(2048.,1024.),0.),vec4(200.));gl_FragColor=c*.25;}' }), q = new T.Mesh(new T.PlaneGeometry(2, 2), m), s = new T.Scene(); q.frustumCulled = false; s.add(q); return { m, s, c: new T.Camera() }; })();
 /** Everything one dimension owns: its scenery, people, colliders and things to do. */
 export class World {
   root = new T.Group(); kit = new Kit(this.root); actors: Actor[] = []; items: Item[] = []; cols: Col[] = []; tick: ((dt: number, t: number) => void)[] = [];
   mirror?: Mirror; ground: (x: number, z: number) => number = () => 0; bound: (p: T.Vector3) => void = () => {};
   spawn = { x: 0, z: 0, yaw: Math.PI }; cam = { dist: 4.8, h: 1.5, pitch: .12, fov: 58 }; shots: Shot[] = []; gate?: { x: number; z: number; yaw: number }; mood: Mood = { music: 'station' }; air?: Air; tone: Look = {}; phys!: Physics; stepOn: (x: number, z: number) => Step | undefined = () => undefined; plan: Plan = { r: 22, land: [] }; /** Where the camera starts on arrival: how far behind, above and beside. */ crane: [number, number, number] = [20, 11, 5];
   sun?: T.DirectionalLight; fog?: T.FogExp2; env = 1; exposure = 1; sat = 0; bloom = 1; gravity = 1; bg?: T.Texture; envTex?: T.Texture; far = 1600; arrivals: Record<string, { x: number; z: number; yaw: number }> = {}; loads: Promise<unknown>[] = []; sky?: T.WebGLRenderTarget;
+  lamps?: Lamps; sift?: Sift; hurry = true; private since = 0;
   constructor(public g: Game, public id: string) { this.phys = new Physics(this); }
 
+  /** Called between the parts of a build: lets frames through, so a world can be made while another is played in. */
+  async rest() {
+    if (performance.now() - this.since < (this.hurry ? 40 : 4)) return;
+    do { if (this.hurry) await new Promise((f) => setTimeout(f, 0)); else await new Promise<void>((f) => { const x = setTimeout(f, 400); requestAnimationFrame(() => { clearTimeout(x); setTimeout(f, 0); }); }); } while (this.g.urgent && this.g.urgent !== this.id);
+    own(this.id); this.since = performance.now();
+  }
   /** A photographed sky that also lights the world. */
-  async hdr(name: string, o: Hdr & { light?: boolean } = {}) { this.sky = await hdrSky(this.g.r, name, o); this.bg = this.sky.texture; if (o.light !== false) { const pm = new T.PMREMGenerator(this.g.r); this.envTex = pm.fromEquirectangular(this.sky.texture).texture; pm.dispose(); } }
+  async hdr(name: string, o: Hdr & { light?: boolean } = {}) { await this.rest(); this.sky = await hdrSky(this.g.r, name, o); await this.rest(); this.bg = this.sky.texture; if (o.light !== false) this.lightFrom(this.sky.texture); }
+  /** The light of a sky, at the one size every world uses. */
+  private lightFrom(t: T.Texture) { const r = this.g.r, rt = new T.WebGLRenderTarget(1024, 512, { type: T.HalfFloatType, depthBuffer: false }), was = r.getRenderTarget(); r.setRenderTarget(rt); shrink.m.uniforms.s.value = t; r.render(shrink.s, shrink.c); r.setRenderTarget(was); rt.texture.mapping = T.EquirectangularReflectionMapping; const pm = new T.PMREMGenerator(r); this.envTex = pm.fromEquirectangular(rt.texture).texture; pm.dispose(); rt.dispose(); }
   setSky(s: SkySpec, stars = 0, w = 2048) {
-    this.sky = bakeSky(this.g.r, s, w); this.bg = this.sky.texture; const pm = new T.PMREMGenerator(this.g.r); this.envTex = pm.fromEquirectangular(this.sky.texture).texture; pm.dispose();
+    this.sky = bakeSky(this.g.r, s, w); this.bg = this.sky.texture; this.lightFrom(this.sky.texture);
     if (stars) this.root.add(starField(stars));
   }
   /** Lights the scene from a small stand-in room instead of the sky, for interiors. */
@@ -46,8 +58,8 @@ export class World {
     this.root.add(l, l.target); if (amb) this.root.add(new T.AmbientLight(ambC, amb));
   }
   hemi(top: string, low: string, k: number) { this.root.add(new T.HemisphereLight(top, low, k)); }
-  point(c: string, k: number, x: number, y: number, z: number, dist = 14) { const l = new T.PointLight(c, k, dist, 2); l.position.set(x, y, z); this.root.add(l); return l; }
-  spot(c: string, k: number, p: [number, number, number], to: [number, number, number], a = .5, dist = 40, shadow = false) { const l = new T.SpotLight(c, k, dist, a, .7, 2); l.position.set(...p); l.target.position.set(...to); if (shadow) { l.castShadow = true; l.shadow.mapSize.set(1024, 1024); l.shadow.bias = -.0005; } this.root.add(l, l.target); return l; }
+  point(c: string, k: number, x: number, y: number, z: number, dist = 14) { const l = new Lamp(c, k, dist); l.position.set(x, y, z); this.root.add(l); return l; }
+  spot(c: string, k: number, p: [number, number, number], to: [number, number, number], a = .5, dist = 40) { const l = new T.SpotLight(c, k, dist, a, .7, 2); l.position.set(...p); l.target.position.set(...to); this.root.add(l, l.target); return l; }
   mirrorAt(y = 0) { return (this.mirror = new Mirror(y)); }
 
   box(x: number, z: number, w: number, d: number, ry = 0, h = 99) { this.cols.push({ x, z, w, d, ry, h }); }
@@ -56,7 +68,7 @@ export class World {
   /** Places a model; returns its group at once and fills it when loaded. */
   put(name: string, x: number, y: number, z: number, h?: number, ry = 0, o: { by?: 'y' | 'max'; col?: number; each?: (m: any) => void; cast?: boolean; sss?: string } = {}) {
     const g = new T.Group(); g.position.set(x, y, z); g.rotation.y = ry; this.root.add(g); if (o.col) this.circle(x, z, o.col, y + (h ?? 2));
-    this.loads.push(spawnModel(name, h, o.by).then(({ root, clips }) => { root.traverse((m: any) => { if (m.isMesh) { for (const x of [m.material].flat()) if (x.isMeshStandardMaterial) rich(x, { own: true, scale: .5, bump: .12, stain: .18, rough: .2, ...(o.sss ? { sss: o.sss, glow: .5 } : {}) }); if (o.cast === false) m.castShadow = false; o.each?.(m); } }); g.add(root); if (clips.length) { const mx = new T.AnimationMixer(root); mx.clipAction(clips.find((c) => /idle|swim|flying/i.test(c.name)) ?? clips[0]).play(); this.tick.push((dt) => mx.update(dt)); } g.userData.ready = true; }));
+    this.loads.push(spawnModel(name, h, o.by).then(async (v) => { await this.rest(); return v; }).then(({ root, clips }) => { root.traverse((m: any) => { if (m.isMesh) { for (const x of [m.material].flat()) if (x.isMeshStandardMaterial) rich(x, { own: true, scale: .5, bump: .12, stain: .18, rough: .2, ...(o.sss ? { sss: o.sss, glow: .5 } : {}) }); if (o.cast === false) m.castShadow = false; o.each?.(m); } }); g.add(root); if (clips.length) { const mx = new T.AnimationMixer(root); mx.clipAction(clips.find((c) => /idle|swim|flying/i.test(c.name)) ?? clips[0]).play(); this.tick.push((dt) => mx.update(dt)); } g.userData.ready = true; }));
     return g;
   }
   actor(s: ActorSpec) { const a = new Actor(s); this.actors.push(a); this.root.add(a.root); a.onGround = s.bob ? undefined : (x, z) => this.ground(x, z); this.loads.push(a.load()); return a; }
@@ -88,7 +100,7 @@ export class World {
       k.geo(lit, new T.TorusGeometry(r * 1.05, .022, 8, 64), 0, cy, .28); k.geo(lit, new T.TorusGeometry(r * 1.05, .022, 8, 64), 0, cy, -.28);
       k.box(steel, r * 2, .34, 1.5, 0, 0, 0); k.box(steel, r * 2.6, .16, 2.2, 0, 0, 0);
     }
-    k.flush(); const l = new T.PointLight(d.tint, 16, 9, 2); l.position.set(0, cy, 1.2); g.add(l);
+    k.flush(); const l = new Lamp(d.tint, 16, 9); l.position.set(0, cy, 1.2); g.add(l);
     if (o.label !== false) { const s = signMesh([{ t: d.name, s: 112, f: 'Epic Pro', w: 400 }, { t: d.page, s: 64, c: d.tint, w: 700 }], 3.4, .86, { k: 1.5 }); s.position.set(0, cy + r * 1.5 + .45, 0); g.add(s); }
     this.items.push({ id: 'gate-' + to, name: d.name, verb: 'Enter', at: g.position, r: 3, portal: to, top: cy + .2, run: () => this.g.travel(to) });
     const gate = { x, z, ry }; this.arrivals[to] = { x: x + Math.sin(ry) * OUT, z: z + Math.cos(ry) * OUT, yaw: ry };
@@ -97,7 +109,7 @@ export class World {
   }
   /** Something loose that can be pushed, kicked and thrown. */
   toy(o: T.Object3D, shape: Shape, opt: { mass?: number; bounce?: number; sound?: string; float?: number } = {}) { this.phys.add(o, shape, opt); return o; }
-  async done() { await Promise.all(this.loads); this.kit.flush(); await this.phys.start(); }
+  async done() { await Promise.all(this.loads); await this.rest(); await this.kit.settle(() => this.rest()); await this.phys.start(); await this.rest(); }
   /** The height underfoot: the ground, or the top of anything low enough to step or jump onto. */
   floor(x: number, z: number, y: number) {
     let h = this.ground(x, z); for (const c of this.cols) { if (c.h === undefined || c.h > y + .42 || c.h <= h || c.h > 90) continue; if ('r' in c) { if (Math.hypot(x - c.x, z - c.z) < c.r + .12) h = c.h; } else { const a = c.ry ?? 0, s = Math.sin(a), q = Math.cos(a), dx = x - c.x, dz = z - c.z; if (Math.abs(dx * q - dz * s) < c.w / 2 + .12 && Math.abs(dx * s + dz * q) < c.d / 2 + .12) h = c.h; } } return h;
