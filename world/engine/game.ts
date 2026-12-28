@@ -12,6 +12,7 @@ import { Puffs, ticks } from './fx';
 import type { Lamp } from './lamps';
 import { MIRROR } from './sift';
 import { Drink, type Cup } from './drink';
+import { Board } from './ride';
 import { prime } from './ready';
 import { Route, Trail, length } from './route';
 import type { Toy } from './physics';
@@ -62,7 +63,7 @@ export class Game {
   setOpt(k: 'shadow' | 'mirror' | 'flip' | 'look', v: number | boolean) { (this.opt as any)[k] = v; keep('re-' + k, String(+v)); if (this.w && (k === 'shadow' || k === 'mirror')) this.look(); }
   setCalm(on: boolean) { this.reduce = on; keep('re-calm', on ? '1' : '0'); }
   setMotion(on: boolean) { this.motion = on; keep('re-blur', on ? '1' : '0'); this.post(); if (this.w) this.look(); }
-  size() { const w = innerWidth, h = innerHeight; this.cam.aspect = w / h; this.cam.fov = (this.w?.cam.fov ?? 58) * (w < h ? 1.18 : 1); this.cam.updateProjectionMatrix(); this.r.setPixelRatio(Math.min(devicePixelRatio, this.q.dpr) * this.scale); this.r.setSize(w, h, false); this.comp.setSize(w, h, false); }
+  size() { const w = innerWidth, h = innerHeight; this.cam.aspect = w / h; this.cam.fov = (this.w?.cam.fov ?? 58) * (w < h ? 1.18 : 1); this.wd = 0; this.cam.updateProjectionMatrix(); this.r.setPixelRatio(Math.min(devicePixelRatio, this.q.dpr) * this.scale); this.r.setSize(w, h, false); this.comp.setSize(w, h, false); }
   look() {
     const w = this.w; this.bloom.intensity = .8 * w.bloom; this.grade.set(w.tone); this.scene.background = w.bg ?? null; this.scene.backgroundIntensity = 1; this.scene.environment = w.envTex ?? null; this.scene.environmentIntensity = w.env; this.scene.fog = this.air && w.air ? null : w.fog ?? null; this.r.toneMappingExposure = w.exposure; if (w.mirror) w.mirror.on.value = this.q.mirror && this.opt.mirror ? 1 : 0; if (w.sun) w.sun.castShadow = this.opt.shadow; this.cam.far = w.far;
     this.lamps = w.lamps?.all ?? []; this.air?.set(w.air, w.sun, this.lamps as any); this.resized = true;
@@ -93,14 +94,14 @@ export class Game {
     const old = this.w; if (old && old !== w) { this.scene.remove(old.root); this.made.get(old.id)!.used = performance.now(); }
     if (this.dropTier) { this.dropTier = false; this.tier = this.tier === 'high' ? 'medium' : 'low'; this.q = TIERS[this.tier]; this.scale = 1; this.post(); } else this.scale = Math.min(1, this.scale + .14);
     this.w = w; this.scene.add(w.root); this.look(); this.sound.play(w.mood);
-    const s = (at && w.arrivals[at]) || (from && w.arrivals[from]) || w.spawn; this.stand(s.x, s.z, s.yaw); this.focus = null; this.goal = null; this.route ??= new Route(w); if (this.route.w !== w) this.route = new Route(w); this.lead(null); w.lamps?.update(this.player.pos, 0, true);
+    const s = (at && w.arrivals[at]) || (from && w.arrivals[from]) || w.spawn; this.stand(s.x, s.z, s.yaw); this.focus = null; this.goal = null; this.route ??= new Route(w); if (this.route.w !== w) this.route = new Route(w); this.lead(null); if (this.mode !== 'gate') this.equip(); w.lamps?.update(this.player.pos, 0, true);
     this.camera(1); this.draw(0); this.ui?.enter(w); this.frames = 0; this.ft = []; this.quiet = -1.5;
   }
   /** Puts the visitor somewhere, standing still. */
-  stand(x: number, z: number, yaw: number) { const p = this.player; p.pos.set(x, this.w.ground(x, z), z); p.yaw = yaw; this.halt(); p.air = false; this.view.yaw = yaw; this.view.pitch = this.w.cam.pitch; this.view.dist = this.w.cam.dist; this.view.snap = true; if (this.blur) this.blur.first = true; }
+  stand(x: number, z: number, yaw: number) { const p = this.player; p.pos.set(x, this.w.ground(x, z), z); if (this.board?.on) p.pos.y = this.board.base(x, z, p.pos.y); p.yaw = yaw; this.halt(); p.air = false; this.view.yaw = yaw; this.view.pitch = this.w.cam.pitch; this.view.dist = this.w.cam.dist; this.view.snap = true; if (this.blur) this.blur.first = true; }
 
   /** Forgets every movement, so nobody arrives still running. */
-  halt() { const p = this.player, a = p.actor; p.vel.set(0, 0, 0); p.speed = p.step = p.sq = p.sv = p.lean = p.tilt = p.still = p.wish = 0; this.keys.clear(); this.stick.x = this.stick.y = 0; if (a?.mixer) { a.busy = 0; a.mixer.stopAllAction(); a.cur = ''; a.play('Idle', 0); a.mixer.update(0); } }
+  halt() { const p = this.player, a = p.actor; p.vel.set(0, 0, 0); p.speed = p.step = p.sq = p.sv = p.lean = p.tilt = p.still = p.wish = 0; this.keys.clear(); this.stick.x = this.stick.y = 0; if (a?.mixer) { a.busy = 0; a.mixer.stopAllAction(); a.cur = ''; a.play(this.board?.on ? 'Ride' : 'Idle', 0); a.mixer.update(0); } }
   /** Through a gate: a step into it, a breath of soft light, and down from above on the other side. */
   async travel(id: string, at?: string) {
     if (['dive', 'travel', 'arrive'].includes(this.mode)) return; const from = this.w.id; if (id === from) { if (at) this.goto(at); return; }
@@ -120,7 +121,7 @@ export class Game {
   /** The camera falls into the gate and the visitor is dragged along, turning over. */
   private dive(dt: number) {
     const d = this.dv!, T0 = d.far ? .9 : .55; d.t += dt; const u = clamp(d.t / T0), e = u * u * (3 - 2 * u), q = u * u * u, C = this.cam, v = this.view; v.pos.lerpVectors(d.p, d.c, e); v.pos.y += Math.sin(e * Math.PI) * Math.min(5, d.p.distanceTo(d.c) * .13) * (d.far ? 1 : .2); v.look.lerpVectors(d.l, this.tmp.copy(d.c).addScaledVector(this.into, 4), clamp(u * 2.2)); C.position.copy(v.pos); C.lookAt(v.look); C.fov = d.fov + q * 16; C.updateProjectionMatrix();
-    if (!d.far) { const k = clamp(u * 1.5), h = k * k, a = this.player.actor!.root, e2 = h; a.position.set(lerp(d.s.x, d.c.x, e2), lerp(d.s.y, d.c.y - .9, e2), lerp(d.s.z, d.c.z, e2)); a.rotation.set(h * .5, this.player.yaw, 0); a.scale.setScalar(1 - h * .6); }
+    if (!d.far) { const k = clamp(u * 1.5), h = k * k, a = this.player.actor!.root, e2 = h; a.position.set(lerp(d.s.x, d.c.x, e2), lerp(d.s.y, d.c.y - .9, e2), lerp(d.s.z, d.c.z, e2)); a.rotation.set(h * .5, this.player.yaw - (this.board?.on ? Math.PI / 2 : 0), 0); a.scale.setScalar(1 - h * .6); }
     if (u >= 1) { const f = this.dove; this.dove = undefined; f?.(); }
   }
   tween(s: number, fn: (k: number) => void) { return new Promise<void>((f) => { const t0 = performance.now(), go = () => { const k = clamp((performance.now() - t0) / 1000 / s); fn(k); k < 1 ? requestAnimationFrame(go) : f(); }; go(); }); }
@@ -129,7 +130,7 @@ export class Game {
 
   input() {
     const k = this.keys, c = this.canvas, M = this.mouse;
-    addEventListener('keydown', (e) => { if ((e.target as HTMLElement)?.closest?.('input,textarea,select')) return; if (this.mode === 'talk' || this.mode === 'shot') { if (this.ui.key(e)) e.preventDefault(); return; } if (this.mode === 'arrive') { k.add(e.code); return; } if (this.mode === 'drink') { if (!e.repeat && /^(Key[WASDE]|Arrow|Space|Enter|Escape)/.test(e.code)) { e.preventDefault(); this.drinking?.hurry(); } return; } if (this.mode !== 'play') return; if (this.ui.blocking()) { this.ui.key(e); return; } if ((e.target as HTMLElement)?.closest?.('button,a') && ['Enter', 'Space'].includes(e.code)) return; k.add(e.code); if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault(); if (e.repeat) return; if (e.code === 'Space') this.player.wish = .14; if (e.code === 'KeyE' || e.code === 'Enter') this.use(); if (e.code === 'KeyM') this.ui.map(); if (e.code === 'KeyG') this.emote('Wave'); if (e.code === 'KeyC') this.emote('Cheer'); });
+    addEventListener('keydown', (e) => { if ((e.target as HTMLElement)?.closest?.('input,textarea,select')) return; if (this.mode === 'talk' || this.mode === 'shot') { if (this.ui.key(e)) e.preventDefault(); return; } if (this.mode === 'arrive') { k.add(e.code); return; } if (this.mode === 'drink') { if (!e.repeat && /^(Key[WASDE]|Arrow|Space|Enter|Escape)/.test(e.code)) { e.preventDefault(); this.drinking?.hurry(); } return; } if (this.mode !== 'play') return; if (this.ui.blocking()) { this.ui.key(e); return; } if ((e.target as HTMLElement)?.closest?.('button,a') && ['Enter', 'Space'].includes(e.code)) return; k.add(e.code); if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault(); if (e.repeat) return; if (e.code === 'Space') this.player.wish = .14; if (e.code === 'KeyE' || e.code === 'Enter') this.use(); if (e.code === 'KeyM') this.ui.map(); if (e.code === 'KeyF') this.ride(!this.board?.on); if (e.code === 'KeyG') this.emote('Wave'); if (e.code === 'KeyC') this.emote('Cheer'); });
     addEventListener('keyup', (e) => k.delete(e.code)); addEventListener('blur', () => k.clear());
     let id = -1, x = 0, y = 0, mv = 0;
     addEventListener('pointermove', (e) => { M.x = e.clientX; M.y = e.clientY; M.on = e.pointerType !== 'touch'; });
@@ -159,24 +160,39 @@ export class Game {
     this.goal = { p: h.p }; this.ring.position.copy(h.p).y += .04; this.ring.visible = true; this.ringT = 0; (this.ring.material as T.MeshBasicMaterial).color.set(this.def(this.w.id).tint).multiplyScalar(2); this.sound.hit('blip', { k: .8 }); this.puffs.burst(h.p, { n: 7, glow: true, color: this.def(this.w.id).tint, size: .05, spread: 1, up: 1.1, life: .6 });
   }
   ringT = 1;
-  emote(n: string) { const a = this.player.actor; if (!a || this.player.speed > .4) return; a.gesture(n, n === 'Wave' ? 2.6 : 3.2); this.player.still = 0; }
+  emote(n: string) { const a = this.player.actor; if (this.board?.on) { this.player.wish = .14; return; } if (!a || this.player.speed > .4) return; a.gesture(n, n === 'Wave' ? 2.6 : 3.2); this.player.still = 0; }
+  board?: Board;
+  /** Gets on the board this world has, or off it. */
+  ride(on: boolean, quiet = false) { const b = this.board; if (!b || b.on === on) return; b.mount(on, quiet); if (!on) { this.cam.fov -= b.wide; b.wide = 0; this.resized = true; } this.ui.riding(this.w.ride, on); }
+  /** Brings out the board, if this world is one to ride in. */
+  equip() { this.board?.dispose(); this.board = undefined; if (this.w.ride) { this.board = new Board(this, this.w.ride); this.ride(true, true); } else this.ui?.riding(undefined, false); }
   drinking?: Drink;
   /** Helmet off, a hot drink, helmet back on. `from` is where the drink came from; the visitor turns away from it. */
-  async drink(kind: Cup, from?: { x: number; z: number }) { if (this.mode !== 'play' || !this.player.actor) return; this.halt(); this.goal = null; this.focus = null; this.mode = 'drink'; const c = document.body.classList; c.add('busy'); const d = (this.drinking = new Drink(this, kind, from)); await d.over; c.remove('busy'); }
+  async drink(kind: Cup, from?: { x: number; z: number }) { if (this.mode !== 'play' || !this.player.actor) return; const rode = !!this.board?.on; this.ride(false); this.halt(); this.goal = null; this.focus = null; this.mode = 'drink'; const c = document.body.classList; c.add('busy'); const d = (this.drinking = new Drink(this, kind, from)); await d.over; c.remove('busy'); if (rode) this.ride(true); }
   use() { const f = this.focus; if (!f || this.mode !== 'play') return; if (!this.found.has(this.w.id + '/' + f.id)) { this.found.add(this.w.id + '/' + f.id); this.save(); this.sound.hit('found', { k: .7 }); } this.sound.open(); this.keys.clear(); this.goal = null; this.focus = null; f.run(); }
 
+  /** Where the keys, the pad or a chosen place say to go. */
+  private steer(dt: number) {
+    const p = this.player, k = this.keys, V = p.vel; let ix = (k.has('KeyD') || k.has('ArrowRight') ? 1 : 0) - (k.has('KeyA') || k.has('ArrowLeft') ? 1 : 0) + this.stick.x, iy = (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0) - (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0) + this.stick.y;
+    let l = Math.hypot(ix, iy), run = k.has('ShiftLeft') || k.has('ShiftRight') || Math.hypot(this.stick.x, this.stick.y) > .85; if (this.mode !== 'play') l = 0; let dir = this.view.yaw + Math.atan2(-ix, iy), left: number | undefined;
+    if (l > .1) this.goal = null; else if (this.goal && this.mode === 'play') { const g = this.goal, end = g.i?.at ?? g.p!, W = (g.path ??= this.route.find(p.pos, end).slice(1)); while (W.length > 1 && Math.hypot(W[0].x - p.pos.x, W[0].z - p.pos.z) < .5) W.shift(); const at = W.length > 1 ? W[0] : end, dx = at.x - p.pos.x, dz = at.z - p.pos.z, d = Math.hypot(end.x - p.pos.x, end.z - p.pos.z); if (g.i ? d < g.i.r * .8 : d < .35) { this.goal = null; if (g.i) { this.focus = g.i; this.use(); } } else { dir = Math.atan2(dx, dz); l = 1; left = W.length > 1 ? Math.max(d, 3) : d; run = d > 6; this.stuck = Math.hypot(V.x, V.z) < .5 ? this.stuck + dt : 0; if (this.stuck > 1.1) { this.goal = null; this.stuck = 0; } } }
+    return { l, dir, run, left };
+  }
+  /** Moves the visitor by their velocity, round whatever is in the way. */
+  slide(dt: number) {
+    const p = this.player, V = p.vel, w = this.w;
+    if (p.speed > .02) { const n = Math.max(1, Math.ceil(p.speed * dt / .15)); for (let i = 0; i < n; i++) { const x = p.pos.x, z = p.pos.z; p.pos.x += V.x * dt / n; p.pos.z += V.z * dt / n; w.collide(p.pos); if (w.floor(p.pos.x, p.pos.z, p.pos.y) > p.pos.y + .62) { p.pos.x = x; p.pos.z = z; V.x *= .2; V.z *= .2; break; } const mx = p.pos.x - x, mz = p.pos.z - z, m = Math.hypot(mx, mz), e = p.speed * dt / n; if (m < e * .97) { V.x = mx * n / dt; V.z = mz * n / dt; } } }
+  }
   /**
    * One step of the visitor. Speed is a real velocity that builds and fades, more
    * slowly in the air and in light gravity; a jump lasts as long as it is held,
    * and is forgiven a moment before landing or after an edge.
    */
   move(dt: number) {
-    const p = this.player, k = this.keys, w = this.w, a = p.actor!, V = p.vel, G = w.gravity; let ix = (k.has('KeyD') || k.has('ArrowRight') ? 1 : 0) - (k.has('KeyA') || k.has('ArrowLeft') ? 1 : 0) + this.stick.x, iy = (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0) - (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0) + this.stick.y;
-    let l = Math.hypot(ix, iy), run = k.has('ShiftLeft') || k.has('ShiftRight') || Math.hypot(this.stick.x, this.stick.y) > .85; if (this.mode !== 'play') l = 0; let dir = this.view.yaw + Math.atan2(-ix, iy);
-    if (l > .1) this.goal = null; else if (this.goal && this.mode === 'play') { const g = this.goal, end = g.i?.at ?? g.p!, W = (g.path ??= this.route.find(p.pos, end).slice(1)); while (W.length > 1 && Math.hypot(W[0].x - p.pos.x, W[0].z - p.pos.z) < .5) W.shift(); const at = W.length > 1 ? W[0] : end, dx = at.x - p.pos.x, dz = at.z - p.pos.z, d = Math.hypot(end.x - p.pos.x, end.z - p.pos.z); if (g.i ? d < g.i.r * .8 : d < .35) { this.goal = null; if (g.i) { this.focus = g.i; this.use(); } } else { dir = Math.atan2(dx, dz); l = 1; run = d > 6; this.stuck = Math.hypot(V.x, V.z) < .5 ? this.stuck + dt : 0; if (this.stuck > 1.1) { this.goal = null; this.stuck = 0; } } }
+    const p = this.player, a = p.actor!, V = p.vel, w = this.w, G = w.gravity, k = this.keys, ask = this.steer(dt); if (this.board?.on) return this.board.move(dt, ask); const { l, dir, run } = ask;
     const want = l > .1 ? Math.min(l, 1) * (run ? p.top : 2.5) : 0, tx = Math.sin(dir) * want, tz = Math.cos(dir) * want, grip = p.air ? 5 * (.4 + .6 * G) : want ? (run ? 15 : 19) : 21, ax = tx - V.x, az = tz - V.z, al = Math.hypot(ax, az), st = Math.min(al, grip * dt); if (al > 1e-4) { V.x += ax / al * st; V.z += az / al * st; }
     p.speed = Math.hypot(V.x, V.z); const y0 = p.yaw; if (this.turnRound > 0) { this.turnRound = p.speed > .25 ? 0 : this.turnRound - dt; p.yaw = turn(p.yaw, this.view.yaw, clamp(dt * 5)); } if (p.speed > .25) p.yaw = turn(p.yaw, Math.atan2(V.x, V.z), clamp(dt * (p.air ? 4 : 10)));
-    if (p.speed > .02) { const n = Math.max(1, Math.ceil(p.speed * dt / .15)); for (let i = 0; i < n; i++) { const x = p.pos.x, z = p.pos.z; p.pos.x += V.x * dt / n; p.pos.z += V.z * dt / n; w.collide(p.pos); if (w.floor(p.pos.x, p.pos.z, p.pos.y) > p.pos.y + .62) { p.pos.x = x; p.pos.z = z; V.x *= .2; V.z *= .2; break; } const mx = p.pos.x - x, mz = p.pos.z - z, m = Math.hypot(mx, mz), e = p.speed * dt / n; if (m < e * .97) { V.x = mx * n / dt; V.z = mz * n / dt; } } }
+    this.slide(dt);
     const gy = w.floor(p.pos.x, p.pos.z, p.pos.y); p.wish -= dt; p.coyote = p.air ? p.coyote - dt : .12; const held = k.has('Space');
     if (p.wish > 0 && p.coyote > 0 && this.mode === 'play') { V.y = 5.4; p.air = true; p.coyote = p.wish = 0; p.sv = 2.6; this.sound.hit('jump', { k: .8 }); this.dust(5); }
     if (p.air) { V.y -= (V.y > 0 && held ? 12.5 : V.y > 0 ? 21 : 18) * G * dt; if (V.y > 0 && !held && G > .5) V.y = Math.min(V.y, 3.4); p.pos.y += V.y * dt; if (p.pos.y <= gy) { const hit = -V.y; p.pos.y = gy; p.air = false; V.y = 0; p.sv = -Math.min(4.5, hit * .55); this.view.kick = Math.min(.16, hit * .016); this.sound.hit('land', { k: clamp(hit / 9, .2, 1) }); this.sound.step(this.under(), true); this.dust(Math.min(16, 4 + hit * 1.4)); } }
@@ -199,7 +215,7 @@ export class Game {
   dust(n: number) { const s = this.under(); this.puffs.burst(this.player.pos, { n: Math.round(n), color: DUST[s], k: s === 'metal' || s === 'wood' ? .1 : s === 'stone' ? .18 : .42, up: s === 'wet' ? 1.6 : .45, size: s === 'wet' ? .12 : .3, life: s === 'wet' ? .45 : .9 }); }
   /** Puts the figure where the visitor is, squashed, leaning and looking about. */
   pose() {
-    const p = this.player, a = p.actor!; a.root.position.copy(p.pos); a.root.rotation.set(p.tilt, p.yaw, p.lean, 'YXZ'); a.root.scale.set(1 - p.sq * .45, 1 + p.sq, 1 - p.sq * .45); const h = a.bones.Head; let x = 0, y = 0;
+    const p = this.player, a = p.actor!; if (this.board?.on) return this.board.pose(); a.root.position.copy(p.pos); a.root.rotation.set(p.tilt, p.yaw, p.lean, 'YXZ'); a.root.scale.set(1 - p.sq * .45, 1 + p.sq, 1 - p.sq * .45); const h = a.bones.Head; let x = 0, y = 0;
     if (this.mode === 'gate' && this.mouse.on) { x = clamp((this.mouse.x / innerWidth - (this.manX ?? .5)) * 1.5, -.7, .7); y = clamp((this.mouse.y / innerHeight - .4) * .8, -.3, .35); } else if (this.focus && this.mode === 'play') { const f = this.focus.at; let q = (Math.atan2(f.x - p.pos.x, f.z - p.pos.z) - p.yaw) % (Math.PI * 2); if (q > Math.PI) q -= Math.PI * 2; if (q < -Math.PI) q += Math.PI * 2; x = Math.abs(q) < 1.6 ? clamp(q, -.7, .7) : 0; }
     p.hx = lerp(p.hx, x, .09); p.hy = lerp(p.hy, y, .09); if (h && (Math.abs(p.hx) > .005 || Math.abs(p.hy) > .005)) { h.parent!.updateWorldMatrix(true, false); const q = h.parent!.getWorldQuaternion(new T.Quaternion()).invert(), up = new T.Vector3(0, 1, 0).applyQuaternion(q), side = new T.Vector3(Math.cos(p.yaw), 0, -Math.sin(p.yaw)).applyQuaternion(q); h.quaternion.premultiply(new T.Quaternion().setFromAxisAngle(up, p.hx)).premultiply(new T.Quaternion().setFromAxisAngle(side, p.hy)); }
   }
@@ -218,16 +234,17 @@ export class Game {
     if (this.mode === 'drink') { t.set(p.x, p.y + 1, p.z); L = innerWidth < innerHeight ? 3.4 : 2.55; v.yaw = turn(v.yaw, this.player.yaw + Math.PI - .5, clamp(dt * 3.2)); v.pitch = lerp(v.pitch, .05, clamp(dt * 3)); d.set(-Math.sin(v.yaw) * Math.cos(v.pitch), Math.sin(v.pitch), -Math.cos(v.yaw) * Math.cos(v.pitch)); }
     for (let s = .5; s <= L; s += .22) { q.copy(t).addScaledVector(d, s); if (w.blocked(q) || q.y < w.ground(q.x, q.z) + .12) { L = Math.max(.7, s - .3); break; } } const b = q.copy(t).addScaledVector(d, L), k2 = b.clone(); w.bound(k2); if (Math.hypot(k2.x - b.x, k2.z - b.z) > 1.6) b.set(lerp(b.x, k2.x, .8), b.y, lerp(b.z, k2.z, .8));
     v.kick *= Math.exp(-dt * 9); const f = v.snap ? 1 : 1 - Math.exp(-dt * (v.settle > 0 ? 3.2 : 11)); v.settle -= dt; v.pos.lerp(b, f); v.look.lerp(t, v.snap ? 1 : 1 - Math.exp(-dt * (v.settle > 0 ? 4 : 16))); v.snap = false; this.cam.position.copy(v.pos); this.cam.lookAt(v.look);
+    const wd = this.board?.wide ?? 0; if (Math.abs(wd - this.wd) > .04) { this.cam.fov += wd - this.wd; this.wd = wd; this.cam.updateProjectionMatrix(); }
     if (this.mode === 'arrive') { if (this.keys.size || this.stick.x || this.stick.y || this.mouse.down) this.craneK = 3.5; this.cr += dt * this.craneK; const u = clamp(this.cr / 2.4), e = 1 - Math.pow(1 - u, 3) * (1 + 2 * u) * 1, k = 1 - clamp(e), [bk, up, sd] = w.crane; q.set(p.x - Math.sin(v.yaw) * bk + Math.cos(v.yaw) * sd, p.y + up, p.z - Math.cos(v.yaw) * bk - Math.sin(v.yaw) * sd); this.cam.position.set(lerp(this.cam.position.x, q.x, k * k * k), lerp(this.cam.position.y, q.y, k), lerp(this.cam.position.z, q.z, k * k * k)); q.copy(v.look); q.x += Math.sin(v.yaw) * bk * .5 * k; q.z += Math.cos(v.yaw) * bk * .5 * k; this.cam.lookAt(q); if (u >= 1) { this.mode = 'play'; v.snap = true; } }
   }
-  talkTo: T.Vector3 | null = null;
-  nearest() { let b: Item | null = null, bs = 1e9; const p = this.player; for (const i of this.w.items) { if (i.hidden) continue; const dx = i.at.x - p.pos.x, dz = i.at.z - p.pos.z, d = Math.hypot(dx, dz); if (d > i.r || Math.abs(i.at.y - p.pos.y) > 3.5) continue; let a = Math.abs(((Math.atan2(dx, dz) - p.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI); if (d < .8) a = 0; if (a > 1.9) continue; const s = d + a * .8; if (s < bs) { bs = s; b = i; } } this.focus = b; }
+  private wd = 0; talkTo: T.Vector3 | null = null;
+  nearest() { let b: Item | null = null, bs = 1e9; const p = this.player; for (const i of this.w.items) { if (i.hidden) continue; const dx = i.at.x - p.pos.x, dz = i.at.z - p.pos.z, d = Math.hypot(dx, dz); if (d > i.r || Math.abs(i.at.y - p.pos.y) > 3.5) continue; let a = Math.abs(((Math.atan2(dx, dz) - p.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI); if (d < .8) a = 0; if (a > (this.board?.on ? 2.6 : 1.9)) continue; const s = d + a * .8; if (s < bs) { bs = s; b = i; } } this.focus = b; }
 
   draw(dt: number) { if (this.resized) { this.resized = false; this.size(); } const r = this.r; r.info.reset(); const sm = r.shadowMap; sm.autoUpdate = true; this.scene.matrixWorldAutoUpdate = false; this.scene.updateMatrixWorld(); this.w.sift?.update(this.cam, this.q.fine ? 1 : .6, this.cut); this.cut = false; if (this.q.mirror && this.opt.mirror && this.w.mirror && this.w.mirror.render(r, this.scene, this.cam, this.q.mirror)) sm.autoUpdate = false; this.comp.render(dt); }
   loop = (now: number) => {
     requestAnimationFrame(this.loop); if (document.hidden || this.paused) return; const raw = this.last ? (now - this.last) / 1000 : .016; this.last = now; const dt = Math.min(raw, .05); this.clock += dt; ticks.forEach((t) => (t.value = this.clock));
     if (!this.w) return; if (this.mode !== 'travel') { if (this.mode === 'play' || this.mode === 'talk') this.move(dt); else if (this.drinking) this.drinking.update(dt); else if (this.player.actor) { const a = this.player.actor; if (a.busy > 0) { a.busy -= dt; if (a.busy <= 0) a.play('Idle', .4); } a.mixer?.update(dt); this.pose(); }
-      this.w.phys.step(dt, this.player.pos); this.puffs.update(dt); if (this.ring.visible) { this.ringT += dt * 1.8; const k = this.ringT; this.ring.scale.setScalar(.15 + .45 * (1 - Math.pow(1 - clamp(k), 3))); (this.ring.material as T.MeshBasicMaterial).opacity = clamp(1.2 - k); if (k > 1.2) this.ring.visible = false; }
+      this.w.phys.step(dt, this.player.pos); this.puffs.update(dt); this.board?.idle(this.clock); if (this.ring.visible) { this.ringT += dt * 1.8; const k = this.ringT; this.ring.scale.setScalar(.15 + .45 * (1 - Math.pow(1 - clamp(k), 3))); (this.ring.material as T.MeshBasicMaterial).opacity = clamp(1.2 - k); if (k > 1.2) this.ring.visible = false; }
       for (const a of this.w.actors) a.update(dt, this.clock, this.mode === 'gate' ? FAR : this.player.pos); for (const f of this.w.tick) f(dt, this.clock); this.w.lamps?.update(this.mode === 'gate' || this.mode === 'shot' ? this.view.look : this.player.pos, dt); this.ahead(dt); if (this.mode === 'play') this.nearest(); this.showWay(dt); this.camera(dt); const s = this.w.sun; if (s) { const c = this.mode === 'play' || this.mode === 'talk' || this.mode === 'arrive' || this.mode === 'drink' ? this.player.pos : this.view.look; s.target.position.set(Math.round(c.x), Math.round(c.y), Math.round(c.z)); s.position.copy(s.target.position).addScaledVector(s.userData.dir, 70); } if (this.mouse.on && this.frames % 3 === 0 && (this.mode === 'play' || this.mode === 'gate') && !this.mouse.down) this.hover = this.pick(this.mouse.x, this.mouse.y); this.frames++; if (this.blur) this.blur.who.copy(this.player.pos); this.sound.ears(this.cam.position, this.cam.getWorldDirection(DIR)); this.ui.frame(); this.draw(dt); this.adapt(raw); }
   };
   paused = false; /** The camera has jumped, so everything must be looked at again. */ cut = true;

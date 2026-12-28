@@ -55,12 +55,14 @@ html:not(.ready):not(.no3d) #gate { visibility: hidden; }
 #hud .msw { box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; padding: 3px; } #hud .msw > * { height: 40px; padding: 0 15px; font-size: .88rem; }
 .h-prompt, .h-hint { position: absolute; left: 50%; bottom: calc(clamp(24px, 6vh, 56px) + var(--sa-b)); translate: -50% 0; border-radius: 18px; font-weight: 600; line-height: 1.4; animation: up .4s var(--out); width: max-content; max-width: calc(100vw - 32px); }
 .h-prompt { display: flex; align-items: center; gap: 12px; padding: 12px 22px 12px 14px; font-size: 1.05rem; } .h-prompt kbd { padding: 8px 11px; font-size: .95rem; } .h-prompt:hover { background: #2b2438; }
-.h-hint { padding: 13px 22px; display: flex; align-items: center; gap: 6px; } .h-hint.ok { background: #fff; color: var(--dark); } .h-hint.ok kbd { background: var(--dark); color: #fff; } body:has(.h-talk:not([hidden])) .h-hint, .h-prompt:not([hidden]) ~ .h-hint { display: none; }
+.h-hint { padding: 13px 22px; display: flex; align-items: center; gap: 6px; } .h-hint.ok { background: #fff; color: var(--dark); } .h-hint.ok kbd { background: var(--dark); color: #fff; } body:has(.h-talk:not([hidden])) :is(.h-hint, .h-board), .h-prompt:not([hidden]) ~ .h-hint { display: none; }
 @keyframes up { from { opacity: 0; transform: translateY(18px); } }
 .h-tag { position: absolute; left: 0; top: 0; font-size: .82rem; font-weight: 700; line-height: 1.3; padding: 5px 13px; border-radius: 99px; white-space: nowrap; }
 .h-lead { position: absolute; left: 50%; top: calc(18px + var(--sa-t)); translate: -50% 0; display: flex; align-items: center; gap: 10px; height: 46px; padding: 0 16px; border-radius: 99px; font-weight: 600; font-size: .92rem; white-space: nowrap; } .h-lead svg:last-child { width: 17px; opacity: .7; }
 .h-note { width: max-content; max-width: 88vw; position: absolute; left: 50%; top: calc(84px + var(--sa-t)); translate: -50% 0; padding: 12px 22px; border-radius: 18px; font-weight: 600; animation: up .4s var(--out); }
 .h-stick, .h-jump { display: none; }
+.h-board { position: absolute; right: var(--edge); bottom: calc(clamp(24px, 6vh, 56px) + var(--sa-b)); display: flex; align-items: center; gap: 9px; padding: 11px 18px 11px 11px; border-radius: 99px; background: var(--pill); font-weight: 600; } .h-board[hidden] { display: none; } .h-board svg { width: 20px; height: 20px; } .h-board:hover { background: #2b2438; }
+body:has(.h-tip:not([hidden])) .h-hint:not(.h-tip) { display: none; }
 .h-talk { position: absolute; left: 50%; bottom: calc(clamp(16px, 4vh, 36px) + var(--sa-b)); translate: -50% 0; width: min(680px, calc(100vw - 28px)); padding: 22px 28px; border-radius: 24px; cursor: pointer; animation: up .45s var(--out); }
 .h-talk header { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; margin-bottom: 6px; } .h-talk header b { font: 400 1.25rem/1.2 'Epic Pro', Montserrat; text-transform: uppercase; } .h-talk header span { font-size: .9rem; color: var(--mute); }
 .h-talk p { font-size: 1.1rem; line-height: 1.55; min-height: 3.1em; }
@@ -70,7 +72,7 @@ html:not(.ready):not(.no3d) #gate { visibility: hidden; }
 .h-title { position: absolute; top: 32%; left: 0; right: 0; padding: 0 20px; text-align: center; animation: title 4.6s var(--out) both; } .h-title b { display: block; font: 400 clamp(2.5rem, 8vw, 8.4rem)/.98 'Epic Pro', Montserrat; text-transform: uppercase; letter-spacing: -.01em; text-wrap: balance; background: linear-gradient(180deg, #fff 45%, #ffe2b0); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 3px 22px #0007); } .h-title p { text-shadow: 0 1px 14px #000a; font-size: clamp(1rem, 1.5vw, 1.35rem); font-weight: 600; margin: 14px auto 0; max-width: 40ch; text-wrap: balance; }
 @keyframes title { 0%, 8% { opacity: 0; transform: translateY(40px); } 30%, 72% { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(-14px); } }
 .h-tour { position: absolute; left: var(--edge); right: var(--edge); bottom: calc(36px + var(--sa-b)); display: flex; justify-content: space-between; align-items: end; gap: 20px; text-shadow: 0 2px 16px #000; } .h-tour b { display: block; font: 400 clamp(1.8rem, 4.6vw, 3.9rem)/1.05 'Epic Pro', Montserrat; text-transform: uppercase; } .h-tour p { font-size: 1.1rem; max-width: 46ch; margin-top: 8px; } .h-tour button { padding: 13px 22px; font-weight: 700; border-radius: 99px; white-space: nowrap; text-shadow: none; }
-.touring :is(.h-tr, .h-tl, .h-hint, .h-stick, .h-jump), .away :is(.h-stick, .h-jump, .h-hint, .h-lead, .h-tag, .h-tr), .busy :is(.h-stick, .h-jump, .h-hint, .h-prompt, .h-tag) { display: none !important; }
+.touring :is(.h-tr, .h-tl, .h-hint, .h-stick, .h-jump, .h-board), .away :is(.h-stick, .h-jump, .h-board, .h-hint, .h-lead, .h-tag, .h-tr), .busy :is(.h-stick, .h-jump, .h-board, .h-hint, .h-prompt, .h-tag) { display: none !important; }
 body:has(.h-title:not([hidden])) :is(.h-hint, .h-tag) { visibility: hidden; }
 @media (max-height: 480px) { .h-prompt, .h-hint { bottom: calc(20px + var(--sa-b)) !important; } }
 
@@ -135,6 +137,7 @@ input[type='range'] { appearance: none; width: 130px; height: 28px; background: 
   .h-prompt kbd { display: none; } .h-prompt { padding: 13px 24px; } .h-prompt, .h-hint { bottom: calc(172px + var(--sa-b)); }
   .h-stick { display: block; position: absolute; left: 22px; bottom: calc(24px + var(--sa-b)); width: 118px; height: 118px; border-radius: 50%; background: #17131f59; touch-action: none; } .h-stick i { position: absolute; inset: 33px; border-radius: 50%; background: #fff; }
   .h-jump { display: grid; place-items: center; position: absolute; right: 22px; bottom: calc(40px + var(--sa-b)); width: 66px; height: 66px; border-radius: 50%; background: var(--pill); touch-action: none; } .h-jump svg { width: 24px; height: 24px; }
+  .h-board { right: 30px; bottom: calc(122px + var(--sa-b)); width: 50px; height: 50px; padding: 0; justify-content: center; } .h-board :is(kbd, span) { display: none; }
 }
 @media (max-width: 900px) {
   .h-tl { flex-direction: column; align-items: start; gap: 8px; top: calc(14px + var(--sa-t)); } .h-logo img { width: 112px; } .h-place { font-size: .8rem; line-height: 34px; padding: 0 13px; }

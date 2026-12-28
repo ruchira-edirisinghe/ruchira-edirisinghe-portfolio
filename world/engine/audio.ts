@@ -6,6 +6,8 @@
 export type Bed = { n: string; k?: number; at?: [number, number, number]; r?: number };
 export interface Mood { music: string; beds?: Bed[]; step?: Step; wet?: number }
 export type Step = 'stone' | 'sand' | 'metal' | 'wood' | 'snow' | 'wet';
+/** A noise that goes on for as long as something moves: how fast, and how hard it works. */
+export interface Drone { set(speed: number, work: number, dt: number): void; stop(): void }
 interface Opt { k?: number; at?: { x: number; y: number; z: number }; rate?: number; vary?: number; wait?: number; far?: number }
 type Loop = { stop: () => void; bed?: Bed; g: GainNode; p?: PannerNode };
 /** How somebody sounds when they talk: pitch in hertz, size of the throat, speed, and what they are. */
@@ -71,6 +73,15 @@ export class Sound {
   /** A few notes together: how the stone engineer speaks. */
   chord(ns: number[], len = .8) { ns.forEach((n, i) => { this.note(220 * Math.pow(2, n / 12), len, .1, 'triangle', i * .05); this.note(110 * Math.pow(2, n / 12), len * 1.3, .07, 'sine', i * .05); }); }
   tick() { this.hit('hover', { k: .9 }); } open() { this.hit('open'); } step(s: Step, run = false) { this.hit('step-' + s, { k: run ? .62 : .42, vary: .1 }); if (s === 'metal') this.hit('step-stone', { k: run ? .4 : .28, vary: .1 }); }
+  /** A board under way: the hiss of a ski on snow, or a small motor and the water it throws. */
+  drone(kind: 'snow' | 'water'): Drone {
+    let live: { g: GainNode; b: BiquadFilterNode; m?: GainNode; lp?: BiquadFilterNode; os: OscillatorNode[]; s: AudioBufferSourceNode } | null = null, rev = 0;
+    const make = () => { const c = this.ctx!, s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain(); s.buffer = this.hiss(); s.loop = true; b.type = 'bandpass'; b.Q.value = .7; g.gain.value = 0; s.connect(b).connect(g).connect(this.fx); s.start(); live = { g, b, s, os: [] }; if (kind === 'water') { const lp = c.createBiquadFilter(), m = c.createGain(); lp.type = 'lowpass'; lp.Q.value = 2; m.gain.value = 0; lp.connect(m).connect(this.fx); for (const [t, k] of [['sawtooth', .5], ['square', .22]] as [OscillatorType, number][]) { const o = c.createOscillator(), q = c.createGain(); o.type = t; q.gain.value = k; o.connect(q).connect(lp); o.start(); live.os.push(o); } live.m = m; live.lp = lp; } return live; };
+    return {
+      set: (v, k) => { const c = this.ctx; if (!c || !this.on) return; const L = live ?? make(), t = c.currentTime; if (kind === 'snow') { L.g.gain.setTargetAtTime(v * .1 + k * .2 * Math.min(1, v * 3), t, .06); L.b.frequency.setTargetAtTime(700 + v * 1500 + k * 900, t, .08); return; } rev += (Math.max(k * .55, 0) + v * .6 - rev) * .08; const f = 46 + rev * 88; L.os[0].frequency.setTargetAtTime(f, t, .05); L.os[1].frequency.setTargetAtTime(f * 1.503, t, .05); L.lp!.frequency.setTargetAtTime(240 + rev * 900, t, .06); L.m!.gain.setTargetAtTime(.035 + rev * .07, t, .08); L.g.gain.setTargetAtTime(v * .13, t, .1); L.b.frequency.setTargetAtTime(500 + v * 900, t, .1); },
+      stop: () => { const L = live, c = this.ctx; if (!L || !c) return; live = null; for (const g of [L.g, L.m]) g?.gain.setTargetAtTime(0, c.currentTime, .12); for (const s of [L.s, ...L.os]) s.stop(c.currentTime + .8); },
+    };
+  }
   /** A short sip: air and tea drawn in together. */
   sip() { const c = this.ctx; if (!c || !this.on) return; const t = c.currentTime, s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain(), w = c.createOscillator(), wg = c.createGain(); s.buffer = this.hiss(); s.loop = true; b.type = 'bandpass'; b.Q.value = 5; b.frequency.setValueAtTime(900, t); b.frequency.exponentialRampToValueAtTime(2600, t + .34); w.frequency.value = 34; wg.gain.value = .1; w.connect(wg).connect(g.gain); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.2, t + .06); g.gain.setValueAtTime(.2, t + .26); g.gain.linearRampToValueAtTime(0, t + .37); s.connect(b).connect(g).connect(this.fx); s.start(t); w.start(t); s.stop(t + .4); w.stop(t + .38); }
   whoosh() { this.hit('portal', { k: .9, vary: 0 }); this.hit('air', { k: .7, rate: .6 }); }
