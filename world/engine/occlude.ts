@@ -19,9 +19,9 @@ export class Occlude extends Pass {
   clear() { for (const e of this.list) if (e.gone) { e.gone = 0; e.set(); } this.probes.forEach((p) => (p.e = null)); this.hidden = 0; }
   set(l: Entry[]) { this.clear(); this.list = l.filter((e) => e.box && e.tris > 500 && !e.o.material.transparent); }
   render(_: T.WebGLRenderer, input: T.WebGLRenderTarget) {
-    const { gl, r, eye, list } = this; this.frame++; if (!this.on || !list.length) return;
+    const { gl, r, eye, list } = this; this.frame++; if (!this.on || !list.length) return; const quiet = !this.hidden && this.frame % 4;
     for (const p of this.probes) if (p.e && this.frame > p.f && gl.getQueryParameter(p.q, gl.QUERY_RESULT_AVAILABLE)) { const e = p.e, seen = gl.getQueryParameter(p.q, gl.QUERY_RESULT), was = e.gone; p.e = null; e.gone = seen ? 0 : Math.min(9, e.gone + 1); if ((was > 2) !== (e.gone > 2)) { this.hidden += e.gone > 2 ? 1 : -1; e.set(); } }
-    F.setFromProjectionMatrix(M.multiplyMatrices(eye.projectionMatrix, eye.matrixWorldInverse)); const free = this.probes.filter((p) => !p.e); this.probes.forEach((p) => (p.o.visible = false)); let k = 0;
+    F.setFromProjectionMatrix(M.multiplyMatrices(eye.projectionMatrix, eye.matrixWorldInverse)); if (quiet) return; const free = this.probes.filter((p) => !p.e); this.probes.forEach((p) => (p.o.visible = false)); let k = 0;
     // most of the questions go to what is hidden, so that nothing comes back late
     const n = list.length, take = (e: Entry) => { const b = e.box; if (!b || !F.intersectsBox(b)) { if (e.gone) { if (e.gone > 2) this.hidden--; e.gone = 0; e.set(); } return; } if (b.distanceToPoint(eye.position) < .7) { if (e.gone > 2) this.hidden--; if (e.gone) { e.gone = 0; e.set(); } return; } const p = free[k++]; p.e = e; p.f = this.frame; b.getCenter(V); p.o.matrixWorld.makeScale(b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z).setPosition(V); p.o.visible = true; };
     const share = Math.min(free.length, this.hidden ? Math.ceil(free.length * .7) : 0); for (let i = 0; i < n && k < share; i++) { this.a = (this.a + 1) % n; const e = list[this.a]; if (e.gone > 2) take(e); }
