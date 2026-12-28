@@ -4,6 +4,7 @@ import type { Game } from '../engine/game';
 import { clamp, glow, grime, Kit, lerp, mat4, NOISE, panels, pbr, rnd, smooth, std, TAU } from '../engine/kit';
 import { flames, motes, scatter, plant, windows } from '../engine/fx';
 import { fair } from './fair';
+import { blooms } from './meadow';
 import { ocean } from '../engine/water';
 import { words } from '../engine/name3d';
 import { pieces } from '../engine/assets';
@@ -77,7 +78,7 @@ export default async function build(w: World, g: Game) {
   await w.rest(); for (let i = 0; i < 9; i++) { await w.rest(); const z = 62 + i * 10.5, W = 9 + r() * 3, h = 6.5 + r() * 5, q = corner(k, 38 + r() * 8 + i * 1.5, 0, z, (r() - .5) * .3 - Math.PI / 2); q.box(wall[(i * 3) % 8], W, h, 9, 0, 0, 0); for (let a = -1; a <= 1; a++) for (let b = 0; b < 2; b++) { q.box(M.white, 1.3, 1.7, .1, a * W * .3, 1 + b * 3.2, 4.5); q.box((a + b + i) % 2 ? M.dim : M.dark, 1, 1.45, .14, a * W * .3, 1.1 + b * 3.2, 4.5); } hip(q, M.tiles, M.wood, W + 1.4, 10.4, 2.6, 0, h, 0); }
   await w.rest(); { crowns(w, [[-9, .05, 30, 7.5], [-20, .05, -30, 8.4], [27, .1, -48, 7.4], [22, .1, -66, 8], [-23, .05, 52, 8], ...FAR]); const G = blades(26000, (r) => { const e = r(); return e < .4 ? [-3.3 - r() * r() * 7, .055, 46 - r() * 86] : [-26.6 + r() * 23.4, .055, 46 - r() * 86]; }); root.add(scatter(G.g, G.m, G.M, undefined, false, { near: 44, cell: 13 })); }
   await w.rest(); w.loads.push(pieces('shrub_02').then((P) => P.slice(0, 4).forEach((q, v) => q.forEach((s) => { const a: T.Matrix4[] = []; for (let i = 0; i < 12; i++) a.push(v < 2 ? mat4(-4.2 - r() * 1.4, .05, 44 - i * 7 - r() * 3, r() * 6, 0, 0, .45 + r() * .3) : mat4(12 + r() * 16, .1, -62 - r() * 10, r() * 6, 0, 0, .8 + r() * .5)); root.add(scatter(s.geo, leaf(s.mat as T.MeshStandardMaterial, '#9ac24a'), a)); }))));
-  await w.rest(); for (let i = 0; i < 9; i++) { await w.rest(); w.put('planter', 11.9, .14, 38.7 - i * bay, .5, Math.PI / 2); w.loads.push(pieces('gazania').then((P) => { const q = P[i % P.length]; q?.forEach((s) => { const o = new T.Mesh(s.geo, s.mat); o.position.set(11.9, .52, 38.7 - i * bay); o.scale.setScalar(2.2); o.castShadow = true; root.add(o); }); })); w.box(11.9, 38.7 - i * bay, .5, 1, 0, .6); }
+  await w.rest(); const pots: T.Matrix4[] = []; for (let i = 0; i < 9; i++) { await w.rest(); w.put('planter', 11.9, .14, 38.7 - i * bay, .5, Math.PI / 2); for (let j = 0; j < 7; j++) pots.push(mat4(11.9 + (j % 2 ? .1 : -.1), .42, 38.7 - i * bay + (j - 3) * .12, j * 2.4 + i, 0, 0, .8 + (j * 37 % 5) * .09)); w.box(11.9, 38.7 - i * bay, .5, 1, 0, .6); } blooms(w, pots, (i) => Math.floor(i / 7) + i % 2);
 
   /* ---- street furniture, wires and flags ---- */
   await w.rest(); for (let i = 0; i < 9; i++) { await w.rest(); lamp(k, M, -2.6, .14, 42 - i * 11.5); w.circle(-2.6, 42 - i * 11.5, .16); if (i % 2 === 0) w.point('#ffc27d', 9, -2.6, 4, 42 - i * 11.5, 11); } for (let i = 0; i < 7; i++) lamp(k, M, -28.9, .16, 40 - i * 12.5);
