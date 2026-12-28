@@ -9,30 +9,38 @@ export interface ActorSpec {
   path?: [number, number][]; speed?: number; wander?: number; still?: boolean; look?: boolean; bob?: number; scaleBy?: 'y' | 'max'; each?: (m: any) => void;
 }
 const V = new T.Vector3(), turn = (a: number, b: number, k: number) => { let d = (b - a) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return a + d * k; };
-/** People who share one skeleton share one set of movements, recorded from real actors. */
-export const WOMEN = new Set(['captain', 'scholar', 'pupil', 'cook', 'walker', 'commuter', 'curator', 'painter', 'astronomer']);
-export const MEN = new Set(['doctor', 'engineer', 'tech', 'keeper', 'reader', 'vendor', 'driver', 'officer', 'boy', 'student', 'fisher', 'sailor', 'guide', 'climber', 'visitor', 'operator']);
-const SKIN = '#c4553a';
+/** Everybody made by art/people.py. They share one skeleton, one set of moves and three materials. */
+export const WOMEN = new Set(['captain', 'mechanic', 'scholar', 'pupil', 'cook', 'walker', 'commuter', 'archivist', 'curator', 'painter']);
+const PEOPLE = new Set([...WOMEN, 'spaceman', 'sailor', 'keeper', 'vendor', 'driver', 'officer', 'fisher', 'guide', 'student', 'boy', 'climber', 'pilot', 'engineer', 'vikk', 'blip', 'zuri', 'ooru']);
+const PAINT: Record<string, T.Material> = {
+  soft: new T.MeshStandardMaterial({ vertexColors: true, roughness: .66 }), shine: new T.MeshStandardMaterial({ vertexColors: true, roughness: .12, envMapIntensity: 1.5 }),
+  glow: new T.MeshBasicMaterial({ vertexColors: true, color: new T.Color(2.6, 2.6, 2.6), toneMapped: false }),
+  // clear glass: only what it reflects is added to the picture
+  visor: new T.MeshStandardMaterial({ color: '#000', roughness: .06, envMapIntensity: 2.2, emissive: '#0b1626', emissiveIntensity: .5, transparent: true, blending: T.AdditiveBlending, depthWrite: false, fog: false }),
+};
+for (const [n, m] of Object.entries(PAINT)) m.name = n;
 
 /** A person, animal or machine: walks its path, turns to visitors, waves once. */
 export class Actor {
   root = new T.Group(); mixer?: T.AnimationMixer; acts: Record<string, T.AnimationAction> = {}; cur = ''; size = new T.Vector3(1, 1.7, 1); bones: Record<string, T.Object3D> = {};
-  yaw = 0; i = 0; wait = 0; busy = 0; greeted = false; home = new T.Vector3(); goal: T.Vector3 | null = null; talking = false; ready = false; onGround?: (x: number, z: number) => number; turnHead = 0; pet = false; ph = Math.random() * 9; v = 0; loaded: Promise<unknown>; private yes!: (v: unknown) => void;
+  yaw = 0; i = 0; wait = 0; busy = 0; greeted = false; home = new T.Vector3(); goal: T.Vector3 | null = null; talking = false; ready = false; onGround?: (x: number, z: number) => number; turnHead = 0; pet = false; human = false; helmet?: T.Object3D; ph = Math.random() * 9; v = 0; loaded: Promise<unknown>; private yes!: (v: unknown) => void;
   constructor(public s: ActorSpec) { this.loaded = new Promise((f) => (this.yes = f)); this.root.position.set(s.at[0], s.at[2] ?? 0, s.at[1]); this.home.copy(this.root.position); this.yaw = this.root.rotation.y = s.yaw ?? 0; }
   async load() {
-    const n = this.s.model, human = WOMEN.has(n) ? 'moves_f' : MEN.has(n) ? 'moves_m' : ''; const [{ root, clips, size }, mv] = await Promise.all([spawnModel(n, this.s.h ?? (human ? undefined : 1.75), this.s.scaleBy), human ? model(human) : null]);
-    this.size.copy(size); this.root.add(root); const seen = new Map<any, any>();
+    const n = this.s.model, human = PEOPLE.has(n), [{ root, clips, size }, mv] = await Promise.all([spawnModel(human ? 'p/' + n : n, human ? undefined : this.s.h ?? 1.75, this.s.scaleBy), human ? model('p/moves') : null]);
+    this.size.copy(size); this.root.add(root); this.human = human; const seen = new Map<any, any>();
     root.traverse((m: any) => {
       if (m.isBone || m.type === 'Bone') this.bones[m.name.replace(/^[A-Za-z0-9]+_/, '')] = m; if (!m.isMesh) return;
-      const fix = (x: any) => { let q = seen.get(x); if (q) return q; q = x.clone(); const c = this.s.colors?.[x.name] ?? this.s.colors?.['*']; if (c) q.color.set(c); if (q.isMeshStandardMaterial) { const skin = /head|skin|body/i.test(x.name) && !!human; if (human) { q.metalness = 0; q.roughness = Math.max(.52, q.roughness ?? .7); } rich(q, { own: true, scale: human ? .22 : .5, bump: human ? .12 : .2, stain: human ? .08 : .15, rough: .25, ...(skin && /head/i.test(x.name) ? { sss: SKIN, glow: .35 } : {}) }); q.envMapIntensity = 1.1; } seen.set(x, q); return q; };
-      m.material = Array.isArray(m.material) ? m.material.map(fix) : fix(m.material); this.s.each?.(m); for (const x of [m.material].flat()) if (/pistol/.test(x.name)) m.visible = false;
+      if (human) { m.material = PAINT[m.material.name] ?? PAINT.soft; if (m.material === PAINT.visor) { m.castShadow = false; m.renderOrder = 3; } this.s.each?.(m); return; }
+      const fix = (x: any) => { let q = seen.get(x); if (q) return q; q = x.clone(); const c = this.s.colors?.[x.name] ?? this.s.colors?.['*']; if (c) q.color.set(c); if (q.isMeshStandardMaterial) { rich(q, { own: true, scale: .5, bump: .2, stain: .15, rough: .25 }); q.envMapIntensity = 1.1; } seen.set(x, q); return q; };
+      m.material = Array.isArray(m.material) ? m.material.map(fix) : fix(m.material); this.s.each?.(m);
     });
+    if (human) { this.bones.Head = this.bones.head; this.bones.Neck = this.bones.chest; this.root.traverse((o) => { if (o.name === 'helmet') this.helmet = o; }); }
     const all = [...clips, ...(mv?.animations ?? [])]; if (all.length) { this.mixer = new T.AnimationMixer(root); const names = new Set<string>(); root.traverse((o) => names.add(o.name)); for (const c of all) this.acts[c.name] ??= this.mixer.clipAction(c.tracks.every((t) => names.has(t.name.slice(0, t.name.lastIndexOf('.')))) ? c : new T.AnimationClip(c.name, c.duration, c.tracks.filter((t) => names.has(t.name.slice(0, t.name.lastIndexOf('.')))))); this.play(this.s.idle ?? (this.acts.Idle ? 'Idle' : all[0].name)); this.mixer.update(Math.random() * 6); }
     this.pet = !all.length; this.ready = true; this.yes(this); return this;
   }
   play(n: string, fade = .25, once = false) {
     const a = this.acts[n]; if (!a || this.cur === n) return; const o = this.acts[this.cur];
-    a.reset(); a.setLoop(once ? T.LoopOnce : T.LoopRepeat, once ? 1 : Infinity); a.clampWhenFinished = once; a.fadeIn(fade).play(); o?.fadeOut(fade); this.cur = n;
+    a.reset(); a.timeScale = PACE[n] ?? 1; a.setLoop(once ? T.LoopOnce : T.LoopRepeat, once ? 1 : Infinity); a.clampWhenFinished = once; a.fadeIn(fade).play(); o?.fadeOut(fade); this.cur = n;
   }
   gesture(n: string, secs?: number) { const a = this.acts[n]; if (a) { this.play(n, .28, true); this.busy = secs ?? Math.min(6, a.getClip().duration - .3); } else if (this.pet) this.busy = secs ?? 1; }
   update(dt: number, t: number, player: T.Vector3) {
@@ -46,7 +54,7 @@ export class Actor {
         const dx = this.goal.x - p.x, dz = this.goal.z - p.z, l = Math.hypot(dx, dz); v = s.speed ?? 1.2;
         if (l < .25) { this.goal = null; v = 0; this.wait = s.speed && s.speed > 2.4 ? 0 : 1 + Math.random() * 4; } else {
           this.yaw = turn(this.yaw, Math.atan2(dx, dz), clamp(dt * 4)); const st = Math.min(l, v * dt); p.x += dx / l * st; p.z += dz / l * st; if (this.busy <= 0) this.play(walk, .3);
-          const a = this.acts[walk]; if (a) a.timeScale = clamp(v / (this.size.y * .76), .6, 2);
+          const a = this.acts[walk]; if (a) a.timeScale = this.human ? clamp(v / (this.size.y * .6), .7, 2) : clamp(v / (this.size.y * .76), .6, 2);
         }
       }
     }
@@ -64,4 +72,6 @@ export class Actor {
     for (const l of this.legs) set(l.b, 0, 0, Math.sin(this.ph + l.s) * l.k * m); this.tails.forEach((b, i) => set(b, 0, Math.sin(t * (this.busy > 0 || this.talking ? 13 : 3.2) - i * .6) * (this.busy > 0 ? .3 : .12), 0)); this.heads.forEach((b, i) => set(b, Math.sin(t * .43 + this.home.x + i) * .12, 0, Math.sin(t * .31 + this.home.z + i) * .16)); this.root.children[0].position.y = Math.abs(Math.sin(this.ph)) * .025 * m * this.size.y;
   }
 }
+/** The pack breathes fast; standing about should be calm. */
+const PACE: Record<string, number> = { Idle: .5, Air: .8 };
 const AX = new T.Vector3(), QT = new T.Quaternion(), EU = new T.Euler();

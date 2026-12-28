@@ -4,9 +4,11 @@ const O = 'https://opengameart.org/content/', cc0 = 'CC0, public domain';
 const sound = (what: string, who: string, slug: string): Credit => ({ what, who, how: cc0, url: O + slug });
 export const CREDITS: { title: string; note?: string; list: Credit[] }[] = [
   { title: 'People and models', list: [
-    { what: 'Microsoft Rocketbox avatars and their movements, dressed and recoloured for each part', who: 'Microsoft', how: 'MIT licence', url: 'https://github.com/microsoft/Microsoft-Rocketbox' },
+    { what: 'KayKit Adventurers, the bodies everybody here is made from', who: 'Kay Lousberg', how: cc0, url: 'https://kaylousberg.itch.io/kaykit-adventurers' },
+    { what: 'KayKit Character Animations, for walking, running, waving and sitting', who: 'Kay Lousberg', how: cc0, url: 'https://kaylousberg.itch.io/kaykit-character-animations' },
+    { what: 'Microsoft Rocketbox, the dogs, geese, deer, goat and cow', who: 'Microsoft', how: 'MIT licence', url: 'https://github.com/microsoft/Microsoft-Rocketbox' },
     { what: 'Furniture, plants, rocks and props', who: 'Poly Haven', how: cc0, url: 'https://polyhaven.com/models' },
-    { what: 'The astronaut, Cobble, Bolt, vehicles, buildings and scenery', who: 'Ruchira Edirisinghe', how: 'Made for this site', url: '' },
+    { what: 'Everybody’s faces, hair and clothes, the space suit, the visitors from other worlds, Cobble, Bolt, vehicles, buildings and scenery', who: 'Ruchira Edirisinghe', how: 'Made for this site', url: '' },
   ] },
   { title: 'Skies and surfaces', list: [
     { what: 'Sky photographs that light every world', who: 'Poly Haven', how: cc0, url: 'https://polyhaven.com/hdris' },
