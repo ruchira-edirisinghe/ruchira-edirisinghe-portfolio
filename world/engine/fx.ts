@@ -1,6 +1,6 @@
 import * as T from 'three';
 import type { World } from './world';
-import { NOISE, patch, rnd, worldPos, TAU } from './kit';
+import { patch, rnd, worldPos, TAU } from './kit';
 
 /** Floating specks: dust, embers, snow, fireflies, rain. All motion is in the shader. */
 export function motes(o: { n?: number; box: [number, number, number]; at?: [number, number, number]; color?: string; size?: number; speed?: [number, number, number]; sway?: number; k?: number; blink?: number; seed?: number }) {

@@ -1,7 +1,7 @@
 import * as T from 'three';
 import type { World } from '../engine/world';
 import type { Game } from '../engine/game';
-import { canvasTex, clamp, glow, grime, NOISE, patch, pbr, rnd, std, TAU, worldPos } from '../engine/kit';
+import { canvasTex, clamp, glow, NOISE, patch, pbr, rnd, std, TAU, worldPos } from '../engine/kit';
 import { beam, motes, scatter } from '../engine/fx';
 import { ocean } from '../engine/water';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';

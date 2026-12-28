@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { boxGeo, glow, Kit, mat4, rnd, std, TAU } from '../engine/kit';
+import { boxGeo, Kit, mat4, rnd, std, TAU } from '../engine/kit';
 
 /** An outrigger fishing canoe with a square sail. */
 export function oruwa(sail = '#c9733a') {
@@ -14,4 +14,3 @@ export function books(places: { x: number; y: number; z: number; ry: number; w: 
   const o = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), m, M.length); M.forEach((x, i) => { o.setMatrixAt(i, x); o.setColorAt(i, C[i]); }); o.receiveShadow = true; o.computeBoundingSphere(); return o;
 }
 export { boxGeo };
-const clampT = (v: number) => Math.min(1, Math.max(0, v));

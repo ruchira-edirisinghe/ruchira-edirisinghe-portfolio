@@ -3,7 +3,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import type { World } from '../engine/world';
 import type { Game } from '../engine/game';
 import type { ActorSpec } from '../engine/actors';
-import { clamp, coat, glow, Kit, lerp, panels, std, TAU } from '../engine/kit';
+import { clamp, coat, glow, Kit, panels, std, TAU } from '../engine/kit';
 
 /** Somebody from much further away, with a voice to match. */
 export const alien = (w: World, id: string, name: string, role: string, s: ActorSpec, say: string[], more?: { label: string; run: () => void }[]) => w.person(id, name, role, s, say, more, 'Talk', { f: 230 + name.length * 18, size: .72, kind: 'alien', rate: 1.15 });
