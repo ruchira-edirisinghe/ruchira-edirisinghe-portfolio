@@ -55,15 +55,6 @@ class Piece:
         y = np.tanh(y / np.sqrt((y ** 2).mean()) * .16) * level / .5
         subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'f32le', '-ar', str(SR), '-ac', '2', '-i', '-', '-c:a', 'libmp3lame', '-b:a', '64k', f'public/world/a/{name}.mp3'], input=y.T.astype('<f4').tobytes(), check=True); print(name, round(s.L / SR, 1), 's')
 
-def station():  # a slow organ, rising, with a turning figure above it
-    p = Piece(16, .75); ch = [(45, 57, 64, 72), (41, 57, 65, 72), (48, 55, 64, 71), (43, 55, 62, 71)]
-    for b in range(16):
-        c = ch[b // 2 % 4]
-        if b % 2 == 0:
-            for i, n in enumerate(c): p.put(organ(hz(n), 8 * .75 + 1.4), b * 4, (i - 1.5) * .3, .6, .8 + .4 * (b / 16))
-        f = [c[2] + 12, c[3] + 12, c[1] + 24, c[3] + 12]
-        for i in range(8): p.put(organ(hz(f[i % 4]), .5, .02, .3), b * 4 + i / 2, .5 * np.sin(b + i), .8, .35 + .35 * np.sin(np.pi * b / 16))
-    p.write('m-station', 6, 3600)
 def library():  # a small waltz for celesta over quiet strings
     p = Piece(12, .62); ch = [(52, 59, 67), (52, 60, 69), (47, 59, 66), (52, 59, 67), (48, 60, 67), (45, 60, 69), (47, 63, 69), (52, 59, 67)]; mel = [[(0, 83), (1.5, 88), (2.5, 87)], [(0, 88), (1, 91), (2, 90)], [(0, 88), (2, 95)], [(0, 94), (2, 90)], [(0, 88), (1.5, 91), (2.5, 88)], [(0, 86), (1, 88), (2, 81)], [(0, 83), (1.5, 87), (2.5, 90)], [(0, 88)]]
     for b in range(16):
@@ -113,4 +104,4 @@ def signal():  # a lonely call and, further off, somebody answering in chords
         if b % 3 == 1:
             for j in range(3): [p.put(marimba(hz(n)), b * 4 + j * .5 + (j == 2) * .5, .6, .9, .8) for n in talk[(b + j) % 4]]
     p.write('m-signal', 5.5, 3800)
-for n in sys.argv[1:] or ['station', 'library', 'sea', 'colombo', 'ice', 'gallery', 'signal']: globals()[n]()
+for n in sys.argv[1:] or ['library', 'sea', 'colombo', 'ice', 'gallery', 'signal']: globals()[n]()
