@@ -13,6 +13,7 @@ import type { Lamp } from './lamps';
 import { MIRROR } from './sift';
 import { Drink, type Cup } from './drink';
 import { Board } from './ride';
+import { Boost } from './boost';
 import { prime } from './ready';
 import { Route, Trail, length } from './route';
 import type { Toy } from './physics';
@@ -36,7 +37,7 @@ const DUST: Record<string, string> = { sand: '#c9a578', snow: '#eef4ff', wet: '#
 
 /** Runs the world: rendering, the visitor, the camera, things to do and travel. */
 export class Game {
-  r: T.WebGLRenderer; scene = new T.Scene(); cam = new T.PerspectiveCamera(58, 1, .08, 1600); comp!: EffectComposer; bloom!: BloomEffect; vig!: VignetteEffect; air?: Volume; blur?: MotionBlur; grade!: Grade;  passage = new Passage(); sound = new Sound(); puffs = new Puffs(); ring: T.Mesh; lamps: Lamp[] = [];
+  r: T.WebGLRenderer; scene = new T.Scene(); cam = new T.PerspectiveCamera(58, 1, .08, 1600); comp!: EffectComposer; bloom!: BloomEffect; vig!: VignetteEffect; air?: Volume; blur?: MotionBlur; grade!: Grade;  boost = new Boost(this); passage = new Passage(); sound = new Sound(); puffs = new Puffs(); ring: T.Mesh; lamps: Lamp[] = [];
   tier: Tier; q; mode: 'gate' | 'play' | 'talk' | 'dive' | 'travel' | 'arrive' | 'shot' | 'drink' = 'gate'; w!: World; ui!: UI; focus: Item | null = null; keys = new Set<string>(); stick = { x: 0, y: 0 }; reduce = keep('re-calm') ? keep('re-calm') === '1' : matchMedia('(prefers-reduced-motion: reduce)').matches; opt = { shadow: keep('re-shadow') !== '0', mirror: keep('re-mirror') !== '0', look: +(keep('re-look') ?? 1), flip: keep('re-flip') === '1' }; motion = keep('re-blur') === '1' && !this.reduce;
   player = { pos: new T.Vector3(), vel: new T.Vector3(), air: false, coyote: 0, wish: 0, held: false, yaw: 0, actor: null as Actor | null, step: 0, speed: 0, top: 5.8, sq: 0, sv: 0, lean: 0, tilt: 0, still: 0, hx: 0, hy: 0 }; view = { yaw: 0, pitch: .14, dist: 4.8, pos: new T.Vector3(), look: new T.Vector3(), snap: true, kick: 0, settle: 0 }; found = new Set<string>(); auto = true; scale = 1; ft: number[] = []; last = 0; clock = 0; shotT = 0; shotI = 0; shotDur = 9; onShotEnd?: () => void; goal: { i?: Item; p?: T.Vector3; path?: T.Vector3[] } | null = null; route!: Route; trail = new Trail(); guide: Item | null = null; frames = 0; mouse = { x: 0, y: 0, on: false, down: false }; hover: Hover = null;
 
@@ -101,7 +102,7 @@ export class Game {
   stand(x: number, z: number, yaw: number) { const p = this.player; p.pos.set(x, this.w.ground(x, z), z); if (this.board?.on) p.pos.y = this.board.base(x, z, p.pos.y); p.yaw = yaw; this.halt(); p.air = false; this.view.yaw = yaw; this.view.pitch = this.w.cam.pitch; this.view.dist = this.w.cam.dist; this.view.snap = true; if (this.blur) this.blur.first = true; }
 
   /** Forgets every movement, so nobody arrives still running. */
-  halt() { const p = this.player, a = p.actor; p.vel.set(0, 0, 0); p.speed = p.step = p.sq = p.sv = p.lean = p.tilt = p.still = p.wish = 0; this.keys.clear(); this.stick.x = this.stick.y = 0; if (a?.mixer) { a.busy = 0; a.mixer.stopAllAction(); a.cur = ''; a.play(this.board?.on ? 'Ride' : 'Idle', 0); a.animate(0); } }
+  halt() { const p = this.player, a = p.actor; p.vel.set(0, 0, 0); p.speed = p.step = p.sq = p.sv = p.lean = p.tilt = p.still = p.wish = 0; this.boost.off(); this.keys.clear(); this.stick.x = this.stick.y = 0; if (a?.mixer) { a.busy = 0; a.mixer.stopAllAction(); a.cur = ''; a.play(this.board?.on ? this.board.stance : 'Idle', 0); a.animate(0); } }
   /** Through a gate: a step into it, a breath of soft light, and down from above on the other side. */
   async travel(id: string, at?: string) {
     if (['dive', 'travel', 'arrive'].includes(this.mode)) return; const from = this.w.id; if (id === from) { if (at) this.goto(at); return; }
@@ -121,7 +122,7 @@ export class Game {
   /** The camera falls into the gate and the visitor is dragged along, turning over. */
   private dive(dt: number) {
     const d = this.dv!, T0 = d.far ? .9 : .55; d.t += dt; const u = clamp(d.t / T0), e = u * u * (3 - 2 * u), q = u * u * u, C = this.cam, v = this.view; v.pos.lerpVectors(d.p, d.c, e); v.pos.y += Math.sin(e * Math.PI) * Math.min(5, d.p.distanceTo(d.c) * .13) * (d.far ? 1 : .2); v.look.lerpVectors(d.l, this.tmp.copy(d.c).addScaledVector(this.into, 4), clamp(u * 2.2)); C.position.copy(v.pos); C.lookAt(v.look); C.fov = d.fov + q * 16; C.updateProjectionMatrix();
-    if (!d.far) { const k = clamp(u * 1.5), h = k * k, a = this.player.actor!.root, e2 = h; a.position.set(lerp(d.s.x, d.c.x, e2), lerp(d.s.y, d.c.y - .9, e2), lerp(d.s.z, d.c.z, e2)); a.rotation.set(h * .5, this.player.yaw - (this.board?.on ? Math.PI / 2 : 0), 0); a.scale.setScalar(1 - h * .6); }
+    if (!d.far) { const k = clamp(u * 1.5), h = k * k, a = this.player.actor!.root, e2 = h; a.position.set(lerp(d.s.x, d.c.x, e2), lerp(d.s.y, d.c.y - .9, e2), lerp(d.s.z, d.c.z, e2)); a.rotation.set(h * .5, this.player.yaw - (this.board?.on && this.board.kind === 'water' ? Math.PI / 2 : 0), 0); a.scale.setScalar(1 - h * .6); }
     if (u >= 1) { const f = this.dove; this.dove = undefined; f?.(); }
   }
   tween(s: number, fn: (k: number) => void) { return new Promise<void>((f) => { const t0 = performance.now(), go = () => { const k = clamp((performance.now() - t0) / 1000 / s); fn(k); k < 1 ? requestAnimationFrame(go) : f(); }; go(); }); }
@@ -163,7 +164,7 @@ export class Game {
   emote(n: string) { const a = this.player.actor; if (this.board?.on) { this.player.wish = .14; return; } if (!a || this.player.speed > .4) return; a.gesture(n, n === 'Wave' ? 2.6 : 3.2); this.player.still = 0; }
   board?: Board;
   /** Gets on the board this world has, or off it. */
-  ride(on: boolean, quiet = false) { const b = this.board; if (!b || b.on === on) return; b.mount(on, quiet); if (!on) { this.cam.fov -= b.wide; b.wide = 0; this.resized = true; } this.ui.riding(this.w.ride, on); }
+  ride(on: boolean, quiet = false) { const b = this.board; if (!b || b.on === on) return; b.mount(on, quiet); if (!on) b.wide = 0; this.ui.riding(this.w.ride, on); }
   /** Brings out the board, if this world is one to ride in. */
   equip() { this.board?.dispose(); this.board = undefined; if (this.w.ride) { this.board = new Board(this, this.w.ride); this.ride(true, true); } else this.ui?.riding(undefined, false); }
   drinking?: Drink;
@@ -176,7 +177,7 @@ export class Game {
     const p = this.player, k = this.keys, V = p.vel; let ix = (k.has('KeyD') || k.has('ArrowRight') ? 1 : 0) - (k.has('KeyA') || k.has('ArrowLeft') ? 1 : 0) + this.stick.x, iy = (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0) - (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0) + this.stick.y;
     let l = Math.hypot(ix, iy), run = k.has('ShiftLeft') || k.has('ShiftRight') || Math.hypot(this.stick.x, this.stick.y) > .85; if (this.mode !== 'play') l = 0; let dir = this.view.yaw + Math.atan2(-ix, iy), left: number | undefined;
     if (l > .1) this.goal = null; else if (this.goal && this.mode === 'play') { const g = this.goal, end = g.i?.at ?? g.p!, W = (g.path ??= this.route.find(p.pos, end).slice(1)); while (W.length > 1 && Math.hypot(W[0].x - p.pos.x, W[0].z - p.pos.z) < .5) W.shift(); const at = W.length > 1 ? W[0] : end, dx = at.x - p.pos.x, dz = at.z - p.pos.z, d = Math.hypot(end.x - p.pos.x, end.z - p.pos.z); if (g.i ? d < g.i.r * .8 : d < .35) { this.goal = null; if (g.i) { this.focus = g.i; this.use(); } } else { dir = Math.atan2(dx, dz); l = 1; left = W.length > 1 ? Math.max(d, 3) : d; run = d > 6; this.stuck = Math.hypot(V.x, V.z) < .5 ? this.stuck + dt : 0; if (this.stuck > 1.1) { this.goal = null; this.stuck = 0; } } }
-    return { l, dir, run, left };
+    this.boost.update(dt, k.has('ShiftLeft') && l > .1 || k.has('ShiftRight') && l > .1); return { l, dir, run, left };
   }
   /** Moves the visitor by their velocity, round whatever is in the way. */
   slide(dt: number) {
@@ -190,7 +191,7 @@ export class Game {
    */
   move(dt: number) {
     const p = this.player, a = p.actor!, V = p.vel, w = this.w, G = w.gravity, k = this.keys, ask = this.steer(dt); if (this.board?.on) return this.board.move(dt, ask); const { l, dir, run } = ask;
-    const want = l > .1 ? Math.min(l, 1) * (run ? p.top : 2.5) : 0, tx = Math.sin(dir) * want, tz = Math.cos(dir) * want, grip = p.air ? 5 * (.4 + .6 * G) : want ? (run ? 15 : 19) : 21, ax = tx - V.x, az = tz - V.z, al = Math.hypot(ax, az), st = Math.min(al, grip * dt); if (al > 1e-4) { V.x += ax / al * st; V.z += az / al * st; }
+    const want = l > .1 ? Math.min(l, 1) * (run ? p.top + (BOOST - p.top) * this.boost.k : 2.8) : 0, tx = Math.sin(dir) * want, tz = Math.cos(dir) * want, grip = p.air ? 5 * (.4 + .6 * G) : want ? (run ? 15 + 5 * this.boost.k : 19) : 21, ax = tx - V.x, az = tz - V.z, al = Math.hypot(ax, az), st = Math.min(al, grip * dt); if (al > 1e-4) { V.x += ax / al * st; V.z += az / al * st; }
     p.speed = Math.hypot(V.x, V.z); const y0 = p.yaw; if (this.turnRound > 0) { this.turnRound = p.speed > .25 ? 0 : this.turnRound - dt; p.yaw = turn(p.yaw, this.view.yaw, clamp(dt * 5)); } if (p.speed > .25) p.yaw = turn(p.yaw, Math.atan2(V.x, V.z), clamp(dt * (p.air ? 4 : 10)));
     this.slide(dt);
     const gy = w.floor(p.pos.x, p.pos.z, p.pos.y); p.wish -= dt; p.coyote = p.air ? p.coyote - dt : .12; const held = k.has('Space');
@@ -198,9 +199,9 @@ export class Game {
     if (p.air) { V.y -= (V.y > 0 && held ? 12.5 : V.y > 0 ? 21 : 18) * G * dt; if (V.y > 0 && !held && G > .5) V.y = Math.min(V.y, 3.4); p.pos.y += V.y * dt; if (p.pos.y <= gy) { const hit = -V.y; p.pos.y = gy; p.air = false; V.y = 0; p.sv = -Math.min(4.5, hit * .55); this.view.kick = Math.min(.16, hit * .016); this.sound.hit('land', { k: clamp(hit / 9, .2, 1) }); this.sound.step(this.under(), true); this.dust(Math.min(16, 4 + hit * 1.4)); } }
     else if (p.pos.y > gy + .45) { p.air = true; V.y = 0; } else p.pos.y = lerp(p.pos.y, gy, clamp(dt * 16));
     // weight: a spring for landings, a lean into turns and starts
-    p.sv += (-p.sq * 190 - p.sv * 17) * dt; p.sq = clamp(p.sq + p.sv * dt, -.2, .12); let sp = (p.yaw - y0) / Math.max(dt, .001); if (Math.abs(sp) > 20) sp = 0; p.lean = lerp(p.lean, clamp(-sp * p.speed * .011, -.2, .2), clamp(dt * 7)); p.tilt = lerp(p.tilt, clamp((want - p.speed) * .03, -.12, .16) + (p.air ? .06 : 0), clamp(dt * 6));
+    p.sv += (-p.sq * 190 - p.sv * 17) * dt; p.sq = clamp(p.sq + p.sv * dt, -.2, .12); let sp = (p.yaw - y0) / Math.max(dt, .001); if (Math.abs(sp) > 20) sp = 0; p.lean = lerp(p.lean, clamp(-sp * p.speed * .011, -.2, .2), clamp(dt * 7)); p.tilt = lerp(p.tilt, clamp((want - p.speed) * .03, -.12, .16) + (p.air ? .06 : 0) + this.boost.k * .17, clamp(dt * 6)); if (this.boost.k > .3 && !this.mouse.down) this.view.yaw = turn(this.view.yaw, p.yaw, clamp(dt * .9 * this.boost.k));
     if (a.busy > 0 && (p.speed > .5 || p.air)) a.busy = 0; if (a.busy > 0) a.busy -= dt; else a.play(p.air ? 'Air' : p.speed > 2.9 ? 'Run' : p.speed > .25 ? 'Walk' : p.still > 9 && a.acts.Look ? 'Look' : 'Idle', .2); p.still = p.speed > .2 || p.air ? 0 : p.still + dt; if (p.still > 17) p.still = 0; if (this.mode === 'talk' && a.busy <= 0) a.play(Math.sin(this.clock * .5) > .1 && a.acts.Talk ? 'Talk' : 'Idle', .35);
-    const act = a.acts[a.cur]; if (act) act.timeScale = a.cur === 'Walk' ? clamp(p.speed / 1.35, .6, 1.9) : a.cur === 'Run' ? clamp(p.speed / 3.3, .8, 1.8) : 1; a.animate(dt); this.pose();
+    const act = a.acts[a.cur]; if (act) act.timeScale = a.cur === 'Walk' ? clamp(p.speed / 1.35, .6, 2.1) : a.cur === 'Run' ? clamp(p.speed / 3.3, .8, 1.8) : 1; a.animate(dt); this.pose();
     p.step += p.speed * dt; if (p.step > (p.speed > 2.9 ? 1.05 : .62) && !p.air) { p.step = 0; const s = this.under(); this.sound.step(s, p.speed > 2.9); if (p.speed > 2.9 || s === 'wet' || s === 'snow' || s === 'sand') this.dust(p.speed > 2.9 ? 3 : 2); }
   }
   private stuck = 0; turnRound = 0;
@@ -234,10 +235,10 @@ export class Game {
     if (this.mode === 'drink') { t.set(p.x, p.y + 1, p.z); L = innerWidth < innerHeight ? 3.4 : 2.55; v.yaw = turn(v.yaw, this.player.yaw + Math.PI - .5, clamp(dt * 3.2)); v.pitch = lerp(v.pitch, .05, clamp(dt * 3)); d.set(-Math.sin(v.yaw) * Math.cos(v.pitch), Math.sin(v.pitch), -Math.cos(v.yaw) * Math.cos(v.pitch)); }
     for (let s = .5; s <= L; s += .22) { q.copy(t).addScaledVector(d, s); if (w.blocked(q) || q.y < w.ground(q.x, q.z) + .12) { L = Math.max(.7, s - .3); break; } } const b = q.copy(t).addScaledVector(d, L), k2 = b.clone(); w.bound(k2); if (Math.hypot(k2.x - b.x, k2.z - b.z) > 1.6) b.set(lerp(b.x, k2.x, .8), b.y, lerp(b.z, k2.z, .8));
     v.kick *= Math.exp(-dt * 9); const f = v.snap ? 1 : 1 - Math.exp(-dt * (v.settle > 0 ? 3.2 : 11)); v.settle -= dt; v.pos.lerp(b, f); v.look.lerp(t, v.snap ? 1 : 1 - Math.exp(-dt * (v.settle > 0 ? 4 : 16))); v.snap = false; this.cam.position.copy(v.pos); this.cam.lookAt(v.look);
-    const wd = this.board?.wide ?? 0; if (Math.abs(wd - this.wd) > .04) { this.cam.fov += wd - this.wd; this.wd = wd; this.cam.updateProjectionMatrix(); }
+    this.wide = lerp(this.wide, Math.max(this.board?.wide ?? 0, this.reduce ? 0 : this.boost.k * 9), clamp(dt * 5)); const wd = this.wide; if (Math.abs(wd - this.wd) > .04) { this.cam.fov += wd - this.wd; this.wd = wd; this.cam.updateProjectionMatrix(); }
     if (this.mode === 'arrive') { if (this.keys.size || this.stick.x || this.stick.y || this.mouse.down) this.craneK = 3.5; this.cr += dt * this.craneK; const u = clamp(this.cr / 2.4), e = 1 - Math.pow(1 - u, 3) * (1 + 2 * u) * 1, k = 1 - clamp(e), [bk, up, sd] = w.crane; q.set(p.x - Math.sin(v.yaw) * bk + Math.cos(v.yaw) * sd, p.y + up, p.z - Math.cos(v.yaw) * bk - Math.sin(v.yaw) * sd); this.cam.position.set(lerp(this.cam.position.x, q.x, k * k * k), lerp(this.cam.position.y, q.y, k), lerp(this.cam.position.z, q.z, k * k * k)); q.copy(v.look); q.x += Math.sin(v.yaw) * bk * .5 * k; q.z += Math.cos(v.yaw) * bk * .5 * k; this.cam.lookAt(q); if (u >= 1) { this.mode = 'play'; v.snap = true; } }
   }
-  private wd = 0; talkTo: T.Vector3 | null = null;
+  private wd = 0; private wide = 0; talkTo: T.Vector3 | null = null;
   nearest() { let b: Item | null = null, bs = 1e9; const p = this.player; for (const i of this.w.items) { if (i.hidden) continue; const dx = i.at.x - p.pos.x, dz = i.at.z - p.pos.z, d = Math.hypot(dx, dz); if (d > i.r || Math.abs(i.at.y - p.pos.y) > 3.5) continue; let a = Math.abs(((Math.atan2(dx, dz) - p.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI); if (d < .8) a = 0; if (a > (this.board?.on ? 2.6 : 1.9)) continue; const s = d + a * .8; if (s < bs) { bs = s; b = i; } } this.focus = b; }
 
   draw(dt: number) { if (this.resized) { this.resized = false; this.size(); } const r = this.r; r.info.reset(); const sm = r.shadowMap; sm.autoUpdate = true; this.scene.matrixWorldAutoUpdate = false; this.scene.updateMatrixWorld(); this.w.sift?.update(this.cam, this.q.fine ? 1 : .6, this.cut); this.cut = false; if (this.q.mirror && this.opt.mirror && this.w.mirror && this.w.mirror.render(r, this.scene, this.cam, this.q.mirror)) sm.autoUpdate = false; this.comp.render(dt); }
@@ -252,5 +253,6 @@ export class Game {
   /** Keeps the frame rate up. The picture gets a little softer at once if it must, and never flips back and forth; anything heavier waits for the next gate. */
   adapt(dt: number) { if (!this.auto || this.frames < 90 || dt > .25) return; this.ft.push(dt); if (this.ft.length < 60) return; const m = this.ft.sort((a, b) => a - b)[36]; this.ft = []; if (m < 1 / 50) return; if (this.scale > .62) { this.scale = Math.max(.6, this.scale - .13); this.resized = true; this.frames = 30; } else if (this.tier !== 'low') this.dropTier = true; }
 }
-const FAR = new T.Vector3(1e4, 0, 1e4), DIR = new T.Vector3(), SIDE = new T.Vector3();
+/** Metres per second on foot with the jets on. */
+const BOOST = 8.8, FAR = new T.Vector3(1e4, 0, 1e4), DIR = new T.Vector3(), SIDE = new T.Vector3();
 export { model };

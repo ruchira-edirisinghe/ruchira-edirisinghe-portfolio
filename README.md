@@ -49,7 +49,7 @@ The address `/` starts aboard Horizon Station and asks one question: the 3D worl
   </tr>
   <tr>
     <td><img src="docs/readme/world-library.webp" alt="Library with floating candles and a stained glass window" /><br /><b>The Library</b>: about me, with moving stairs and spell books.</td>
-    <td><img src="docs/readme/world-ice.webp" alt="Ice arch with projects frozen in blocks" /><br /><b>The Ice Archive</b>: apps and client work kept in ice, seen from a snow skate.</td>
+    <td><img src="docs/readme/world-ice.webp" alt="Ice arch with projects frozen in blocks" /><br /><b>The Ice Archive</b>: apps and client work kept in ice, seen on skis.</td>
   </tr>
   <tr>
     <td><img src="docs/readme/world-sea.webp" alt="Standing stones in shallow water before a giant wave" /><br /><b>The Tidal Sea</b>: experience, one stone for every job, on a surfboard with a small motor.</td>
@@ -62,11 +62,11 @@ and the borrowed parts are listed in [CREDITS.md](CREDITS.md) and under About in
 
 | Do this | On a computer | On a phone |
 |---|---|---|
-| Walk | <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd>, <kbd>Shift</kbd> to run | Left stick |
+| Walk | <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd>, hold <kbd>Shift</kbd> to boost | Left stick, bolt button to boost |
 | Look | Drag | Drag |
 | Use or talk | <kbd>E</kbd>, or click it | Tap it |
 | Jump | <kbd>Space</kbd> | Arrow button |
-| Get on or off the snow skate and the surfboard | <kbd>F</kbd> | Board button |
+| Put on or take off the skis, get on or off the surfboard | <kbd>F</kbd> | Board button |
 | Map | <kbd>M</kbd> | Map button |
 
 Settings covers graphics quality, shadows, reflections, motion blur, sound, look speed and text size.
