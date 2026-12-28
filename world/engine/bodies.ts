@@ -18,13 +18,17 @@ export class Bodies {
   update(dt: number) {
     const g = this.g, w = g.w, A = w.actors, p = g.player; for (const a of A) if (a.ready) a.r ||= girth(a);
     for (let i = 0; i < A.length; i++) { const a = A[i]; if (!a.ready || a.s.bob) continue; for (let j = i + 1; j < A.length; j++) { const b = A[j]; if (!b.ready || b.s.bob) continue; const P = a.root.position, Q = b.root.position, dx = Q.x - P.x, dz = Q.z - P.z, m = a.r + b.r, q = dx * dx + dz * dz; if (q > m * m || q < 1e-6 || Math.abs(P.y - Q.y) > 1.4) continue; const d = Math.sqrt(q), k = (m - d) * 6; if (!a.fixed) a.shove(-dx / d * k + dz / d * .4, -dz / d * k - dx / d * .4); if (!b.fixed) b.shove(dx / d * k - dz / d * .4, dz / d * k + dx / d * .4); } }
-    if (g.mode !== 'play') return; const mine = g.board?.on ? .5 : .4; let hit = false;
+    if (g.mode !== 'play') return; const mine = g.board?.on ? .5 : .4; this.hull = g.board?.on ? g.board.hull : []; let hit = false;
     for (const a of A) if (a.ready && !a.s.bob) hit = this.meet(a.root.position, a.r + mine, a.human ? 2 : a.size.y, 0, a.fixed ? undefined : (x, z) => a.shove(x, z), a, dt) || hit;
     for (const b of w.bodies) hit = this.meet(b.p, b.r + mine, b.h ?? 2, b.half ?? 0, b.push, b, dt) || hit;
     if (hit) w.collide(p.pos, SUIT, HEAD);
   }
+  /** The board under the visitor, as circles along it. */
+  private hull: [number, number, number][] = [];
   private meet(c: T.Vector3, r: number, h: number, half: number, push: ((x: number, z: number) => void) | undefined, who: object, dt: number) {
-    const g = this.g, p = g.player, V = p.vel, dz0 = p.pos.z - c.z; N.set(c.x - p.pos.x, 0, half ? -(dz0 - clamp(dz0, -half, half)) : c.z - p.pos.z); let d = Math.hypot(N.x, N.z); if (d > r || p.pos.y > c.y + h * .85 || c.y > p.pos.y + 2.2) return false;
+    const g = this.g, p = g.player, V = p.vel, dz0 = p.pos.z - c.z; N.set(c.x - p.pos.x, 0, half ? -(dz0 - clamp(dz0, -half, half)) : c.z - p.pos.z); let d = Math.hypot(N.x, N.z);
+    // on a board, whichever part of it is in deepest
+    if (this.hull.length && d < r + 1.8) { const fx = Math.sin(p.yaw), fz = Math.cos(p.yaw), mine = r - .5; for (const [k, wide, o] of this.hull) { const x = c.x - p.pos.x - fx * k - fz * o, z0 = p.pos.z + fz * k - fx * o - c.z, z = half ? -(z0 - clamp(z0, -half, half)) : -z0, q = Math.hypot(x, z); if (mine + wide - q > r - d) { N.set(x, 0, z); d = q; r = mine + wide; } } } if (d > r || p.pos.y > c.y + h * .85 || c.y > p.pos.y + 2.2) return false;
     if (d < 1e-3) { N.set(Math.sin(p.yaw), 0, Math.cos(p.yaw)); d = 1e-3; } else N.divideScalar(d); const into = V.x * N.x + V.z * N.z, deep = r - d, sp = Math.hypot(V.x, V.z);
     if (push) {
       // aside, to whichever side of the way ahead they already are, and a little onwards
