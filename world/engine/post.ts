@@ -50,7 +50,7 @@ export class Volume extends Effect {
   update(r: T.WebGLRenderer) {
     const u = this.m.uniforms, c = this.cam; u.iP.value = c.projectionMatrixInverse; u.iV.value = c.matrixWorld; c.getWorldPosition(u.eye.value); u.sC.value.copy(this.beams).multiplyScalar(this.calm); u.fr.value = this.frame = (this.frame + 1) % 64;
     const s = (this.shade ?? this.sun)?.shadow, map = (s?.map as any)?.depthTexture ?? null; u.hasS.value = map ? 1 : 0; u.sT.value = map ?? blank; if (s) u.sM.value.copy(s.matrix);
-    const near = this.lights.filter((l) => l.intensity > 0).map((l) => { l.getWorldPosition(this.v); return { l, p: this.v.clone(), d: this.v.distanceTo(u.eye.value) }; }).sort((a, b) => a.d - b.d).slice(0, Volume.L); u.nL.value = near.length;
+    const near = this.lights.filter((l) => l.halo && l.intensity > 0).map((l) => { l.getWorldPosition(this.v); return { l, p: this.v.clone(), d: this.v.distanceTo(u.eye.value) }; }).sort((a, b) => a.d - b.d).slice(0, Volume.L); u.nL.value = near.length;
     near.forEach(({ l, p, d }, i) => { const e = Math.max(0, 1 - d / 60), k = l.intensity * .0011 * this.k * e; u.lP.value[i].set(p.x, p.y, p.z, Math.min(l.distance || 14, 16)); u.lC.value[i].set(l.color.r * k, l.color.g * k, l.color.b * k); });
     const o = r.getRenderTarget(); r.setRenderTarget(this.rt); r.render(this.scene, this.c); r.setRenderTarget(o);
   }

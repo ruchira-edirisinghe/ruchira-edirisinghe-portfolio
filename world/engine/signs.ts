@@ -68,11 +68,14 @@ vec4 ink(){float on=smoothstep(0.,.35,show*1.9-vT.y*.12-vT.z*.5),me=step(abs(vT.
   vec4 s=texture2D(sheet,vU);return s*on*(.9+me*.1);}`;
 export const MIX = { transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor } as const;
 
-/** The figures overhead. `at` is where each one is, by compass and height, in radians. */
+/** Two rows of three with the same gap `d` between neighbours in every direction, all of them facing away from the compass point behind `mid`. */
+export function rows3(mid: number, low: number, d: number): [number, number][] { return [low, low + d].flatMap((e) => { const s = 2 * Math.asin(Math.sin(d / 2) / Math.cos(e)); return [s, 0, -s].map((a) => [mid + a, e] as [number, number]); }); }
+
+/** The figures overhead. `at` is where each one is, by compass and height, in radians, and `size` how large they are drawn. */
 export class Heaven {
   o: T.Mesh<T.BufferGeometry, T.ShaderMaterial>; private want = 0;
-  constructor(public signs: Sign[], public at: [number, number][], centre: T.Vector3) {
-    this.o = new T.Mesh(drawn(signs), new T.ShaderMaterial({ ...MIX, uniforms: { sheet: { value: null }, at: { value: at.map((a) => new T.Vector2(...a)) }, o: { value: centre }, t: { value: 0 }, show: { value: 0 }, hot: { value: -1 }, line: { value: .001 } }, vertexShader: `uniform vec2 at[${at.length}];uniform vec3 o;${PLACE}void main(){vec2 q=spot(),a=at[int(d.y+.5)];float e=a.y+q.y,h=a.x-q.x/cos(a.y);gl_Position=projectionMatrix*viewMatrix*vec4(o+vec3(sin(h)*cos(e),sin(e),cos(h)*cos(e))*420.,1.);}`, fragmentShader: INK + 'void main(){gl_FragColor=ink();}' }));
+  constructor(public signs: Sign[], public at: [number, number][], centre: T.Vector3, size = 1) {
+    this.o = new T.Mesh(drawn(signs), new T.ShaderMaterial({ ...MIX, uniforms: { sheet: { value: null }, at: { value: at.map((a) => new T.Vector2(...a)) }, o: { value: centre }, t: { value: 0 }, show: { value: 0 }, hot: { value: -1 }, line: { value: .001 }, size: { value: size } }, vertexShader: `uniform vec2 at[${at.length}];uniform vec3 o;uniform float size;${PLACE}void main(){vec2 q=spot()*size,a=at[int(d.y+.5)];float s=sin(a.x),c=cos(a.x),e=sin(a.y),k=cos(a.y);vec3 v=normalize(vec3(s*k,e,c*k)+vec3(-c,0.,s)*q.x+vec3(-s*e,k,-c*e)*q.y);gl_Position=projectionMatrix*viewMatrix*vec4(o+v*420.,1.);}`, fragmentShader: INK + 'void main(){gl_FragColor=ink();}' }));
     this.o.frustumCulled = false; this.o.renderOrder = 2; this.o.visible = false;
   }
   /** Lights them, one after another, or lets them go out. */
