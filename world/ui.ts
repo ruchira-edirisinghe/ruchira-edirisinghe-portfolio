@@ -79,7 +79,12 @@ export class UI {
   enter(w: World) { this.prog = 0; const d = this.g.def(w.id); document.documentElement.style.setProperty('--w', d.tint); $('.h-place').textContent = d.name; for (const a of this.root.querySelectorAll<HTMLAnchorElement>('[data-site]')) a.href = d.href; this.count(); }
   travelling() { document.body.classList.add('away'); $('.h-title').hidden = true; }
   /** The name of the place, large, while the camera comes down. */
-  arrived(d: WorldDef) { document.body.classList.remove('away'); const c = $('.h-title'); c.hidden = true; void c.offsetWidth; $('b', c).textContent = d.name; $('p', c).textContent = d.line; c.hidden = false; c.onanimationend = (e) => { if (e.target === c) c.hidden = true; }; this.coach(); }
+  arrived(d: WorldDef, up = false) { document.body.classList.remove('away'); if (!up) this.title(d, ''); else $('.h-title').className = 'h-title is-off'; this.coach(); }
+  /** The name on the glass between two worlds. It stays until the next one is there. */
+  named(d: WorldDef) { this.title(d, 'is-on'); }
+  /** Nothing came of it: back to where one was. */
+  stayed() { document.body.classList.remove('away'); $('.h-title').hidden = true; this.toast('That world could not be reached. Check your connection and try again.'); }
+  private title(d: WorldDef, how: string) { const c = $('.h-title'); c.hidden = true; void c.offsetWidth; c.className = 'h-title ' + how; $('b', c).textContent = d.name; $('p', c).textContent = d.line; c.hidden = false; c.onanimationend = (e) => { if (e.target === c && !c.classList.contains('is-on')) c.hidden = true; }; }
   /** The button for getting on and off the board, and how to ride it the first few times. */
   riding(kind: Ride | undefined, on: boolean) {
     const b = $('.h-board'), tip = $('.h-tip'), name = kind === 'snow' ? 'skis' : kind === 'water' ? 'surfboard' : SKINS[this.g.w.deck ?? 'skate'].name; b.hidden = !kind; clearTimeout(this.tipT); tip.hidden = true; if (!kind) return; b.innerHTML = `<kbd>F</kbd>${ico(on ? 'walk' : kind === 'snow' ? 'ice' : kind === 'water' ? 'sea' : WHEEL[this.g.w.deck ?? 'skate'])}<span>${on ? 'Step off' : kind === 'wheels' ? `Ride the ${name}` : 'Ride'}</span><small>${on ? 'Walk' : 'Ride'}</small>`; b.setAttribute('aria-label', on ? `Step off the ${name}` : `Ride the ${name}`);
