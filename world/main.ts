@@ -2,7 +2,7 @@ import '../styles/cosmic.css';
 import '../styles/mode-switch.css';
 import type { Data, UI } from './ui';
 import type { Game } from './engine/game';
-import { early, marked } from './engine/early';
+import { all, early, marked } from './engine/early';
 import { WORLDS } from './worlds';
 import type { PageTransitions } from '../lib/cosmic/transition';
 
@@ -52,9 +52,9 @@ async function boot() {
     const data: Promise<Data> = fetch(marked('/world/data.json')).then((r) => r.json());
     const [{ Game }, { UI }] = await Promise.all([import('./engine/game'), import('./ui'), document.fonts.load('20px "Epic Pro"'), document.fonts.load('20px Burgundia'), document.fonts.load('600 20px Montserrat'), document.fonts.load("800 20px Gemunu", 'ක')]);
     g = new Game($<HTMLCanvasElement>('#world'), (q.get('q') as any) || undefined); ui = new UI(g); g.ui = ui; ui.onLoad = step; ui.leave = (h) => leave(g, h); ui.data = await data; (window as any).__g = g;
-    await g.open(first.id); g.mode = 'gate'; requestAnimationFrame(g.loop); html.classList.add('ready'); status.textContent = '';
+    await g.open(first.id); g.mode = 'gate'; g.veiled = covered(); requestAnimationFrame(g.loop); html.classList.add('ready'); status.textContent = ''; void all(WORLDS.map((d) => d.id)).then(() => WORLDS.forEach((d) => void d.load()));
   })();
-  world.catch(() => html.classList.remove('intro', 'pt-cover')); await Promise.all([intro(world), world]); requestAnimationFrame(() => gate.classList.add('in')); if (import.meta.env.PROD && !/^(localhost|127\.)/.test(location.hostname)) setTimeout(count, 1500);
+  world.catch(() => html.classList.remove('intro', 'pt-cover')); await Promise.all([intro(world), world]); g.veiled = false; requestAnimationFrame(() => gate.classList.add('in')); if (import.meta.env.PROD && !/^(localhost|127\.)/.test(location.hostname)) setTimeout(count, 1500);
 
   const me = g.player.actor!, bubble = (t: string, voice = false) => { say.hidden = !t; say.textContent = t; if (t) { say.classList.remove('pop'); void say.offsetWidth; say.classList.add('pop'); } if (t && voice) g.sound.say(t, { f: 172, size: .95 }); }, HI = 'Hi! Which way shall we go?';
   const head = () => { if (g.mode !== 'gate') return; const h = me.bones.Head; if (h) { const v = h.getWorldPosition(g.player.pos.clone()); v.y += 1.08; v.project(g.cam); say.style.transform = `translate(${Math.min((v.x * .5 + .5) * innerWidth, innerWidth - say.offsetWidth - 46)}px,${Math.max((.5 - v.y * .5) * innerHeight, say.offsetHeight * 1.05 + (innerHeight < 561 ? 66 : innerWidth < 901 ? name.offsetTop + name.offsetHeight + 6 : 0))}px)`; } requestAnimationFrame(head); };

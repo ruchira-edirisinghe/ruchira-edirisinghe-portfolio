@@ -12,9 +12,12 @@ export const marked = (u: string) => { const m = MARKS[u.replace('/world/', '')]
  */
 const coming = new Map<string, Promise<Blob>>(), asked = new Set<string>();
 const get = async (u: string, low = false) => { const r = await fetch(u, low ? { priority: 'low' } : {}); if (!r.ok) throw new Error(u); return r.blob(); };
-export function early(id: string, now = false) {
-  if (asked.has(id)) return; asked.add(id);
-  for (const f of (NEEDS as Record<string, string[]>)[id] ?? []) { const u = marked(f); if (asked.has(u)) continue; asked.add(u); const p = get(u, !now || /\/(t|img|still)\//.test(u)); p.catch(() => coming.delete(u)); coming.set(u, p); }
+export function early(id: string, now = false): Promise<unknown> {
+  if (asked.has(id)) return Promise.resolve(); asked.add(id); const on: Promise<unknown>[] = [];
+  for (const f of (NEEDS as Record<string, string[]>)[id] ?? []) { const u = marked(f); if (asked.has(u)) continue; asked.add(u); const p = get(u, !now || /\/(t|img|still)\//.test(u)); on.push(p.catch(() => coming.delete(u))); coming.set(u, p); }
+  return Promise.all(on);
 }
+/** Everything every world needs, fetched quietly one world after another, so no gate ever waits for the network. Not for somebody who is saving data. */
+export async function all(ids: string[]) { if ((navigator as any).connection?.saveData) return; for (const id of ids) await early(id); }
 /** The contents of a file: the one already on its way, or fetched now. */
 export function grab(u: string) { const p = coming.get(u); asked.add(u); if (!p) return get(u); coming.delete(u); return p.catch(() => get(u)); }
