@@ -28,6 +28,7 @@ function priority(route: string) {
   return 0.6; // individual case studies
 }
 
+// The dates are added after the build, from what each page then says: scripts/page-dates.mjs.
 export default function sitemap(): MetadataRoute.Sitemap {
   const routes: string[] = [];
   // The 3D world is built separately (world/) and sits at the root.
@@ -35,13 +36,11 @@ export default function sitemap(): MetadataRoute.Sitemap {
   collectRoutes(path.join(process.cwd(), 'app'), '/', routes);
   // Dynamic routes the walk skips: each logo's brand guidelines.
   routes.push(...LOGO_BRANDS.map((b) => `/projects/graphic/logos/${b.slug}/`));
-  const lastModified = new Date();
   return routes
     .filter((r) => !EXCLUDE.has(r))
     .sort()
     .map((r) => ({
       url: SITE_URL + r,
-      lastModified,
       changeFrequency: r === '/' ? 'monthly' : 'yearly',
       priority: priority(r),
     }));
