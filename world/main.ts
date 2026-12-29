@@ -4,6 +4,7 @@ import type { Data, UI } from './ui';
 import type { Game } from './engine/game';
 import { early, marked } from './engine/early';
 import { WORLDS } from './worlds';
+import type { PageTransitions } from '../lib/cosmic/transition';
 
 /**
  * The start: the website's liquid intro plays while the world really loads, then
@@ -18,16 +19,23 @@ let step = (_: number) => {}; const marks: { at: number; go: () => void }[] = []
 const part = (at: number) => new Promise<void>((go) => marks.push({ at, go }));
 step = (f) => { for (const m of marks) if (f >= m.at) m.go(); };
 
-/** Resolves when the intro starts to drain (or at once without it). */
+const covered = () => html.classList.contains('intro') || html.classList.contains('pt-cover');
+/** The website's page transition, with the short logo. One for both ways, as its canvas can only be set up once. */
+let short: Promise<PageTransitions> | null = null;
+const transition = () => (short ??= Promise.all([import('../lib/cosmic/transition'), import('../lib/cosmic/controller')]).then(([{ PageTransitions }, { onTagline }]) => { onTagline((t) => { $('#leave .pt-tag').textContent = t ? String(t) : ''; }); return new PageTransitions($('#leave'), (h) => location.assign(h)); }));
+
+/** Resolves when whatever covers the start begins to drain (or at once without it): the full intro on the first page of a visit, the short transition after that. */
 async function intro(world: Promise<unknown>) {
-  if (!html.classList.contains('intro')) return world;
-  const [{ runIntro }, { whenRevealed }] = await Promise.all([import('../lib/cosmic/intro'), import('../lib/cosmic/controller')]), parts = [.1, .25, .4, .55, .7, .8].map((n) => ({ name: 'world ' + n, work: Promise.race([part(n), world.catch(() => {})]), weight: 2 }));
-  runIntro($('#cosmic'), { warm: false, watchdog: 60000, tasks: [...parts, { name: 'the world', work: world, weight: 4 }] }); await new Promise<void>((f) => whenRevealed(f));
+  if (!covered()) return world;
+  const tasks = [...[.1, .25, .4, .55, .7, .8].map((n) => ({ name: 'world ' + n, work: Promise.race([part(n), world.catch(() => {})]), weight: 2 })), { name: 'the world', work: world, weight: 4 }], { whenRevealed, setTagline } = await import('../lib/cosmic/controller');
+  if (html.classList.contains('intro')) (await import('../lib/cosmic/intro')).runIntro($('#cosmic'), { warm: false, watchdog: 60000, tasks });
+  else { (await transition()).initial({ tasks, cap: 60000 }); setTagline($('.cz-tag').textContent); }
+  await new Promise<void>((f) => whenRevealed(f));
 }
 
 /** Floods the screen with the website's page transition, then goes there. */
 async function leave(g: Game | null, href: string) {
-  try { sessionStorage.setItem('re-intro', '1'); } catch { /* private window */ } g?.sound.stop(); const { PageTransitions } = await import('../lib/cosmic/transition'); html.classList.add('leaving'); new PageTransitions($('#leave'), (h) => location.assign(h)).go(href); setTimeout(() => location.assign(href), 2600);
+  try { sessionStorage.setItem('re-intro', '1'); } catch { /* private window */ } g?.sound.stop(); const t = await transition(); html.classList.add('leaving'); t.go(href); setTimeout(() => location.assign(href), 2600);
 }
 addEventListener('pageshow', (e) => { if (e.persisted) location.reload(); });
 
@@ -35,7 +43,7 @@ addEventListener('pageshow', (e) => { if (e.persisted) location.reload(); });
 const count = () => Promise.all([import('@vercel/analytics'), import('@vercel/speed-insights')]).then(([a, s]) => { a.inject(); s.injectSpeedInsights(); }).catch(() => {});
 
 async function boot() {
-  if (!hasGL()) { html.classList.remove('intro'); return fail('This browser cannot show the 3D world, but the website has everything.'); }
+  if (!hasGL()) { html.classList.remove('intro', 'pt-cover'); return fail('This browser cannot show the 3D world, but the website has everything.'); }
   // Only a link that says go leads straight to a place. It is taken out of the address at once, so that whoever comes back later starts at the beginning.
   let g!: Game, ui!: UI; const at = q.has('go') ? q.get('at') ?? '' : '', [w, stop] = at.split('/');
   if (q.has('at') || q.has('go')) try { const u = new URL(location.href); u.searchParams.delete('at'); u.searchParams.delete('go'); history.replaceState(null, '', u); } catch { /* sandboxed */ }
@@ -46,7 +54,7 @@ async function boot() {
     g = new Game($<HTMLCanvasElement>('#world'), (q.get('q') as any) || undefined); ui = new UI(g); g.ui = ui; ui.onLoad = step; ui.leave = (h) => leave(g, h); ui.data = await data; (window as any).__g = g;
     await g.open(first.id); g.mode = 'gate'; requestAnimationFrame(g.loop); html.classList.add('ready'); status.textContent = '';
   })();
-  world.catch(() => html.classList.remove('intro')); await Promise.all([intro(world), world]); requestAnimationFrame(() => gate.classList.add('in')); if (import.meta.env.PROD && !/^(localhost|127\.)/.test(location.hostname)) setTimeout(count, 1500);
+  world.catch(() => html.classList.remove('intro', 'pt-cover')); await Promise.all([intro(world), world]); requestAnimationFrame(() => gate.classList.add('in')); if (import.meta.env.PROD && !/^(localhost|127\.)/.test(location.hostname)) setTimeout(count, 1500);
 
   const me = g.player.actor!, bubble = (t: string, voice = false) => { say.hidden = !t; say.textContent = t; if (t) { say.classList.remove('pop'); void say.offsetWidth; say.classList.add('pop'); } if (t && voice) g.sound.say(t, { f: 172, size: .95 }); }, HI = 'Hi! Which way shall we go?';
   const head = () => { if (g.mode !== 'gate') return; const h = me.bones.Head; if (h) { const v = h.getWorldPosition(g.player.pos.clone()); v.y += 1.08; v.project(g.cam); say.style.transform = `translate(${Math.min((v.x * .5 + .5) * innerWidth, innerWidth - say.offsetWidth - 46)}px,${Math.max((.5 - v.y * .5) * innerHeight, say.offsetHeight * 1.05 + (innerHeight < 561 ? 66 : innerWidth < 901 ? name.offsetTop + name.offsetHeight + 6 : 0))}px)`; } requestAnimationFrame(head); };
@@ -57,8 +65,8 @@ async function boot() {
       if (how === 'site' && ((e as MouseEvent).ctrlKey || (e as MouseEvent).metaKey)) return; e.preventDefault(); if (gone) return; if (how === 'about') { ui.about(); return; } gone = true; if (how !== 'quiet') ui.sound(true); const r = b.getBoundingClientRect(); ui.burst((e as MouseEvent).clientX || r.left + r.width / 2, (e as MouseEvent).clientY || r.top + r.height / 2, true);
       gate.classList.add('chosen'); me.gesture('Wave', how === 'site' ? 2.6 : 3); g.sound.hit('confirm'); setTimeout(() => bubble(how === 'site' ? 'See you there!' : 'Let us go!', true), 120); await wait(g.reduce ? 300 : how === 'site' ? 1500 : 750); if (how === 'site') leave(g, (b as HTMLAnchorElement).href); else start(how === 'tour' ? 'tour' : 'play');
     }; });
-  if (q.has('go')) return start('play'); await wait(html.classList.contains('intro') ? 900 : 300); if (gone) return; head(); me.gesture('Wave', 2.6); bubble(HI);
+  if (q.has('go')) return start('play'); await wait(covered() ? 900 : 300); if (gone) return; head(); me.gesture('Wave', 2.6); bubble(HI);
   // Left alone for a while, the astronaut tries again.
   setInterval(() => { if (!gone && !document.hidden && me.busy <= 0) me.gesture(Math.random() < .6 ? 'Wave' : 'Cheer', 2.6); }, 14000);
 }
-boot().catch((e) => { console.error(e); html.classList.remove('intro'); fail('The 3D world could not start here, but the website has everything.'); });
+boot().catch((e) => { console.error(e); html.classList.remove('intro', 'pt-cover'); fail('The 3D world could not start here, but the website has everything.'); });

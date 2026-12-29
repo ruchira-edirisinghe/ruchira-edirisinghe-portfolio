@@ -158,11 +158,13 @@ export class PageTransitions {
     this.covered.then(() => this.hold(false));
   }
 
-  /** A full page load that isn't the session's first (.pt-cover from the head script). */
-  initial() {
+  /** A full page load that isn't the session's first (.pt-cover from the head script). The 3D world
+   *  (world/main.ts) has more to wait for, and longer. */
+  initial({ tasks = [], cap }: { tasks?: { name: string; work: Promise<unknown>; weight?: number }[]; cap?: number } = {}) {
     this.covers();
     this.routed = true;
-    this.hold(true);
+    for (const t of tasks) this.load?.add(t.name, t.work, t.weight, cap);
+    this.hold(true, cap);
   }
 
   /** Flooded already. The plain cover is up at once, until the liquid has drawn a frame. */
@@ -197,7 +199,7 @@ export class PageTransitions {
     this.scenes(v);
   }
 
-  private async hold(initial: boolean) {
+  private async hold(initial: boolean, cap = HOLD_CAP_MS) {
     if (!this.alive || !this.load) return;
     const load = this.load;
     this.phase = 'holding';
@@ -221,7 +223,7 @@ export class PageTransitions {
         this.stage?.chase({ mix: inOut(shown), form: FORM_COVERED + (1 - FORM_COVERED) * shown }, 16);
         const t = now - start;
         const read = !this.tagAt || now - this.tagAt >= TAG_MS;
-        if ((s.complete && t >= MIN_HOLD_MS && shown > 0.985 && read) || t > HOLD_CAP_MS) return resolve();
+        if ((s.complete && t >= MIN_HOLD_MS && shown > 0.985 && read) || t > cap) return resolve();
         requestAnimationFrame(step);
       };
       step();
