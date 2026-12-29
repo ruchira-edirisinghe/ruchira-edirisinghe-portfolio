@@ -13,6 +13,7 @@ export const CREDITS: { title: string; note?: string; list: Credit[] }[] = [
     { what: 'Sky photographs that light every world', who: 'Poly Haven', how: cc0, url: 'https://polyhaven.com/hdris' },
     { what: 'Stone, wood, sand, metal and plaster surfaces', who: 'Poly Haven', how: cc0, url: 'https://polyhaven.com/textures' },
     { what: 'CGI Moon Kit, the moon over the court', who: 'NASA’s Scientific Visualization Studio', how: 'Public domain', url: 'https://svs.gsfc.nasa.gov/4720' },
+    { what: 'Saturn, across from that moon, as the Cassini spacecraft saw it', who: 'NASA/JPL/Space Science Institute', how: 'Public domain', url: 'https://science.nasa.gov/photojournal/saturn-four-years-on/' },
     { what: 'Deep Star Maps, the stars around the station', who: 'NASA Goddard Space Flight Center, Scientific Visualization Studio', how: 'Public domain', url: 'https://svs.gsfc.nasa.gov/4851' },
   ] },
   { title: 'Sound', note: 'The music for each world was written for this site.', list: [
