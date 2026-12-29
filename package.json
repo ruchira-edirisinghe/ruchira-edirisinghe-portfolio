@@ -22,7 +22,7 @@
     "test:world": "node tests/world.mjs",
     "needs:world": "node scripts/world-needs.mjs",
     "solid:world": "node scripts/world-solid.mjs",
-    "postbuild": "npm run build:world && node scripts/netlify-headers.mjs && node scripts/base-path.mjs && node scripts/csp-hashes.mjs"
+    "postbuild": "npm run build:world && node scripts/page-dates.mjs && node scripts/netlify-headers.mjs && node scripts/base-path.mjs && node scripts/csp-hashes.mjs"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "^0.21.0",

@@ -177,7 +177,7 @@ second terminal and open **http://localhost:4321**.
 |---|---|
 | `npm run dev` | Starts the development server with hot reload. |
 | `npm run dev:world` | Starts the 3D world; the website's pages come from `npm run dev`. |
-| `npm run build` | Builds the website and the 3D world into `out/`. |
+| `npm run build` | Builds the website and the 3D world into `out/`. Pages whose content changed get today's date in `scripts/page-dates.json`, which the sitemap uses; commit it with the change. |
 | `npm test` | Checks every built page, link and 3D file. |
 | `npm run test:world` | Walks through all seven worlds in a browser. Serve `out/` first. `ONLY=ice,sea` walks through just those. |
 | `npm run needs:world` | Writes down which files each world loads, so they are fetched together. Run it after adding models or pictures, with `dev:world` running. |
