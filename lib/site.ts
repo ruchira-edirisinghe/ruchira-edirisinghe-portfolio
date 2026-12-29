@@ -25,16 +25,19 @@ export const PAGES = [
 export const PERSON = {
   name: 'Ruchira Edirisinghe',
   jobTitle: 'UI/UX Engineer & Game Developer',
-  description: 'Ruchira Edirisinghe is a UI/UX engineer and game developer from Sri Lanka who designs and builds web and mobile products and games.',
+  description: 'Ruchira Edirisinghe is a Sri Lankan UI/UX engineer, UI/UX designer and game developer who designs and builds web and mobile products and games.',
   email: 'hello@ruchiraedirisinghe.com',
   image: '/Images/mynew.png?v=2',
   country: 'Sri Lanka',
-  occupations: ['UI/UX Engineer', 'UI/UX Designer', 'Game Developer', 'Graphic Designer'],
+  occupations: ['UI/UX Engineer', 'UI/UX Designer', 'UX Engineer', 'Game Developer', 'Creative Designer', 'Graphic Designer', 'Vibe Coder'],
   alumniOf: 'University of Plymouth',
   worksFor: ['FunExtreme Technology LLC', 'Techwire Lanka'],
   knowsAbout: [
     'UI/UX Design',
+    'UX Engineering',
     'Product Design',
+    'Creative Design',
+    'Vibe Coding',
     'Front-end Development',
     'Next.js',
     'React',
@@ -43,6 +46,8 @@ export const PERSON = {
     'Graphic Design',
     'Computer Security',
   ],
+  /** What can be hired for, anywhere in the world. */
+  services: ['UI/UX design', 'UX engineering', 'Game development', 'Web and app development', 'Creative and graphic design'],
   // Profiles that are Ruchira's own - this is the `sameAs` list Google uses to
   // tie the site and the social accounts to one person.
   sameAs: [

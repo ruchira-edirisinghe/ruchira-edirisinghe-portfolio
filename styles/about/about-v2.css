@@ -536,14 +536,17 @@
   -webkit-mask: linear-gradient(transparent, #000 0.45em, #000 calc(100% - 0.45em), transparent);
   mask: linear-gradient(transparent, #000 0.45em, #000 calc(100% - 0.45em), transparent);
 }
-.ab-roles-reel { display: flex; flex-direction: column; animation: ab-reel 10s cubic-bezier(0.7, 0, 0.3, 1) infinite; }
+.ab-roles-reel { display: flex; flex-direction: column; animation: ab-reel 17.5s cubic-bezier(0.7, 0, 0.3, 1) infinite; }
 .ab-roles-reel span { height: 2em; line-height: 2em; white-space: nowrap; color: #8fe9ff; text-shadow: 0 0 18px rgba(92, 224, 255, 0.45); }
 @keyframes ab-reel {
-  0%, 20% { transform: translateY(0); }
-  25%, 45% { transform: translateY(-2em); }
-  50%, 70% { transform: translateY(-4em); }
-  75%, 95% { transform: translateY(-6em); }
-  100% { transform: translateY(-8em); }
+  0.00%, 11.40% { transform: translateY(0); }
+  14.29%, 25.69% { transform: translateY(-2em); }
+  28.57%, 39.97% { transform: translateY(-4em); }
+  42.86%, 54.26% { transform: translateY(-6em); }
+  57.14%, 68.54% { transform: translateY(-8em); }
+  71.43%, 82.83% { transform: translateY(-10em); }
+  85.71%, 97.11% { transform: translateY(-12em); }
+  100% { transform: translateY(-14em); }
 }
 
 /* The facts: three glass tiles side by side - icon, label, then the value. */

@@ -397,7 +397,7 @@ export default function ExperienceClient() {
           <p className="xp-kicker">My professional journey</p>
           <h1 id="xp-h1" className="xp-big"><span className="xp-plain">Work</span> <span className="xp-glow">Experience</span></h1>
           <p className="xp-intro">
-            I&rsquo;ve been working professionally for a little over four years now, building all kinds of web products,
+            I&rsquo;ve been working as a UI/UX engineer and designer in Sri Lanka for a little over four years now, building all kinds of web products,
             from learning platforms and social apps to online games. Some roles sharpened my front-end skills, some pushed
             my UI/UX thinking further, and a lot of them taught me how to work well with developers, testers and product
             people who all see a project from a different angle.

@@ -17,7 +17,7 @@ export const personGraph = {
       familyName: 'Edirisinghe',
       url: `${SITE_URL}/`,
       image: SITE_URL + PERSON.image,
-      jobTitle: PERSON.jobTitle,
+      jobTitle: PERSON.occupations,
       description: PERSON.description,
       hasOccupation: PERSON.occupations.map((name) => ({ '@type': 'Occupation', name, occupationLocation: { '@type': 'Country', name: PERSON.country } })),
       email: `mailto:${PERSON.email}`,
@@ -26,6 +26,7 @@ export const personGraph = {
       alumniOf: { '@type': 'CollegeOrUniversity', name: PERSON.alumniOf },
       worksFor: PERSON.worksFor.map((name) => ({ '@type': 'Organization', name })),
       knowsAbout: PERSON.knowsAbout,
+      makesOffer: PERSON.services.map((name) => ({ '@type': 'Offer', itemOffered: { '@type': 'Service', name, areaServed: [{ '@type': 'Country', name: PERSON.country }, 'Worldwide'] } })),
       sameAs: PERSON.sameAs,
     },
     {

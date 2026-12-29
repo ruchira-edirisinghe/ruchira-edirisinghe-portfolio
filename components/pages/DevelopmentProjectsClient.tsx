@@ -424,7 +424,7 @@ export default function DevelopmentProjectsClient() {
           <p className="section-label">Digital Craft</p>
           <h1 className="page-title">Development Projects</h1>
           <p className="pj-intro">
-            Here you&apos;ll find the things I&apos;ve designed and built over the years. There are UI/UX case studies
+            Here you&apos;ll find the things I&apos;ve designed and built from Sri Lanka over the years. There are UI/UX case studies
             that walk through my research and design process, full-stack apps that people are using today, and browser
             games you can jump into and play right now.
           </p>

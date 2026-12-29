@@ -7,7 +7,7 @@ import HomeClient from '@/components/HomeClient';
 export const metadata: Metadata = pageMeta('/home/', {
   title: 'UI/UX Designer & Engineer in Sri Lanka - Ruchira Edirisinghe',
   description:
-    'The portfolio of Ruchira Edirisinghe, a UI/UX designer, engineer and game developer in Sri Lanka. See his product design, web and mobile UI/UX work, development projects and games.',
+    'The portfolio of Ruchira Edirisinghe, a Sri Lankan UI/UX designer, UX engineer, game developer and vibe coder working worldwide. See his web and mobile UI/UX work, apps and games.',
 });
 
 export default function HomePage() {
