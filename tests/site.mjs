@@ -18,7 +18,7 @@ for (const p of pages) {
   if (p === home) { if (!h.includes('id="gate"') || !h.includes(`href="${base}/home/"`)) say(p, 'the start screen is missing'); }
   else { if (/world\/code\//.test(h)) say(p, 'loads the 3D world'); if (new RegExp(`<a [^>]*href="${base}/"`).test(h)) say(p, 'a home link leads to the 3D world instead of /home/'); }
 }
-for (const f of ['home/index.html', '404.html', 'sitemap.xml', 'robots.txt', '_headers', 'world/data.json', 'world/letters.json', 'world/og.jpg']) if (!existsSync(join(root, f))) bad.push(`${f} is missing`);
+for (const f of ['home/index.html', '404.html', 'sitemap.xml', 'robots.txt', 'favicon.ico', '_headers', 'world/data.json', 'world/letters.json', 'world/og.jpg']) if (!existsSync(join(root, f))) bad.push(`${f} is missing`);
 const map = readFileSync(join(root, 'sitemap.xml'), 'utf8'); for (const [, u] of map.matchAll(/<loc>https?:\/\/[^/]+([^<]*)/g)) if (!existsSync(file(u))) bad.push(`the sitemap lists ${u}`);
 // what search engines read
 const titles = new Map(), at = (p) => p.slice(root.length).replace(/\\/g, '/').replace(/index\.html$/, '');
