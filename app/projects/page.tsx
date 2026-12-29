@@ -6,7 +6,7 @@ import ProjectsHubClient from '@/components/pages/ProjectsHubClient';
 import CrumbJsonLd from '@/components/CrumbJsonLd';
 
 export const metadata: Metadata = pageMeta('/projects/', {
-  title: 'Projects - Ruchira Edirisinghe',
+  title: 'UI/UX, Web & Game Projects - Ruchira Edirisinghe, Sri Lanka',
   description:
     'Explore the work of Ruchira Edirisinghe, from UI/UX case studies and full-stack web products to games and graphic design projects.',
 });

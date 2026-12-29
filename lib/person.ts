@@ -19,6 +19,7 @@ export const personGraph = {
       image: SITE_URL + PERSON.image,
       jobTitle: PERSON.jobTitle,
       description: PERSON.description,
+      hasOccupation: PERSON.occupations.map((name) => ({ '@type': 'Occupation', name, occupationLocation: { '@type': 'Country', name: PERSON.country } })),
       email: `mailto:${PERSON.email}`,
       nationality: { '@type': 'Country', name: PERSON.country },
       address: { '@type': 'PostalAddress', addressCountry: 'LK' },

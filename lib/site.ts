@@ -29,6 +29,7 @@ export const PERSON = {
   email: 'hello@ruchiraedirisinghe.com',
   image: '/Images/mynew.png?v=2',
   country: 'Sri Lanka',
+  occupations: ['UI/UX Engineer', 'UI/UX Designer', 'Game Developer', 'Graphic Designer'],
   alumniOf: 'University of Plymouth',
   worksFor: ['FunExtreme Technology LLC', 'Techwire Lanka'],
   knowsAbout: [
