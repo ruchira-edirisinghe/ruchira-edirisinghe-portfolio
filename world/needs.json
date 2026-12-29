@@ -57,10 +57,7 @@
   "/world/img/door-site.webp",
   "/world/img/door-world.webp",
   "/world/img/moon.webp",
-  "/world/img/projects/dons-verdict/cover-thumb.webp",
-  "/world/img/projects/glacier-glide/cover-thumb.webp",
   "/world/img/projects/mergio/cover-thumb.webp",
-  "/world/img/projects/void-armada/cover-thumb.webp",
   "/world/m/armchair.glb",
   "/world/m/bust.glb",
   "/world/m/candleh.glb",
@@ -98,7 +95,9 @@
   "/world/t/marble_01_n.webp",
   "/world/t/medieval_blocks_02_a.webp",
   "/world/t/medieval_blocks_02_d.webp",
-  "/world/t/medieval_blocks_02_n.webp"
+  "/world/t/medieval_blocks_02_n.webp",
+  "/world/v/intro.webp",
+  "/world/v/reel.webp"
  ],
  "sea": [
   "/world/img/door-site.webp",
