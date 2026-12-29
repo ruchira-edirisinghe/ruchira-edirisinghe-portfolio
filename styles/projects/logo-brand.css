@@ -664,3 +664,6 @@ body:has(.lb) { overflow-x: clip; }
 .lb-world .lb-photo, .lb-desk .lb-photo { aspect-ratio: 16 / 9; height: auto; }
 .ap-stage:has(.lb-photo) { background: #0c0d17; }
 .ap-stage .lb-art.ap-solo { width: 56%; height: 56%; }
+
+/* The smallest phones: wide brand fonts must still fit a heading. */
+@media (max-width: 350px) { .lb .lb-sec-head h2 { font-size: 20px; } }
