@@ -105,6 +105,19 @@ export class Board {
   get stance() { return this.kind === 'snow' ? 'SkiStand' : this.sat ? 'Rug' : 'Ride'; }
   /** Nobody stands on a flying carpet. */
   private get sat() { return this.kind === 'wheels' && this.skin === 'carpet'; }
+  /** Where a parked board lies seen from `p`: how far along it, how far to the side, and its deck there. Nothing if it is ridden or far off. */
+  private lie(p: { x: number; z: number }) {
+    const o = this.o, dx = p.x - o.position.x, dz = p.z - o.position.z; if (this.on || !o.parent || dx * dx + dz * dz > 6) return null; const snow = this.kind === 'snow', [a, b, r] = this.size; F.set(snow ? 0 : 1, 0, snow ? 1 : 0).applyQuaternion(o.quaternion); N1.set(0, 1, 0).applyQuaternion(o.quaternion); const l = Math.hypot(F.x, F.z) || 1, fx = F.x / l, fz = F.z / l;
+    return { fx, fz, u: dx * fx + dz * fz, v: dx * fz - dz * fx, a, b, r: snow ? .4 : r, top: snow ? o.position.y + POLE : o.position.y + DECK - (dx * N1.x + dz * N1.z) / N1.y };
+  }
+  /** The deck of a parked board under somebody who jumped onto it. */
+  deck(x: number, z: number, y: number) { const q = this.kind === 'snow' ? null : this.lie({ x, z }); return q && q.u < q.a + .1 && q.u > -q.b - .1 && Math.abs(q.v) < q.r + .1 && y > (q.top + this.g.w.ground(x, z)) / 2 ? q.top : -Infinity; }
+  /** Keeps somebody `wide` across out of a parked board, moving them no further than `most` at a time. True if it was in the way. */
+  keep(p: T.Vector3, wide: number, most = 9) {
+    const q = this.lie(p); if (!q || p.y > (q.top + this.g.w.ground(p.x, p.z)) / 2 || p.y < q.top - 2) return false; const { u, v, a, b, r } = q, du = u - clamp(u, -b, a), dv = v - clamp(v, -r, r), d = Math.hypot(du, dv); if (d >= wide) return false; let nu = 0, nv = 0, deep = wide - d;
+    if (d > 1e-4) { nu = du / d; nv = dv / d; } else { const end = Math.min(a - u, u + b), side = r - Math.abs(v); if (side < end) { nv = Math.sign(v) || 1; deep += side; } else { nu = a - u < u + b ? 1 : -1; deep += end; } }
+    deep = Math.min(deep, most); p.x += (q.fx * nu + q.fz * nv) * deep; p.z += (q.fz * nu - q.fx * nv) * deep; return true;
+  }
   private up = 0; private ripple?: (t: number) => void; private far = 0;
   constructor(private g: Game, public kind: Ride, public skin: Skin = 'skate') { if (kind === 'wheels') { const d = deck(skin), S = SKINS[skin]; this.o = d.g; this.ripple = d.tick; this.up = S.up; this.wakes = S.trail ? [new Wake(kind, .2, S.trail.map((c) => new T.Color(c)))] : []; } else if (kind === 'snow') { this.o = new T.Group(); this.skis = [ski(), ski()]; this.poles = [pole(), pole()]; this.o.add(...this.skis, ...this.poles); this.wakes = [new Wake(kind, .1), new Wake(kind, .1)]; } else { const s = surfer(); this.o = s.g; this.prop = s.prop; this.motor = s.motor; this.wakes = [new Wake(kind)]; } { const [a, b, r] = this.size, f = a - r * .9, k = b - r * .9, c = .18; this.hull.push([f, r, 0], [-k, r, 0], [f * .55, r, 0], [-k * .55, r, 0]); if (r > .3) for (const s of [c - r, r - c]) this.hull.push([a - c, c, s], [c - b, c, s]); } this.o.rotation.order = 'YXZ'; for (const w of this.wakes) g.w.root.add(w.o); }
   /** The height the board rides at. */
@@ -113,7 +126,7 @@ export class Board {
   mount(on: boolean, quiet = false) {
     if (on === this.on) return; const g = this.g, p = g.player, a = p.actor!; this.on = on; a.busy = 0; this.w = this.roll = this.pitch = this.bank = 0; this.kick = -1; this.gas = 0;
     if (on) { a.root.add(this.o); this.o.position.set(0, 0, 0); this.o.quaternion.identity(); this.o.traverse((x) => x.layers.enable(1)); p.pos.y = quiet ? this.base(p.pos.x, p.pos.z, p.pos.y) : p.pos.y; a.play(this.stance, quiet ? 0 : .2); this.drone = g.sound.drone(this.kind === 'wheels' ? SKINS[this.skin].sound : this.kind); if (!quiet) { p.vel.y = 2.2; p.air = true; } }
-    else { const x = p.pos.x, z = p.pos.z, s = p.yaw; g.w.root.attach(this.o); const away = this.kind === 'snow' ? .95 : .4 + this.size[2]; let bx = 0, bz = 0, least = 1e9; for (const q of [away, -away]) { Q1.set(x + Math.cos(s) * q, p.pos.y, z - Math.sin(s) * q); const d = this.settleIn(Q1, Math.sin(s), Math.cos(s)); if (d < least - .02) { least = d; bx = Q1.x; bz = Q1.z; } } this.o.position.set(bx, this.base(bx, bz, p.pos.y), bz); this.o.rotation.set(0, this.kind === 'snow' ? s : s - Math.PI / 2, 0); this.o.position.y += this.up; this.far = this.o.position.y; if (this.kind === 'water') this.beach(); if (this.kind === 'snow') this.rack(); this.drone?.stop(); this.drone = undefined; p.vel.multiplyScalar(.3); a.play('Idle', .25); }
+    else { const x = p.pos.x, z = p.pos.z, s = p.yaw; g.w.root.attach(this.o); const away = this.kind === 'snow' ? .95 : .5 + this.size[2]; let bx = 0, bz = 0, least = 1e9; for (const q of [away, -away]) { Q1.set(x + Math.cos(s) * q, p.pos.y, z - Math.sin(s) * q); const d = this.settleIn(Q1, Math.sin(s), Math.cos(s)); if (d < least - .02) { least = d; bx = Q1.x; bz = Q1.z; } } this.o.position.set(bx, this.base(bx, bz, p.pos.y), bz); this.o.rotation.set(0, this.kind === 'snow' ? s : s - Math.PI / 2, 0); this.o.position.y += this.up; this.far = this.o.position.y; if (this.kind === 'water') this.beach(); if (this.kind === 'snow') this.rack(); this.drone?.stop(); this.drone = undefined; p.vel.multiplyScalar(.3); a.play('Idle', .25); }
     p.lean = p.tilt = 0; if (!quiet) { g.sound.hit(on ? 'jump' : this.kind === 'water' ? 'splash' : 'land', { k: .7 }); this.spray(8, 1); }
   }
   /** The skis side by side in the snow with the poles stuck in beside them. */
