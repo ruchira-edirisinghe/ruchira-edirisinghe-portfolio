@@ -3,7 +3,7 @@ import { clamp } from './kit';
 
 /** A place that gives light. It costs nothing by itself: the few nearest ones are lent a real light. */
 export class Lamp extends T.Object3D {
-  isLamp = true; color: T.Color;
+  isLamp = true; color: T.Color; /** Whether the air around it is lit too. */ halo = true;
   constructor(color: T.ColorRepresentation, public intensity = 1, public distance = 14, public decay = 2) { super(); this.color = new T.Color(color); }
 }
 interface Slot { l: T.PointLight; from: Lamp | null; k: number }
