@@ -120,13 +120,13 @@
       "permanent": false
     },
     {
-      "source": "/projects/web",
+      "source": "/projects/web/coin-duel/",
       "destination": "/projects/development/",
       "permanent": true
     },
     {
-      "source": "/projects/web/:path*",
-      "destination": "/projects/development/:path*",
+      "source": "/projects/web/:path(.*)",
+      "destination": "/projects/development/:path",
       "permanent": true
     }
   ]
