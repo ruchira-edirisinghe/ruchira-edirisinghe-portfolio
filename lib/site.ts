@@ -46,6 +46,8 @@ export const PERSON = {
     'Graphic Design',
     'Computer Security',
   ],
+  /** What can be hired for, anywhere in the world. */
+  services: ['UI/UX design', 'UX engineering', 'Game development', 'Web and app development', 'Creative and graphic design'],
   // Profiles that are Ruchira's own - this is the `sameAs` list Google uses to
   // tie the site and the social accounts to one person.
   sameAs: [

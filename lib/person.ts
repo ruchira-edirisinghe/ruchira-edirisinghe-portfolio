@@ -26,6 +26,7 @@ export const personGraph = {
       alumniOf: { '@type': 'CollegeOrUniversity', name: PERSON.alumniOf },
       worksFor: PERSON.worksFor.map((name) => ({ '@type': 'Organization', name })),
       knowsAbout: PERSON.knowsAbout,
+      makesOffer: PERSON.services.map((name) => ({ '@type': 'Offer', itemOffered: { '@type': 'Service', name, areaServed: [{ '@type': 'Country', name: PERSON.country }, 'Worldwide'] } })),
       sameAs: PERSON.sameAs,
     },
     {
