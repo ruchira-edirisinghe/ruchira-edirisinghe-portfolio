@@ -22,6 +22,9 @@ export const CREDITS: { title: string; note?: string; list: Credit[] }[] = [
     sound('Beach Ocean Waves', 'jasinski', 'beach-ocean-waves'), sound('Windy ambient noise', 'Some Weirdo', 'windy-ambient-noise'), sound('Space Winds', 'aquinn', 'space-winds'), sound('Fireplace Sound loop', 'PagDev', 'fireplace-sound-loop'), sound('Fire Crackling and Bicycle Horn', 'AntumDeluge', 'fire-crackling'),
     sound('Racing car engine sound loops', 'domasx2', 'racing-car-engine-sound-loops'), sound('Typewriter sounds', 'Cassie-OrbitGames', 'typewriter-sounds'),
   ] },
+  { title: 'Games on the walls', note: 'The covers in the gaming room are there because I like the games. None of their makers had a part in this site.', list: [
+    { what: 'Cover art of the games on the posters and boxes', who: 'Their publishers, among them Rockstar Games, Riot Games, NetEase Games and Marvel, IO Interactive and Sony Interactive Entertainment', how: 'All rights reserved', url: '' },
+  ] },
   { title: 'Lettering', list: [
     { what: 'GC Epic Pro', who: 'Glyphonic', how: 'All rights reserved', url: '' },
     { what: 'Burgundia', who: 'Måns Grebäck', how: 'Personal use version', url: 'https://www.mansgreback.com' },

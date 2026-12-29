@@ -10,6 +10,7 @@ import { esc } from '../ui';
 import { tiles } from './fun';
 import { rig } from './rig';
 import { books } from './props';
+import { games, onAir, type Poster } from './games';
 
 /* The third door in the library: a round room under an eclipse, where the
    channel lives. Five windows look out on five places to watch it. */
@@ -56,7 +57,7 @@ type Mats = Record<'stone' | 'wood' | 'wood2' | 'marble' | 'gold' | 'brass' | 'r
 export async function den(w: World, g: Game, m: Mats) {
   const { x: X, z: Z, r: R } = DEN, D = g.ui.data, ch: Channel[] = D.about.channels, G = new T.Group(), k = new Kit(G), r = rnd(77), { stone, wood, wood2, marble, gold, brass, dark, candle } = m; w.root.add(G);
   const n = 20, B = R * Math.tan(Math.PI / n) * 2, ang = (i: number) => Math.PI / 2 + i / n * TAU, spot = (i: number, d: number, o = 0): [number, number] => { const a = ang(i); return [X + Math.sin(a) * d + Math.cos(a) * o, Z + Math.cos(a) * d - Math.sin(a) * o]; }, near = (d: number) => Math.hypot(g.player.pos.x - X, g.player.pos.z - Z) < R + d;
-  const ember = glow('#ff7a1e', 2.4), amber = glow('#ffb13a', 2), violet = glow('#9a5cff', 1.9), floor = pbr('marble_01', 4.5, { color: '#6a5f78' });
+  const ember = glow('#ff7a1e', 2.4), amber = glow('#ffb13a', 2), violet = glow('#9a5cff', 1.9), strip = glow('#ff0a14', 1.1), floor = pbr('marble_01', 4.5, { color: '#6a5f78' });
   const link = (c: Channel, cls: string, t: string) => `<a class="${cls}" href="${esc(c.href)}" target="_blank" rel="noopener">${esc(t)}</a>`, logo = (c: Channel, s = 20) => `<svg viewBox="${c.id === 'kick' ? '0 0 512 512' : '0 0 24 24'}" width="${s}" height="${s}" style="fill:${c.color};stroke:none" aria-hidden="true"><path d="${BRAND[c.id]}"/></svg>`;
   const rest = (skip = '') => `<ul class="p-chan${skip ? '' : ' many'}" style="--cols:${skip ? 2 : 5}">${ch.filter((c) => c.id !== skip).map((c) => `<li style="--b:${c.color}"><a href="${esc(c.href)}" target="_blank" rel="noopener"><b>${esc(c.name)}</b><span>${esc(c.stat)} ${esc(c.unit)}</span>${logo(c)}</a></li>`).join('')}</ul>`;
 
@@ -67,7 +68,7 @@ export async function den(w: World, g: Game, m: Mats) {
   const runes = ([[true, '#ff8a2a', 7, .05], [false, '#9a6cff', 7, -.03]] as [boolean, string, number, number][]).map(([inner, c, s, v]) => { const o = new T.Mesh(new T.PlaneGeometry(s * 2, s * 2).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map: rune(inner), color: new T.Color(c).multiplyScalar(1.5), transparent: true, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false })); o.position.set(X, inner ? .022 : .02, Z); G.add(o); return { o, v, c: new T.Color(c) }; });
 
   /* the walls: books, five windows, two wide screens, and two plain ones for the desk and the machines */
-  const WINDOW: Record<number, number> = { 10: 0, 7: 1, 4: 2, 13: 3, 16: 4 }, SCREEN = [8, 9, 11, 12, 14, 15], shelves: { x: number; y: number; z: number; ry: number; w: number }[] = [], sh = new T.Shape(); sh.moveTo(-1.45, 0); sh.lineTo(1.45, 0); sh.lineTo(1.45, 2.9); sh.quadraticCurveTo(1.3, 4.1, 0, 4.8); sh.quadraticCurveTo(-1.3, 4.1, -1.45, 2.9); sh.closePath();
+  const WINDOW: Record<number, number> = { 10: 0, 7: 1, 4: 2, 13: 3, 16: 4 }, SCREEN = [8, 9, 11, 12, 14, 15], shelves: { x: number; y: number; z: number; ry: number; w: number }[] = [], boxes: typeof shelves = [], posters: Poster[] = [], sh = new T.Shape(); sh.moveTo(-1.45, 0); sh.lineTo(1.45, 0); sh.lineTo(1.45, 2.9); sh.quadraticCurveTo(1.3, 4.1, 0, 4.8); sh.quadraticCurveTo(-1.3, 4.1, -1.45, 2.9); sh.closePath();
   const pane = new T.ShapeGeometry(sh, 24), edge = new T.TubeGeometry(new T.CatmullRomCurve3(sh.getSpacedPoints(110).map((p) => new T.Vector3(p.x, p.y, 0)), true), 220, .075, 10, true), wall = new T.Shape(); wall.moveTo(-B / 2, 0); wall.lineTo(B / 2, 0); wall.lineTo(B / 2, 5.1); wall.lineTo(-B / 2, 5.1); wall.closePath(); wall.holes.push(new T.Path(sh.getPoints(20))); const surround = new T.ExtrudeGeometry(wall, { depth: .3, bevelEnabled: false });
   const swirl = (c: string, seed: number) => new T.ShaderMaterial({ uniforms: { t: { value: seed * 9 }, c: { value: new T.Color(c) }, near: { value: 0 }, nT: PAINTED }, vertexShader: 'varying vec2 p;void main(){p=position.xy-vec2(0.,2.35);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: `varying vec2 p;uniform float t,near;uniform vec3 c;${LOOKUP}${NOISE}
     void main(){float r=length(p*vec2(1.,.72)),a=atan(p.y,p.x);float s=a+log(r+.12)*2.3-t*.22;vec2 q=vec2(cos(s),sin(s))*(r*1.5+.4);float n=fbmT(q*2.2+t*.05),m=fbmT(q*4.6-t*.07+9.);float arm=smoothstep(.36,.78,n)*(.45+m);vec3 k=mix(c,vec3(1.,.93,.86),smoothstep(.75,1.25,arm+m*.4)*.6);vec3 o=mix(c*.05+vec3(.012,.006,.03),k,arm*.85);o+=c*exp(-r*r*2.4)*(.5+near*.7);
@@ -83,9 +84,14 @@ export async function den(w: World, g: Game, m: Mats) {
     k.box(stone, B, 7.6, .6, x, 0, z, a); const [bx, bz] = spot(i, R - .12);
     if (SCREEN.includes(i)) { k.box(wood, B - .3, 1.15, .2, bx, 0, bz, a); k.box(gold, B - .3, .05, .24, bx, 1.15, bz, a); continue; }
     if (i === 2 || i === 18) { k.box(wood, B - .6, 1.2, .16, bx, 0, bz, a); k.box(gold, B - .6, .05, .2, bx, 1.2, bz, a); continue; }
-    k.box(dark, B - .3, 5, .05, ...((q) => [q[0], 0, q[1]] as [number, number, number])(spot(i, R + .02)), a); for (let y = 0; y < 8; y++) { k.box(wood2, B - .5, .05, .6, bx, .3 + y * .6, bz, a); if (y < 7) shelves.push({ x: spot(i, R - .16)[0], y: .35 + y * .6, z: spot(i, R - .16)[1], ry: a + Math.PI, w: B - .75 }); } k.box(wood, B - .5, .3, .7, bx, 5, bz, a);
+    k.box(dark, B - .3, 5, .05, ...((q) => [q[0], 0, q[1]] as [number, number, number])(spot(i, R + .02)), a); for (let y = 0; y < 8; y++) { k.box(wood2, B - .5, .05, .6, bx, .3 + y * .6, bz, a); if (y < 7) (i === 1 || i === 3 ? boxes : shelves).push({ x: spot(i, R - .16)[0], y: .35 + y * .6, z: spot(i, R - .16)[1], ry: a + Math.PI, w: B - .75 }); } k.box(wood, B - .5, .3, .7, bx, 5, bz, a);
+    /* the two beside the desk hold games, with a line of light under every board */ if (i === 1 || i === 3) for (let y = 1; y < 8; y++) k.box(strip, B - .56, .014, .014, spot(i, R - .4)[0], .285 + y * .6, spot(i, R - .4)[1], a);
   }
   await w.rest(); G.add(books(shelves, 31, ['#4a2a68', '#7a3420', '#a8622a', '#2c2f5e', '#6a2444', '#c89a5a']));
+
+  /* the games: in boxes, and hung wherever there was wall left. Seven round the desk, the rest in turn */
+  { const hang = (i: number, o: number, y: number, h: number, game: number) => { const [x, z] = spot(i, R - .03, o); posters.push({ x, y, z, ry: ang(i) + Math.PI, h, game }); }; let n = 8; const more = () => (n += 5); for (const [o, y, q] of [[1.23, 3.2, 0], [-1.23, 3.2, 1], [1.23, 4.55, 2], [-1.23, 4.55, 3], [1.23, 5.9, 4], [-1.23, 5.9, 6], [0, 6.1, 5]]) hang(2, o, y, 1.24, q);
+    for (const y of [3.2, 4.78, 6.3]) for (const o of [-1.1, 0, 1.1]) hang(18, o, y, y > 6 ? 1.3 : 1.46, more()); for (const i of [1, 3, 5, 6, 17, 19]) for (const o of [-1.1, 0, 1.1]) hang(i, o, 6.24, 1.5, more()); for (const i of SCREEN) for (const o of [-.95, 0, .95]) hang(i, o, 6.44, 1.16, more()); await w.rest(); G.add(games(boxes, posters)); }
 
   /* three screens, each across two walls: the channel's own opening, and its clips, short and long, on two reels without an end */
   await w.rest(); { const VERT = 'varying vec2 p;uniform vec2 size;void main(){p=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', SW = 6.6, SH = SW * 9 / 16, Y = 3.68, intro = film('/world/v/intro.mp4'), reel = film('/world/v/reel.mp4'), tube = film('/world/v/tube.mp4'), still = { value: null as T.Texture | null }, sheet = { value: null as T.Texture | null }, wide = { value: null as T.Texture | null }; for (const [url, q] of [['/world/v/intro.webp', still], ['/world/v/reel.webp', sheet], ['/world/v/tube.webp', wide]] as const) q.value = texture(url, false);
@@ -146,8 +152,8 @@ export async function den(w: World, g: Game, m: Mats) {
 
   /* the desk where it is made */
   await w.rest(); const ships = attract('ships'), bricks = attract('bricks'), play = (t: T.Texture, W: number, H: number) => new T.Mesh(new T.PlaneGeometry(W, H), new T.MeshBasicMaterial({ map: t, color: new T.Color(1.5, 1.5, 1.5), toneMapped: false }));
-  let desk: ReturnType<typeof rig>; { const i = 2, a = ang(i), ry = a + Math.PI, at = (o: number, d: number): [number, number] => spot(i, R - 1.35 + d, o), [dx, dz] = at(0, 0); desk = rig(w, G, { x: dx, z: dz, ry }, { wood, wood2, gold, brass }, D.projects.mergio.cover); w.box(dx, dz, 3.7, 1.16, a, 2.2); w.circle(desk.chair.x, desk.chair.z, .46);
-    G.add(w.sign([{ t: 'On air', s: 190, f: 'Epic Pro', w: 400, c: '#ff6a4a' }], 1.7, .56, ...((q) => [q[0], 3.1, q[1]] as [number, number, number])(spot(i, R - .1)), ry, { k: 2, bg: '#1b0c12', radius: 60, border: '#ff6a4a' })); w.point('#ff9a5a', 22, ...((q) => [q[0], 2.2, q[1]] as [number, number, number])(at(0, -.9)), 8);
+  let desk: ReturnType<typeof rig>, air: ReturnType<typeof onAir>; { const i = 2, a = ang(i), ry = a + Math.PI, at = (o: number, d: number): [number, number] => spot(i, R - 1.35 + d, o), [dx, dz] = at(0, 0); desk = rig(w, G, { x: dx, z: dz, ry }, { wood, wood2, gold, brass }, D.projects.mergio.cover); w.box(dx, dz, 3.7, 1.16, a, 2.2); w.circle(desk.chair.x, desk.chair.z, .46);
+    { const [x, z] = spot(i, R - .04); air = onAir(G, { x, z, ry }); } w.point('#ff6a48', 22, ...((q) => [q[0], 2.2, q[1]] as [number, number, number])(at(0, -.9)), 8);
     const [ix, iz] = at(-1.75, -1.15); w.item('desk', 'The streaming desk', 'Look over', ix, iz, () => { g.sound.hit('blip'); g.ui.talk('The streaming desk', 'Still warm', ['The wide screen is for the game. The tall one is for everything else.', 'The chat on the tall screen is Mergio. I built it, because five platforms should not need five windows.'], [{ label: 'See Mergio', run: () => g.ui.project('mergio') }]); }, { r: 2.1, top: 2 }); }
 
   /* two machines that will not stop playing */
@@ -164,5 +170,5 @@ export async function den(w: World, g: Game, m: Mats) {
 
   await k.settle(() => w.rest());
   G.traverse((o) => (o.userData.room = 'ZENITRON GAMING'));
-  let wait = 0; w.tick.push((dt, t) => { if (!near(26)) return; desk.tick(t); sky.uniforms.t.value = corona.uniforms.t.value = t; for (const q of runes) { q.o.rotation.y += dt * q.v; (q.o.material as T.MeshBasicMaterial).color.copy(q.c).multiplyScalar(1.15 + Math.sin(t * 1.3 + q.v * 60) * .3); } for (const q of orbits) q.O.rotation.y += dt * q.v; pad.position.y = 2.5 + Math.sin(t * .9) * .1; pad.rotation.set(-.16 + Math.sin(t * .6) * .05, t * .35, 0); const c = g.cam.position; face.rotation.y = Math.atan2(c.x - X, c.z - Z); face.position.y = 5.6 + Math.sin(t * .7) * .07; if (near(3) && (wait += dt) > .05) { ships.step(Math.min(wait, .1)); bricks.step(Math.min(wait, .1)); wait = 0; } });
+  let wait = 0; w.tick.push((dt, t) => { if (!near(26)) return; desk.tick(t); air(t); sky.uniforms.t.value = corona.uniforms.t.value = t; for (const q of runes) { q.o.rotation.y += dt * q.v; (q.o.material as T.MeshBasicMaterial).color.copy(q.c).multiplyScalar(1.15 + Math.sin(t * 1.3 + q.v * 60) * .3); } for (const q of orbits) q.O.rotation.y += dt * q.v; pad.position.y = 2.5 + Math.sin(t * .9) * .1; pad.rotation.set(-.16 + Math.sin(t * .6) * .05, t * .35, 0); const c = g.cam.position; face.rotation.y = Math.atan2(c.x - X, c.z - Z); face.position.y = 5.6 + Math.sin(t * .7) * .07; if (near(3) && (wait += dt) > .05) { ships.step(Math.min(wait, .1)); bricks.step(Math.min(wait, .1)); wait = 0; } });
 }
