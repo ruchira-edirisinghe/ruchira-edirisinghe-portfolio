@@ -367,7 +367,7 @@ main.ct { overflow-x: clip; }
 /* A phone on its side: words and figure stay next to each other, so the first
    screen is not the figure's top half alone. */
 @media (min-width: 561px) and (max-width: 900px) and (max-height: 500px) {
-  .ct-hero { grid-template-columns: 1.35fr 0.65fr; gap: 24px; text-align: left; }
+  .ct-hero { grid-template-columns: 1.35fr 0.65fr; gap: 24px; align-items: start; text-align: left; }
   .ct-hero-art { order: 0; }
   .ct-3d-desk { width: 100%; margin: 0; }
   .ct-intro { margin-inline: 0; }
