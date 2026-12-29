@@ -18,6 +18,7 @@ export class Bodies {
   update(dt: number) {
     const g = this.g, w = g.w, A = w.actors, p = g.player; for (const a of A) if (a.ready) a.r ||= girth(a);
     for (let i = 0; i < A.length; i++) { const a = A[i]; if (!a.ready || a.s.bob) continue; for (let j = i + 1; j < A.length; j++) { const b = A[j]; if (!b.ready || b.s.bob) continue; const P = a.root.position, Q = b.root.position, dx = Q.x - P.x, dz = Q.z - P.z, m = a.r + b.r, q = dx * dx + dz * dz; if (q > m * m || q < 1e-6 || Math.abs(P.y - Q.y) > 1.4) continue; const d = Math.sqrt(q), k = (m - d) * 6; if (!a.fixed) a.shove(-dx / d * k + dz / d * .4, -dz / d * k - dx / d * .4); if (!b.fixed) b.shove(dx / d * k - dz / d * .4, dz / d * k + dx / d * .4); } }
+    const B = g.board; if (B && !B.on) for (const a of A) if (a.ready && !a.s.bob && !a.fixed) { const P = a.root.position; W.copy(P); if (B.keep(W, a.r)) { const x = (W.x - P.x) * 6, z = (W.z - P.z) * 6; a.shove(x - z * .4, z + x * .4); } }
     if (g.mode !== 'play') return; const mine = g.board?.on ? .5 : .4; this.hull = g.board?.on ? g.board.hull : []; let hit = false;
     for (const a of A) if (a.ready && !a.s.bob) hit = this.meet(a.root.position, a.r + mine, a.human ? 2 : a.size.y, 0, a.fixed ? undefined : (x, z) => a.shove(x, z), a, dt) || hit;
     for (const b of w.bodies) hit = this.meet(b.p, b.r + mine, b.h ?? 2, b.half ?? 0, b.push, b, dt) || hit;

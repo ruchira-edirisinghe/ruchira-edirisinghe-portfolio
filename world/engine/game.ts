@@ -124,7 +124,7 @@ export class Game {
     if (this.dropTier) { this.dropTier = false; const less = TIERS[this.q === TIERS.high ? 'medium' : 'low']; if (this.auto) this.tier = this.q === TIERS.high ? 'medium' : 'low'; this.q = less; this.post(); this.relax(0); } else this.relax(Math.max(0, this.spare - 1));
     if (w.late) { w.late = false; void w.phys.start(); }
     this.w = w; this.scene.add(w.root); this.look(); this.sound.play(w.mood);
-    const s = (at && w.arrivals[at]) || (from && w.arrivals[from]) || w.spawn; this.stand(s.x, s.z, s.yaw); this.focus = null; this.goal = null; this.route ??= new Route(w); if (this.route.w !== w) this.route = new Route(w); this.lead(null); if (this.mode !== 'gate') this.equip(); w.lamps?.update(this.player.pos, 0, true);
+    const s = (at && w.arrivals[at]) || (from && w.arrivals[from]) || w.spawn; this.stand(s.x, s.z, s.yaw); this.focus = null; this.goal = null; this.route ??= new Route(w); if (this.route.w !== w) this.route = new Route(w); this.route.shut = (x, z) => !!this.board?.keep(SPOT.set(x, w.ground(x, z), z), SUIT); this.lead(null); if (this.mode !== 'gate') this.equip(); w.lamps?.update(this.player.pos, 0, true);
     this.camera(1); this.draw(0); this.ui?.enter(w); this.frames = 0; this.ft = []; this.rest = 0; this.quiet = -1.5;
   }
   /** Puts the visitor somewhere, standing still. */
@@ -234,7 +234,7 @@ export class Game {
   }
   /** Held up by something slim, the visitor is eased past it on whichever side is free. False if there is no way past. */
   slip(fx: number, fz: number, by: number, reach: number) {
-    const p = this.player, w = this.w, free = (x: number, z: number, off: number) => { SPOT.set(x, p.pos.y, z); w.collide(SPOT, SUIT, HEAD); return Math.hypot(SPOT.x - x, SPOT.z - z) < off && w.floor(x, z, p.pos.y) < p.pos.y + .62; };
+    const p = this.player, w = this.w, free = (x: number, z: number, off: number) => { SPOT.set(x, p.pos.y, z); w.collide(SPOT, SUIT, HEAD); this.board?.keep(SPOT, SUIT); return Math.hypot(SPOT.x - x, SPOT.z - z) < off && w.floor(x, z, p.pos.y) < p.pos.y + .62; };
     for (const side of [this.slid, -this.slid]) { const sx = fz * side, sz = -fx * side; if (![.45, .7, .95].some((o) => free(p.pos.x + sx * o + fx * reach, p.pos.z + sz * o + fz * reach, .04)) || !free(p.pos.x + sx * by, p.pos.z + sz * by, by * .6)) continue; p.pos.copy(SPOT); this.slid = side; return true; }
     return false;
   }
@@ -242,7 +242,7 @@ export class Game {
   /** Moves the visitor by their velocity, round whatever is in the way. */
   slide(dt: number) {
     const p = this.player, V = p.vel, w = this.w;
-    if (p.speed > .02) { const n = Math.max(1, Math.ceil(p.speed * dt / .15)); for (let i = 0; i < n; i++) { const x = p.pos.x, z = p.pos.z; p.pos.x += V.x * dt / n; p.pos.z += V.z * dt / n; w.collide(p.pos, SUIT, HEAD); if (w.floor(p.pos.x, p.pos.z, p.pos.y) > p.pos.y + .62) { p.pos.x = x; p.pos.z = z; V.x *= .2; V.z *= .2; break; } const mx = p.pos.x - x, mz = p.pos.z - z, m = Math.hypot(mx, mz), e = p.speed * dt / n; if (m < e * .97) { if (m < e * .85 && this.slip(V.x / p.speed, V.z / p.speed, Math.max(e * .8, 2.4 * dt / n), .6)) { V.x *= .97; V.z *= .97; } else { V.x = mx * n / dt; V.z = mz * n / dt; } } } }
+    if (p.speed > .02) { const n = Math.max(1, Math.ceil(p.speed * dt / .15)); for (let i = 0; i < n; i++) { const x = p.pos.x, z = p.pos.z; p.pos.x += V.x * dt / n; p.pos.z += V.z * dt / n; this.board?.keep(p.pos, SUIT, p.speed * dt / n + .03); w.collide(p.pos, SUIT, HEAD); if (w.floor(p.pos.x, p.pos.z, p.pos.y) > p.pos.y + .62) { p.pos.x = x; p.pos.z = z; V.x *= .2; V.z *= .2; break; } const mx = p.pos.x - x, mz = p.pos.z - z, m = Math.hypot(mx, mz), e = p.speed * dt / n; if (m < e * .97) { if (m < e * .85 && this.slip(V.x / p.speed, V.z / p.speed, Math.max(e * .8, 2.4 * dt / n), .6)) { V.x *= .97; V.z *= .97; } else { V.x = mx * n / dt; V.z = mz * n / dt; } } } }
   }
   /**
    * One step of the visitor. Speed is a real velocity that builds and fades, more
@@ -254,7 +254,7 @@ export class Game {
     const nx = Math.sin(dir), nz = Math.cos(dir), rise = l > .1 && !p.air ? clamp((w.ground(p.pos.x + nx * .5, p.pos.z + nz * .5) - w.ground(p.pos.x - nx * .5, p.pos.z - nz * .5)), -.7, .9) : 0; this.climb = lerp(this.climb, rise, ease(dt, 8)); const held0 = p.air ? 0 : w.phys.kick(p.pos, V, .36), want = l > .1 ? Math.min(l, 1) * (run ? p.top + (BOOST - p.top) * this.boost.k : 2.8) * (1 - Math.max(0, this.climb) * .42 - Math.min(0, this.climb) * .12) * (1 - held0) : 0, tx = Math.sin(dir) * want, tz = Math.cos(dir) * want, grip = (p.air ? 5 * (.4 + .6 * G) : want ? (run ? 15 + 5 * this.boost.k : 19) : 21) * (p.air ? 1 : GRIP[this.under()] ?? 1), ax = tx - V.x, az = tz - V.z, al = Math.hypot(ax, az), st = Math.min(al, grip * dt); if (al > 1e-4) { V.x += ax / al * st; V.z += az / al * st; }
     p.speed = Math.hypot(V.x, V.z); const y0 = p.yaw; if (this.turnRound > 0) { this.turnRound = p.speed > .25 ? 0 : this.turnRound - dt; if (this.turnRound < .9) p.yaw = turn(p.yaw, this.view.yaw, ease(dt, 5)); } { let q = p.speed > .25 ? (Math.atan2(V.x, V.z) - p.yaw) % (Math.PI * 2) : 0; if (q > Math.PI) q -= Math.PI * 2; if (q < -Math.PI) q += Math.PI * 2; p.spin = lerp(p.spin, clamp(q * (p.air ? 5 : 13), -13, 13), ease(dt, 24)); p.yaw += p.spin * dt; }
     this.slide(dt);
-    const gy = Math.max(w.floor(p.pos.x, p.pos.z, p.pos.y), w.phys.top(p.pos.x, p.pos.z, p.pos.y)); p.wish -= dt; p.coyote = p.air ? p.coyote - dt : .12; const held = k.has('Space'), up = p.air ? 0 : tr.launch(gy), ramp = p.air ? null : w.rampAt(p.pos.x, p.pos.z, p.pos.y);
+    const gy = Math.max(w.floor(p.pos.x, p.pos.z, p.pos.y), w.phys.top(p.pos.x, p.pos.z, p.pos.y), this.board?.deck(p.pos.x, p.pos.z, p.pos.y) ?? -Infinity); p.wish -= dt; p.coyote = p.air ? p.coyote - dt : .12; const held = k.has('Space'), up = p.air ? 0 : tr.launch(gy), ramp = p.air ? null : w.rampAt(p.pos.x, p.pos.z, p.pos.y);
     if (p.wish > 0 && p.coyote > 0 && this.mode === 'play') { V.y = 5.4 + up * .6; this.flung = up > 0; p.air = true; p.coyote = p.wish = 0; p.sv = 2.6; this.sound.hit('jump', { k: .8 }); this.dust(5); }
     else if (up) { V.y = up; this.flung = true; p.air = true; p.sv = 1.6; this.dust(6); }
     if (p.air) { V.y -= (V.y > 0 && held ? 12.5 : V.y > 0 ? 21 : 18) * G * dt; if (V.y > 0 && !held && G > .5 && !this.flung) V.y = Math.min(V.y, 3.4); p.pos.y += V.y * dt; if (p.pos.y <= gy) { const hit = -V.y; p.pos.y = gy; p.air = false; V.y = 0; p.sv = -Math.min(4.5, hit * .55); this.view.kick = Math.min(.16, hit * .016); this.sound.hit('land', { k: clamp(hit / 9, .2, 1) }); this.sound.step(this.under(), true); this.dust(Math.min(16, 4 + hit * 1.4)); } }
