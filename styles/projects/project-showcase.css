@@ -420,7 +420,7 @@ body:has(.gs-page) footer {
   transition: flex-grow 0.45s cubic-bezier(0.2, 0.8, 0.2, 1), transform 0.2s ease, box-shadow 0.2s ease;
 }
 .gs-ds-chip:hover { transform: translateY(-3px); }
-.gs-ds-chip.on { flex-grow: 3.2; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18), 0 10px 28px -10px rgba(0, 0, 0, 0.7); }
+.gs-ds-chip.on { flex-grow: 3.2; min-width: max-content; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18), 0 10px 28px -10px rgba(0, 0, 0, 0.7); }
 .gs-ds-chip:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
 .gs-ds-chip span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; transition: opacity 0.25s ease; }
 .gs-ds-chip-name { font-size: 13px; font-weight: 700; }
