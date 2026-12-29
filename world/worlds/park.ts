@@ -28,7 +28,7 @@ export function ramp(w: World, x: number, z: number, ry: number, m: Look, o: Sha
 /** A rail on posts. Heights are above the ground at each end. */
 export function rail(w: World, a: [number, number, number], b: [number, number, number], m: { pipe: T.Material; post: T.Material }, o: { name?: string; r?: number; abs?: boolean; posts?: number; foot?: number } = {}) {
   const k = w.kit, A = new T.Vector3(a[0], a[1] + (o.abs ? 0 : w.ground(a[0], a[2])), a[2]), B = new T.Vector3(b[0], b[1] + (o.abs ? 0 : w.ground(b[0], b[2])), b[2]), r = o.r ?? .06, L = A.distanceTo(B), d = B.clone().sub(A).normalize(), q = new T.CapsuleGeometry(r, L, 8, 16); q.applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), d)); k.geo(m.pipe, q, (A.x + B.x) / 2, (A.y + B.y) / 2 - r, (A.z + B.z) / 2); const n = o.posts ?? Math.max(2, Math.round(L / 2.6) + 1);
-  for (let i = 0; i < n; i++) { const u = .05 + .9 * i / (n - 1), p = A.clone().lerp(B, u), y = o.foot ?? w.ground(p.x, p.z), H = p.y - r - y; if (H < .05) continue; k.cyl(m.post, r * .62, r * .62, H, p.x, y, p.z, 12); k.cyl(m.post, r * 2.6, r * 3, .035, p.x, y, p.z, 18); } w.rails.push({ a: A, b: B, name: o.name ?? 'Rail slide' });
+  for (let i = 0; i < n; i++) { const u = .05 + .9 * i / (n - 1), p = A.clone().lerp(B, u), y = o.foot ?? w.ground(p.x, p.z), H = p.y - r - y; if (H < .05) continue; k.cyl(m.post, r * .62, r * .62, H, p.x, y, p.z, 12); k.cyl(m.post, r * 2.6, r * 3, .035, p.x, y, p.z, 18); } w.rails.push({ a: A, b: B, r, name: o.name ?? 'Rail slide' });
 }
 /** A ring of light in the air. It swells when somebody flies through. */
 export function halo(w: World, x: number, y: number, z: number, ry: number, color: string, o: { r?: number; posts?: T.Material; foot?: number } = {}) {
