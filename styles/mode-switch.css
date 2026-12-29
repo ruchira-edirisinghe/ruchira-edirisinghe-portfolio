@@ -30,7 +30,7 @@ body:is(.menu-open, .modal-open, .modal-active) .msw-site { visibility: hidden; 
 @media (max-width: 1060px) {
   #navbar-wrap, #music-btn-desktop { display: none !important; }
   #mobile-topbar, #mobile-menu { display: flex !important; }
-  body #mobile-topbar #music-btn { position: static; opacity: 1; animation: none; flex-shrink: 0; }
+  body #mobile-topbar #music-btn { position: static; inset: auto; opacity: 1; animation: none; flex-shrink: 0; }
   .msw-site { top: 21px; right: 68px; z-index: 451; padding: 3px; }
   .msw-site > * { height: 34px; padding: 0 8px; }
   .msw-site span, .msw-site:hover span, .msw-site:focus-within span { display: none; }
