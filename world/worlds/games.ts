@@ -12,14 +12,15 @@ export interface Poster { x: number; y: number; z: number; ry: number; h: number
 
 /** Every box and every poster, drawn in one go. */
 export function games(shelves: Shelf[], posters: Poster[], seed = 12) {
-  const r = rnd(seed), M: T.Matrix4[] = [], what: number[] = [], H = .43, W = .3, D = .053; let last = 0; const next = () => { let g = Math.floor(r() * COUNT); if (g === last) g = (g + 5) % COUNT; return (last = g); };
+  const r = rnd(seed), M: T.Matrix4[] = [], what: number[] = [], H = .58, W = .405, D = .072, AIR = .17, ROWS = [[7, 0, 0, 5], [0, 0, 8, 0], [5, 0, 6, 0], [0, 7, 0, 0], [8, 0, 0, 0]]; let last = 0, line = 0; const next = () => { let g = Math.floor(r() * COUNT); if (g === last) g = (g + 5) % COUNT; return (last = g); };
   // a cover faces the room twice at the most: once every game has had its turn, they all go round again
   const deck = [...Array(COUNT)].map((_, i) => i); for (let i = COUNT - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [deck[i], deck[j]] = [deck[j], deck[i]]; } let faced = 0;
   for (const p of shelves) {
     // along the shelf, out from the wall, and turned from facing the room
     const put = (u: number, out: number, turn: number, lean = 0, game = next()) => { M.push(mat4(p.x, p.y, p.z, p.ry).multiply(mat4(u, H / 2, out)).multiply(new T.Matrix4().makeRotationFromEuler(new T.Euler(lean, turn, 0, 'ZXY'))).multiply(new T.Matrix4().makeScale(W, H, D))); what.push(game, 0); };
-    let u = -p.w / 2 + .02, front = r() > .5; while (u < p.w / 2 - W) { if (front && faced < COUNT * 2) { for (let i = r() > .55 ? 2 : 1; i-- && faced < COUNT * 2 && u < p.w / 2 - W; u += W + .035) put(u + W / 2, .13, (r() - .5) * .1, -.13, deck[faced++ % COUNT]); } else { for (let i = 5 + Math.floor(r() * 7); i-- && u < p.w / 2 - D; u += D + .003) put(u + D / 2, .02 + r() * .012, Math.PI / 2); } u += .03; front = !front; }
-    while (u < p.w / 2 - D) { put(u + D / 2, .02, Math.PI / 2); u += D + .003; }
+    // a few things on a shelf and room to breathe: numbers stand for so many spines, a 0 for a cover, and the whole of it sits in the middle
+    const row = ROWS[line++ % ROWS.length], long = (n: number) => (n ? n * (D + .004) : W), all = row.reduce((l, n) => l + long(n), 0) + (row.length - 1) * AIR; let u = -all / 2;
+    for (const n of row) { if (n) for (let i = 0; i < n; i++) put(u + (i + .5) * (D + .004), .02 + r() * .014, Math.PI / 2); else put(u + W / 2, .1, (r() - .5) * .08, -.12, deck[faced++ % COUNT]); u += long(n) + AIR; }
   }
   for (const p of posters) { M.push(mat4(p.x, p.y, p.z, p.ry, 0, 0, [p.h * 2 / 3, p.h, .035])); what.push(p.game % COUNT, 1); }
   const m = new T.MeshStandardMaterial({ roughness: .36 }), sheet = { value: texture('/world/img/games.webp') };
