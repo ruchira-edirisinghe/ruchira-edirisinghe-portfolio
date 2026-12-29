@@ -11,7 +11,7 @@ import AboutClient from '@/components/pages/AboutClient';
 import CrumbJsonLd from '@/components/CrumbJsonLd';
 
 export const metadata: Metadata = pageMeta('/about/', {
-  title: 'About Me - Ruchira Edirisinghe',
+  title: 'About Ruchira Edirisinghe - UI/UX Engineer in Sri Lanka',
   description:
     'Get to know Ruchira Edirisinghe, a UI/UX engineer and game developer from Sri Lanka. Read about my background, the skills and tools I use, and how I approach designing and building products.',
 });

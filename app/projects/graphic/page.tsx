@@ -7,9 +7,9 @@ import GraphicProjectsClient from '@/components/pages/GraphicProjectsClient';
 import CrumbJsonLd from '@/components/CrumbJsonLd';
 
 export const metadata: Metadata = pageMeta('/projects/graphic/', {
-  title: 'Graphic Projects - Ruchira Edirisinghe',
+  title: 'Graphic Designer in Sri Lanka - Ruchira Edirisinghe',
   description:
-    'Graphic design work by Ruchira Edirisinghe, including logos, brand identities, event posters, digital artwork and phone wallpapers.',
+    'Graphic design work by Ruchira Edirisinghe in Sri Lanka, including logos, brand identities, event posters, digital artwork and phone wallpapers.',
 });
 
 export default function GraphicProjectsPage() {
