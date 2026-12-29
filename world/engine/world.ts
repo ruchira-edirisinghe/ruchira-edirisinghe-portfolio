@@ -21,7 +21,7 @@ import type { Baked } from './bake';
 import type { Lean } from './lean';
 import { Grove } from './grove';
 
-export interface Item { id: string; name: string; verb: string; at: T.Vector3; r: number; run: () => void; actor?: Actor; portal?: string; stop?: boolean; hidden?: boolean; top?: number }
+export interface Item { id: string; name: string; verb: string; at: T.Vector3; r: number; run: () => void; actor?: Actor; portal?: string; stop?: boolean; hidden?: boolean; top?: number; /** What to look at, where that is not the spot itself. */ see?: T.Vector3 }
 export type Col = { x: number; z: number; r: number; h?: number } | { x: number; z: number; w: number; d: number; ry?: number; h?: number };
 export interface Shot { from: [number, number, number]; to: [number, number, number]; look: [number, number, number]; look2?: [number, number, number] }
 
@@ -112,7 +112,7 @@ export class World {
     this.items.push({ id, name, verb, at: a.root.position, r: 2.6, actor: a, top: (s.h ?? 1.75) + .35, run: () => { if (typeof say === 'function') return say(); this.g.ui.talk(name, role, say, more, a, a.voice); } });
     return a;
   }
-  item(id: string, name: string, verb: string, x: number, z: number, run: () => void, o: { y?: number; r?: number; stop?: boolean; top?: number } = {}) { const i: Item = { id, name, verb, at: new T.Vector3(x, o.y ?? this.ground(x, z), z), r: o.r ?? 2.6, run, stop: o.stop, top: o.top ?? 1.9 }; this.items.push(i); return i; }
+  item(id: string, name: string, verb: string, x: number, z: number, run: () => void, o: { y?: number; r?: number; stop?: boolean; top?: number; see?: T.Vector3 } = {}) { const i: Item = { see: o.see, id, name, verb, at: new T.Vector3(x, o.y ?? this.ground(x, z), z), r: o.r ?? 2.6, run, stop: o.stop, top: o.top ?? 1.9 }; this.items.push(i); return i; }
 
   /** An image as a lit screen. */
   screen(url: string, w: number, h: number, k = 1.25, fit: 'cover' | 'contain' = 'cover') {
