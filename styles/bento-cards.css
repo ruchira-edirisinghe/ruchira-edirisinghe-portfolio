@@ -77,6 +77,11 @@
   .ql-soc-ico { width: 44px; height: 44px; border-radius: 14px; }
   .ql-soc-cta { padding: 0 10px 0 12px; letter-spacing: 0.1em; }
 }
+/* The smallest phones: the button keeps its arrow only, so the words fit. */
+@media (max-width: 350px) {
+  .ql-soc-note { letter-spacing: 0.08em; }
+  .ql-bento .ql-soc-cta { gap: 0; padding: 0 12px; font-size: 0; }
+}
 @media (prefers-reduced-motion: reduce) {
   .ql-live i { animation: none; }
 }

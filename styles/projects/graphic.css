@@ -621,7 +621,7 @@ body:has(.gx-lb) #cursor-dot { box-shadow: 0 0 0 1.5px rgba(0, 0, 0, 0.5), 0 0 8
   .gx-gallery:is(.is-logos, .is-squares, .is-mixed) .gx-card-media { border-radius: 13px; }
   .gx-gallery:is(.is-logos, .is-squares, .is-mixed) .gx-card-cap { padding: 11px 6px 6px; }
   .gx-gallery:is(.is-logos, .is-squares, .is-mixed) .gx-card-cap h3 { font-size: 13.5px; }
-  .gx-gallery:is(.is-logos, .is-squares, .is-mixed) .gx-card-tag { margin-bottom: 7px; font-size: 8.5px; }
+  .gx-gallery:is(.is-logos, .is-squares, .is-mixed) .gx-card-tag { margin-bottom: 7px; font-size: 9.5px; }
 
   .gx-lb-top { padding: 14px 16px; }
   .gx-lb-btn { padding: 0 13px; }

@@ -1173,6 +1173,10 @@ export function mountFigure(host, kind, base = '/models/contact/') {
   };
   // With reduced motion there is no loop, so redraw on demand.
   const nudge = () => { if (still.matches && api) render(); };
+  // A new size clears the canvas. Watched after the stage's own observer, so
+  // this draws once the stage has resized.
+  const resized = new ResizeObserver(nudge);
+  resized.observe(host);
 
   /* ── Interaction ── */
   const canvas = st.renderer.domElement;
@@ -1267,6 +1271,7 @@ export function mountFigure(host, kind, base = '/models/contact/') {
     cancelAnimationFrame(raf);
     io.disconnect();
     st.ro.disconnect();
+    resized.disconnect();
     host.removeEventListener('pointerdown', down);
     host.removeEventListener('pointermove', move);
     host.removeEventListener('pointerup', up);

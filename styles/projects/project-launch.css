@@ -395,8 +395,8 @@ body:has(.gs-page.lx) footer { margin-top: 80px !important; }
   .lx-fs small, .lx-fs h3, .lx-fs p { padding: 0 8px; }
   .lx-fs h3 { margin: 14px 0 10px; font-size: 22px; line-height: 1.1; }
   .lx-fs p { font-size: 14.5px; line-height: 1.7; }
-  .lx-dots { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; margin-top: 12px; }
-  .lx-dots button { display: grid; place-items: center; width: 22px; height: 32px; padding: 0; border: 0; background: none; cursor: pointer; }
+  .lx-dots { display: flex; flex-wrap: wrap; justify-content: center; margin-top: 12px; }
+  .lx-dots button { display: grid; place-items: center; width: 24px; height: 32px; padding: 0; border: 0; background: none; cursor: pointer; }
   .lx-dots button::before { content: ''; width: 8px; height: 8px; border-radius: 999px; background: rgba(255, 255, 255, 0.22); transition: width 0.4s var(--ease), background 0.3s; }
   .lx-dots button.on { width: 36px; }
   .lx-dots button.on::before { width: 26px; background: color-mix(in srgb, var(--a) 35%, transparent); }
@@ -493,3 +493,6 @@ body:has(.gs-page.lx) footer { margin-top: 80px !important; }
   .lx-lit span { color: #fff; }
   .lx-dots button.on::after { transform: none; }
 }
+
+/* The smallest phones: a long word in a heading must still fit. */
+@media (max-width: 350px) { .lx-hd h2 { font-size: 28px; } }
