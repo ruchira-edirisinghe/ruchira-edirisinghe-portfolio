@@ -493,3 +493,6 @@ body:has(.gs-page.lx) footer { margin-top: 80px !important; }
   .lx-lit span { color: #fff; }
   .lx-dots button.on::after { transform: none; }
 }
+
+/* The smallest phones: a long word in a heading must still fit. */
+@media (max-width: 350px) { .lx-hd h2 { font-size: 28px; } }
