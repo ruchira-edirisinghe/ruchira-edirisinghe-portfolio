@@ -11,9 +11,10 @@ export const FULL = { on: false };
 const easing = new WeakMap<T.BufferGeometry, Promise<void>>();
 export const ease = (g: T.BufferGeometry, lock = false) => { let p = easing.get(g); if (!p) easing.set(g, (p = plain(g, lock))); return p; };
 async function plain(g: T.BufferGeometry, lock: boolean) {
-  if (g.userData.steps !== undefined || typeof Worker !== 'function') return; g.userData.steps = null; const P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv, c = P.count, p = new Float32Array(c * 3), a = new Float32Array(c * 5);
-  for (let i = 0; i < c; i++) { p[i * 3] = P.getX(i); p[i * 3 + 1] = P.getY(i); p[i * 3 + 2] = P.getZ(i); if (N) { a[i * 5] = N.getX(i); a[i * 5 + 1] = N.getY(i); a[i * 5 + 2] = N.getZ(i); } if (U) { a[i * 5 + 3] = U.getX(i); a[i * 5 + 4] = U.getY(i); } }
-  const ix = g.index ? Uint32Array.from(g.index.array) : Uint32Array.from({ length: c }, (_, i) => i), whole = ix.length, was = g.index, r = await ask({ p, a, ix, lock }, [p.buffer, a.buffer, ix.buffer]);
+  if (g.userData.steps !== undefined || typeof Worker !== 'function') return; g.userData.steps = null; const c = g.attributes.position.count, raw = new Map<any, any>();
+  // the numbers go over as they are, and are unpacked there: reading them one by one here would hold everything up
+  const part = (a: any) => { if (!a) return null; const from = a.isInterleavedBufferAttribute ? a.data.array : a.array; if (!raw.has(from)) raw.set(from, from.slice()); return { d: raw.get(from), step: a.isInterleavedBufferAttribute ? a.data.stride : a.itemSize, at: a.offset ?? 0, unit: !!a.normalized, half: !!a.isFloat16BufferAttribute }; };
+  const P = part(g.attributes.position), N = part(g.attributes.normal), U = part(g.attributes.uv), ix = g.index ? g.index.array.slice() : null, whole = ix?.length ?? c, was = g.index, r = await ask({ c, P, N, U, ix, lock }, [...[...raw.values()].map((x) => x.buffer), ...(ix ? [ix.buffer as ArrayBuffer] : [])]);
   if (!r.steps.length || g.index !== was || g.userData.changed) return; g.setIndex(new T.BufferAttribute(c < 65536 ? Uint16Array.from(r.all) : r.all, 1)); g.setDrawRange(0, whole); g.userData.whole = whole; g.userData.steps = r.steps;
 }
 /** Has a thing drawn with whichever version its entry asks for. */

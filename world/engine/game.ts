@@ -9,7 +9,7 @@ import { Scope, type Night } from './scope';
 import { RUN, type Touch } from '../touch';
 import { HEAD, OUT, SUIT, World, warmLight, type Item } from './world';
 import { Actor } from './actors';
-import { Veil } from './veil';
+import { Glass } from './glass';
 import { Occlude } from './occlude';
 import { Sound, type Step } from './audio';
 import { dispose, model, own, setAniso, setProgress, settled } from './assets';
@@ -50,14 +50,14 @@ const DUST: Record<string, string> = { sand: '#c9a578', snow: '#eef4ff', wet: '#
 
 /** Runs the world: rendering, the visitor, the camera, things to do and travel. */
 export class Game {
-  r: T.WebGLRenderer; scene = new T.Scene(); cam = new T.PerspectiveCamera(58, 1, .08, 1600); comp!: EffectComposer; bloom!: BloomEffect; vig!: VignetteEffect; air?: Volume; blur?: MotionBlur; grade!: Grade;  boost = new Boost(this); tricks = new Tricks(this); face = new Face(this); bodies = new Bodies(this); veil = new Veil(); private haste = new Rush(); private hasty?: EffectPass; behind!: Occlude; sound = new Sound(); puffs = new Puffs(); ring: T.Mesh; lamps: Lamp[] = [];
+  r: T.WebGLRenderer; scene = new T.Scene(); cam = new T.PerspectiveCamera(58, 1, .08, 1600); comp!: EffectComposer; bloom!: BloomEffect; vig!: VignetteEffect; air?: Volume; blur?: MotionBlur; grade!: Grade;  boost = new Boost(this); tricks = new Tricks(this); face = new Face(this); bodies = new Bodies(this); glass!: Glass; private pane?: EffectPass; private haste = new Rush(); private hasty?: EffectPass; behind!: Occlude; sound = new Sound(); puffs = new Puffs(); ring: T.Mesh; lamps: Lamp[] = [];
   tier: Tier; q; mode: 'gate' | 'play' | 'talk' | 'dive' | 'travel' | 'arrive' | 'shot' | 'drink' | 'scope' = 'gate'; w!: World; ui!: UI; focus: Item | null = null; keys = new Set<string>(); stick = { x: 0, y: 0 }; reduce = keep('re-calm') ? keep('re-calm') === '1' : matchMedia('(prefers-reduced-motion: reduce)').matches; opt = { bake: keep('re-bake') !== '0', cull: keep('re-cull') !== '0', detail: keep('re-detail') !== '0', cards: keep('re-cards') !== '0', shadow: keep('re-shadow') !== '0', mirror: keep('re-mirror') !== '0', look: +(keep('re-look') ?? 1), flip: keep('re-flip') === '1' }; motion = keep('re-blur') === '1' && !this.reduce;
   player = { pos: new T.Vector3(), vel: new T.Vector3(), air: false, coyote: 0, wish: 0, held: false, yaw: 0, actor: null as Actor | null, step: 0, speed: 0, pace: 0, top: 5.8, sq: 0, sv: 0, lean: 0, tilt: 0, spin: 0, still: 0, hx: 0, hy: 0 }; view = { yaw: 0, pitch: .14, dist: 4.8, len: 4.8, pos: new T.Vector3(), look: new T.Vector3(), snap: true, kick: 0, settle: 0 }; found = new Set<string>(); auto = true; /** How much has been left out to keep up: see `adapt`. */ spare = 0; ft: number[] = []; last = 0; clock = 0; shotT = 0; shotI = 0; shotDur = 9; onShotEnd?: () => void; goal: { i?: Item; p?: T.Vector3; path?: T.Vector3[] } | null = null; route!: Route; trail = new Trail(); guide: Item | null = null; frames = 0; mouse = { x: 0, y: 0, on: false, down: false }; hover: Hover = null;
 
   constructor(public canvas: HTMLCanvasElement, tier?: Tier) {
     const r = (this.r = new T.WebGLRenderer({ canvas, powerPreference: 'high-performance', antialias: false, stencil: false, depth: false }));
     r.shadowMap.enabled = true; r.shadowMap.type = T.PCFShadowMap; r.toneMapping = T.NoToneMapping; r.info.autoReset = false; setAniso(Math.min(8, r.capabilities.getMaxAnisotropy()));
-    const phone = matchMedia('(pointer: coarse)').matches; const kept = keep('re-tier') as Tier | null; tier ??= kept && kept in TIERS ? kept : undefined; this.tier = tier ?? (phone ? 'low' : guess(r)); this.lampN = phone ? 4 : 8; this.room = phone ? 2 : ((navigator as any).deviceMemory ?? 8) >= 8 ? 5 : 3; r.debug.checkShaderErrors = import.meta.env.DEV; this.auto = !tier; this.q = TIERS[this.tier];
+    const phone = matchMedia('(pointer: coarse)').matches; const kept = keep('re-tier') as Tier | null; tier ??= kept && kept in TIERS ? kept : undefined; this.tier = tier ?? (phone ? 'low' : guess(r)); this.lampN = phone ? 4 : 8; this.room = phone ? 2 : ((navigator as any).deviceMemory ?? 8) >= 8 ? (this.tier === 'high' ? WORLDS.length : 5) : 3; r.debug.checkShaderErrors = import.meta.env.DEV; this.auto = !tier; this.q = TIERS[this.tier];
     for (const k of JSON.parse(keep('re-found') ?? '[]')) this.found.add(k);
     this.ring = new T.Mesh(new T.RingGeometry(.82, 1, 48).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: '#fff', transparent: true, depthWrite: false, toneMapped: false })); this.ring.visible = false; this.ring.renderOrder = 4; this.scene.add(this.puffs.o, this.ring, this.trail.o);
     this.weak = keep('re-weak') === '1' || modest(r); if (this.weak) lighten(); grouped(r); warmLight(r); paintNoise(r); this.post(); this.input(); addEventListener('resize', () => (this.resized = true));
@@ -71,7 +71,7 @@ export class Game {
     if (q.ao) { const a = new N8AOPostPass(this.scene, this.cam, 100, 100) as any; Object.assign(a.configuration, { transparencyAware: false, aoRadius: 1.4, distanceFalloff: .8, intensity: 3.1, halfRes: true, gammaCorrection: false, depthAwareUpsampling: true }); a.setQualityMode(q.ao); c.addPass(a); this.shade = a; a.enabled = this.spare < 2; } else this.shade = undefined;
     this.air = undefined; if (q.air) { this.air = new Volume(this.cam, q.air); c.addPass(new EffectPass(this.cam, this.air)); }
     this.blur = undefined; if (q.blur && this.motion) { this.blur = new MotionBlur(this.cam, q.blur); c.addPass(new EffectPass(this.cam, this.blur)); }
-    this.haste = new Rush(); this.hasty = new EffectPass(this.cam, this.haste); this.hasty.enabled = false; c.addPass(this.hasty);
+    this.haste = new Rush(); this.hasty = new EffectPass(this.cam, this.haste); this.hasty.enabled = false; c.addPass(this.hasty); const was = this.glass?.at; this.glass = new Glass(); if (was) Object.assign(this.glass.at, was, { mix: 1 }); this.pane = new EffectPass(this.cam, this.glass); this.pane.enabled = false; c.addPass(this.pane);
     this.bloom = new BloomEffect({ mipmapBlur: true, luminanceThreshold: .95, luminanceSmoothing: .3, intensity: .8, radius: .74, levels: 7 } as any); this.grade = new Grade(); this.vig = new VignetteEffect({ darkness: .46, offset: .3 });
     c.addPass(new EffectPass(this.cam, this.bloom, new ToneMappingEffect({ mode: ToneMappingMode.ACES_FILMIC }), this.grade, this.vig)); if (q.smaa) c.addPass(new EffectPass(this.cam, new SMAAEffect())); this.resized = true;
   }
@@ -81,7 +81,7 @@ export class Game {
     const on = (screen: T.Mesh | undefined, ...all: (T.Material | undefined)[]) => { if (screen) for (const m of all) if (m) one(new T.Mesh(screen.geometry, m)); };
     for (const p of this.comp.passes as any[]) { if (p.screen) one(new T.Mesh(p.screen.geometry, p.screen.material), p.camera, p.renderToScreen ? null : half); for (const e of p.effects ?? []) { const l = e.luminancePass, m = e.mipmapBlurPass; if (m?.screen) on(m.screen, m.downsamplingMaterial, m.upsamplingMaterial, l?.fullscreenMaterial); for (const q of [e.edgeDetectionPass, e.weightsPass]) on(q?.screen, q?.fullscreenMaterial); } }
     const a = this.shade as any; if (a) { for (const k of ['depthDownsampleQuad', 'effectShaderQuad', 'copyQuad']) on(a[k]?._mesh, a[k]?._mesh.material); on(a.copyQuad?._mesh, a.standardDenoiseMaterial, a.standardCompositerMaterial); on(a.depthMipAtlas?.quad?._mesh, a.depthMipAtlas?.quad?._mesh.material); }
-    if (this.air) one(this.air.scene, this.air.c, this.air.rt); r.setRenderTarget(was);
+    if (this.air) one(this.air.scene, this.air.c, this.air.rt); this.glass.warm(r); r.setRenderTarget(was);
   }
   setTier(t: Tier | 'auto') { this.auto = t === 'auto'; keep('re-tier', t); const n = t === 'auto' ? this.tier : t; this.relax(0); if (n !== this.tier || this.q !== TIERS[n]) { this.tier = n; this.dropTier = false; this.q = TIERS[n]; this.post(); if (this.w) this.look(); } this.resized = true; }
   setOpt(k: 'bake' | 'cull' | 'detail' | 'cards' | 'shadow' | 'mirror' | 'flip' | 'look', v: number | boolean) { (this.opt as any)[k] = v; keep('re-' + k, String(+v)); if (this.w && (k === 'shadow' || k === 'mirror' || k === 'bake' || k === 'cull')) this.look(); }
@@ -98,7 +98,7 @@ export class Game {
   }
 
   /** Worlds that exist: the one being walked in, and others made ready behind the scenes. */
-  private made = new Map<string, { w: World; p: Promise<World>; done: boolean; used: number }>(); urgent = ''; lampN = 8; private room = 4; private quiet = 0; resized = false;
+  private made = new Map<string, { w: World; p: Promise<World>; done: boolean; used: number }>(); urgent = ''; /** Nobody sees the picture yet: the intro is still over it. */ veiled = false; lampN = 8; private room = 4; private quiet = 0; resized = false;
   private make(id: string, hurry: boolean) {
     const have = this.made.get(id); if (have) { have.w.hurry ||= hurry; return have; }
     const w = new World(this, id); w.hurry = hurry; w.late = !this.w; const e = { w, done: false, used: performance.now(), p: null as unknown as Promise<World> };
@@ -109,18 +109,18 @@ export class Game {
     })(); this.made.set(id, e); e.p.catch(() => this.made.delete(id)); return e;
   }
   private async dress() { const a = (this.player.actor = new Actor({ model: 'spaceman', at: [0, 0], h: 1.82, look: false, still: true })); await a.load(); a.root.traverse((o) => o.layers.enable(MIRROR)); this.scene.add(a.root); }
-  /** While the visitor looks around, the worlds behind the nearest gates are made ready, one at a time. */
+  /** The worlds are made ready one at a time, those behind the nearest gates first, whenever nobody is walking. */
   private ahead(dt: number) {
-    if ((this.quiet += dt) < 1.2 || this.urgent) return; this.quiet = 0; const to = this.w.items.filter((i) => i.portal && !this.made.has(i.portal)).map((i) => ({ id: i.portal!, d: i.at.distanceTo(this.player.pos) })).sort((a, b) => a.d - b.d)[0]; if (to && to.d < 15 && !(navigator as any).connection?.saveData) { early(to.id); void this.def(to.id).load(); }
-    if (!this.free || [...this.made.values()].some((e) => !e.done)) return; const P = this.player.pos, near = this.w.items.filter((i) => i.portal).sort((a, b) => a.at.distanceToSquared(P) - b.at.distanceToSquared(P)).map((i) => i.portal!), next = near.slice(0, this.room - 1).find((id) => !this.made.has(id)); if (!next) return;
+    if ((this.quiet += dt) < (this.mode === 'gate' ? .1 : 1.2) || this.urgent) return; this.quiet = 0; const to = this.w.items.filter((i) => i.portal && !this.made.has(i.portal)).map((i) => ({ id: i.portal!, d: i.at.distanceTo(this.player.pos) })).sort((a, b) => a.d - b.d)[0]; if (to && to.d < 15 && !(navigator as any).connection?.saveData) { early(to.id); void this.def(to.id).load(); }
+    if (!this.free || [...this.made.values()].some((e) => !e.done)) return; const P = this.player.pos, near = this.w.items.filter((i) => i.portal).sort((a, b) => a.at.distanceToSquared(P) - b.at.distanceToSquared(P)).map((i) => i.portal!), next = [...near, ...WORLDS.map((d) => d.id).filter((id) => !near.includes(id) && id !== this.w.id)].slice(0, this.room - 1).find((id) => !this.made.has(id)); if (!next) return;
     if (this.made.size >= this.room) { const out = [...this.made].filter(([id]) => id !== this.w.id && !near.slice(0, this.room - 1).includes(id)).sort((a, b) => a[1].used - b[1].used)[0]; if (!out) return; this.drop(out[0]); } this.make(next, false);
   }
   private drop(id: string) { const e = this.made.get(id); if (!e?.done) return; const w = e.w; this.made.delete(id); w.mirror?.dispose(); w.grove.dispose(); w.phys.dispose(); dispose(w.root, id); w.sky?.dispose(); w.envTex?.dispose(); }
 
   /** Puts the visitor in a world, making it first if it is not ready yet. */
   async open(id: string, from?: string, at?: string) {
-    setProgress((f) => { this.ui?.progress(f * .8); this.veil.progress(f * .9); }); this.urgent = id; const e = this.make(id, true); let w: World; try { w = await e.p; } finally { this.urgent = ''; setProgress(() => {}); } this.ui?.progress(.95); e.used = performance.now();
-    const old = this.w; if (old && old !== w) { this.scene.remove(old.root); old.baked?.leave(); this.made.get(old.id)!.used = performance.now(); }
+    setProgress((f) => { this.ui?.progress(f * .8); }); this.urgent = id; const e = this.make(id, true); let w: World; try { w = await e.p; } finally { this.urgent = ''; setProgress(() => {}); } this.ui?.progress(.95); e.used = performance.now();
+    if (this.glass.on) this.glass.keep(); const old = this.w; if (old && old !== w) { this.scene.remove(old.root); old.baked?.leave(); this.made.get(old.id)!.used = performance.now(); }
     if (this.dropTier) { this.dropTier = false; const less = TIERS[this.q === TIERS.high ? 'medium' : 'low']; if (this.auto) this.tier = this.q === TIERS.high ? 'medium' : 'low'; this.q = less; this.post(); this.relax(0); } else this.relax(Math.max(0, this.spare - 1));
     if (w.late) { w.late = false; void w.phys.start(); }
     this.w = w; this.scene.add(w.root); this.look(); this.sound.play(w.mood);
@@ -134,15 +134,18 @@ export class Game {
   private rush(k: number) { this.haste.k = k; if (this.hasty) this.hasty.enabled = k > .01; }
   /** Forgets every movement, so nobody arrives still running. */
   halt() { const p = this.player, a = p.actor; p.vel.set(0, 0, 0); p.speed = p.pace = p.step = p.sq = p.sv = p.lean = p.tilt = p.spin = p.still = p.wish = 0; this.boost.off(); this.tricks.reset(); this.keys.clear(); this.stick.x = this.stick.y = 0; if (a?.mixer) { a.busy = 0; a.mixer.stopAllAction(); a.cur = ''; a.play(this.board?.on ? this.board.stance : 'Idle', 0); a.animate(0); } }
-  /** Through a gate: a rush into it until its picture is all there is, a breath of pale light, and down from above on the other side. */
+  /** Through a gate: a rush into it while the picture sinks behind liquid glass, the name of the next world on the dark of it, and down from above as it clears on the other side. */
   async travel(id: string, at?: string) {
     if (['dive', 'travel', 'arrive'].includes(this.mode)) return; const from = this.w.id; if (id === from) { if (at) this.goto(at); return; }
-    const gate = this.w.items.find((i) => i.portal === id), P = this.veil; early(id, true); void this.def(id).load(); this.ui.closeAll(); this.keys.clear(); this.goal = null; this.ui.travelling();
-    const to = this.def(id), cover = (t: number) => P.cover(to.tint, to.name, t);
-    if (!this.reduce && gate) { const far = this.cam.position.distanceTo(gate.at) > 11; this.dv = { t: 0, p: this.cam.position.clone(), l: this.view.look.clone(), c: this.mouth(id), s: this.player.pos.clone(), fov: this.cam.fov, far }; this.mode = 'dive'; this.sound.hit('warp', { k: .6 }); await new Promise<void>((f) => (this.dove = f)); this.sound.whoosh(); await cover(.26); } else { this.sound.whoosh(); await cover(.3); }
-    this.mode = 'travel'; await this.open(id, from, at); this.rush(0); this.land(); await new Promise((f) => requestAnimationFrame(() => requestAnimationFrame(f))); P.clear(this.reduce ? .4 : 1); this.sound.hit('portal', { k: .5, rate: 1.5 });
-    this.ui.arrived(this.def(id)); this.found.add('world-' + id); this.save();
+    const gate = this.w.items.find((i) => i.portal === id), P = this.glass; early(id, true); void this.def(id).load(); this.ui.closeAll(); this.keys.clear(); this.goal = null; this.ui.travelling();
+    const to = this.def(id), soft = (x: number) => 1 - (1 - x) ** 3, name = () => { this.ui.named(to); return new Promise((f) => setTimeout(f, 750)); }; P.tint(to.tint); let read: Promise<unknown>;
+    if (!this.reduce && gate) { const far = this.cam.position.distanceTo(gate.at) > 11; this.dv = { t: 0, p: this.cam.position.clone(), l: this.view.look.clone(), c: this.mouth(id), s: this.player.pos.clone(), fov: this.cam.fov, far }; this.mode = 'dive'; this.sound.hit('warp', { k: .6 }); const wait = far ? .45 : .12; setTimeout(() => void this.glass.to({ k: 1, dark: 1 }, (far ? 1.05 : .62) - wait + .12), wait * 1000); setTimeout(() => (read = name()), (far ? .8 : .4) * 1000); await new Promise<void>((f) => (this.dove = f)); this.sound.whoosh(); } else { this.sound.whoosh(); read = name(); await P.to({ k: 1, dark: 1 }, .5); }
+    this.mode = 'travel'; this.urgent = id; try { await this.make(id, true).p; await read!; await this.open(id, from, at); } catch (e) { console.warn(e); return this.back(gate); }
+    this.rush(0); this.land(); await new Promise((f) => requestAnimationFrame(() => requestAnimationFrame(f))); this.sound.hit('portal', { k: .5, rate: 1.5 }); void this.glass.to({ mix: 1, dark: .72 }, .6).then(() => this.glass.to({ k: 0, dark: 0 }, this.reduce ? .6 : 1.5, soft));
+    this.ui.arrived(to, true); this.found.add('world-' + id); this.save();
   }
+  /** A world that could not be fetched: the glass clears again, in front of the gate. */
+  private back(gate?: Item) { this.urgent = ''; this.rush(0); const a = gate?.portal ? this.w.arrivals[gate.portal] : undefined; if (a) this.stand(a.x, a.z, a.yaw); this.view.snap = this.cut = true; this.mode = 'play'; void this.glass.to({ k: 0, dark: 0 }, .6); this.ui.stayed(); }
   /** The middle of a gate's opening. */
   private mouth(id: string) { const a = this.w.arrivals[id], x = a.x - Math.sin(a.yaw) * OUT, z = a.z - Math.cos(a.yaw) * OUT; this.into.set(-Math.sin(a.yaw), 0, -Math.cos(a.yaw)); return new T.Vector3(x, this.w.ground(x, z) + 2.15, z).addScaledVector(this.into, -1.95); }
   private tmp = new T.Vector3(); private into = new T.Vector3();
@@ -304,16 +307,20 @@ export class Game {
   nearest() { let b: Item | null = null, bs = 1e9; const p = this.player, reach = this.board?.reach ?? 0; for (const i of this.w.items) { if (i.hidden) continue; const dx = i.at.x - p.pos.x, dz = i.at.z - p.pos.z, d = Math.hypot(dx, dz); if (d > i.r + reach || Math.abs(i.at.y - p.pos.y) > 3.5) continue; let a = Math.abs(((Math.atan2(dx, dz) - p.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI); if (d < .8) a = 0; if (a > (this.board?.on ? 2.6 : 1.9)) continue; const s = d + a * .8; if (s < bs) { bs = s; b = i; } } this.focus = b; }
 
   draw(dt: number) { if (this.frames % 400 === 60) note(this.r, this.scene); if (this.resized) { this.resized = false; this.size(); } const r = this.r; r.info.reset(); const sm = r.shadowMap; sm.autoUpdate = true; this.scene.matrixWorldAutoUpdate = false; this.scene.updateMatrixWorld(); this.w.baked?.tick(dt, this); this.w.grove.tick(this); this.w.sift?.update(this.cam, this.q.fine ? 1 : .6, this.opt.detail ? this.px : 0, this.cut); const jump = this.cut; if (jump) this.behind.clear(); this.cut = false; if (this.q.mirror && this.opt.mirror && this.spare < 3 && this.w.mirror && (jump || ++this.turnM % (this.spare ? 3 : 2) === 0) && this.w.mirror.render(r, this.scene, this.cam, this.q.mirror)) sm.autoUpdate = false; if (sm.autoUpdate && !jump && (this.weak || this.spare > 1) && ++this.turnS % 2) sm.autoUpdate = false; this.comp.render(dt); }
+  /** Between two worlds only the glass moves. The picture behind it stands still, which leaves everything else to the world being made. */
+  private drift(dt: number) {
+    if (this.glass.at.k < 1 || this.resized) return this.draw(dt); const P = this.comp.passes, n = P.indexOf(this.pane!), was = P.map((p) => p.enabled); for (let i = 0; i < n; i++) P[i].enabled = false; this.glass.still = true; this.comp.render(dt); this.glass.still = false; P.forEach((p, i) => (p.enabled = was[i]));
+  }
   private turnM = 0; private shade?: { enabled: boolean };
-  /** Building a world costs frames, so while one is on show another is only built behind an open page, never in the middle of a walk. */
-  private read = 0; get free() { return this.read > .8; }
+  /** Building a world costs frames, so while one is on show another is only built behind an open page, the intro or (on a strong computer) the start screen, never in the middle of a walk. */
+  private read = 0; get free() { return this.read > .8 || this.veiled || (this.mode === 'gate' && !this.weak && this.tier !== 'low'); }
   /** Leaves effects out, the least noticed first, and never touches how sharp the picture is. */
   private relax(n: number) { this.spare = n; if (this.shade) this.shade.enabled = n < 2; if (this.w?.mirror) this.w.mirror.on.value = this.q.mirror && this.opt.mirror && n < 3 ? 1 : 0; }
   loop = (now: number) => {
     requestAnimationFrame(this.loop); if (document.hidden || this.paused) return; const raw = this.last ? (now - this.last) / 1000 : .016; this.last = now;
     // the clock of the screen is steadier than the one the browser reports, so small wobbles are evened out and what is left over is paid back later
     const want = Math.min(raw, .05); this.even = Math.abs(want - this.even) > this.even * .6 ? want : lerp(this.even, want, .12); this.owed += want - this.even; const back = clamp(this.owed * .1, -.001, .001); this.owed = Math.abs(this.owed) > .05 ? 0 : this.owed - back; const dt = Math.min(.05, this.even + back); this.clock += dt; this.read = this.ui?.blocking() ? this.read + dt : 0; ticks.forEach((t) => (t.value = this.clock));
-    if (!this.w) return; if (this.mode === 'scope') { if (this.resized) { this.resized = false; this.size(); } if (this.scope?.on) this.scope.frame(dt); return; } if (this.mode !== 'travel') { if (this.mode === 'play' || this.mode === 'talk') { this.pad?.tick(dt); this.move(dt); this.tricks.update(dt); } else if (this.drinking) this.drinking.update(dt); else if (this.player.actor) { const a = this.player.actor; if (a.busy > 0) { a.busy -= dt; if (a.busy <= 0) a.play('Idle', .4); } a.animate(dt); this.pose(); }
+    if (!this.w) return; if (this.pane) this.pane.enabled = this.glass.on; if (this.mode === 'travel') { this.drift(dt); return; } if (this.mode === 'scope') { if (this.resized) { this.resized = false; this.size(); } if (this.scope?.on) this.scope.frame(dt); return; } { if (this.mode === 'play' || this.mode === 'talk') { this.pad?.tick(dt); this.move(dt); this.tricks.update(dt); } else if (this.drinking) this.drinking.update(dt); else if (this.player.actor) { const a = this.player.actor; if (a.busy > 0) { a.busy -= dt; if (a.busy <= 0) a.play('Idle', .4); } a.animate(dt); this.pose(); }
       this.haul(dt); this.w.phys.step(dt, this.player.pos); this.puffs.update(dt); this.board?.idle(this.clock); if (this.ring.visible) { this.ringT += dt * 1.8; const k = this.ringT; this.ring.scale.setScalar(.15 + .45 * (1 - Math.pow(1 - clamp(k), 3))); (this.ring.material as T.MeshBasicMaterial).opacity = clamp(1.2 - k); if (k > 1.2) this.ring.visible = false; }
       for (const a of this.w.actors) a.update(dt, this.clock, this.mode === 'gate' ? FAR : this.player.pos, this.cam.position); for (const f of this.w.tick) f(dt, this.clock); this.face.update(dt, this.clock); this.bodies.update(dt); this.w.lamps?.update(this.mode === 'gate' || this.mode === 'shot' ? this.view.look : this.player.pos, dt); this.ahead(dt); if (this.mode === 'play') this.nearest(); this.showWay(dt); this.camera(dt); const s = this.w.sun; if (s) { const c = this.mode === 'play' || this.mode === 'talk' || this.mode === 'arrive' || this.mode === 'drink' ? this.player.pos : this.view.look; s.target.position.set(Math.round(c.x), Math.round(c.y), Math.round(c.z)); s.position.copy(s.target.position).addScaledVector(s.userData.dir, 70); } if (this.mouse.on && this.frames % 3 === 0 && (this.mode === 'play' || this.mode === 'gate') && !this.mouse.down) this.hover = this.pick(this.mouse.x, this.mouse.y); this.frames++; if (this.blur) this.blur.who.copy(this.player.pos); this.sound.ears(this.cam.position, this.cam.getWorldDirection(DIR)); this.ui.frame(); this.draw(dt); this.adapt(raw); }
   };

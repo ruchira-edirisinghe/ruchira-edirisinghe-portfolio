@@ -87,6 +87,7 @@ export class Rush extends Effect {
         for(int i=0;i<7;i++){float t=(float(i)+j)/7.;float b=k*r*(.05+.13*t);s.r+=texture2D(inputBuffer,.5+d*(1.-b*1.55-k*r*.035)).r;s.g+=texture2D(inputBuffer,.5+d*(1.-b)).g;s.b+=texture2D(inputBuffer,.5+d*(1.-b*.45+k*r*.035)).b;}
         o=vec4(s/7.,a.a);}`, { attributes: EffectAttribute.CONVOLUTION, blendFunction: BlendFunction.SRC, uniforms: new Map<string, T.Uniform>([['k', new T.Uniform(0)]]) });
   }
+  get k() { return this.uniforms.get('k')!.value; }
   set k(v: number) { this.uniforms.get('k')!.value = v; }
 }
 
