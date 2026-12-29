@@ -7,7 +7,7 @@ export type SightKind = 'sign' | 'gas' | 'ringed' | 'moon' | 'home' | 'galaxy' |
 /** Something worth finding: where it is (radians right of and above the middle), how large, and what is said about it. */
 export interface Sight { n: string; s: string; k: SightKind; at: [number, number]; r: number; a: string; b: string; /** What it is made of, named one by one from close up. */ parts?: { n: string; s: string; at: [number, number] }[] }
 /** The sky over one world. `top` and `low` colour the dark, `gas` the clouds between the stars. */
-export interface Night { name: string; top: string; low: string; gas: [string, string, string]; seed: number; sights: Sight[]; /** Star signs, each at the sight of the same number. */ signs?: Sign[]; /** How far the view can be drawn in. */ close?: number; /** How much light is still left in the sky. */ day?: number }
+export interface Night { name: string; top: string; low: string; gas: [string, string, string]; seed: number; sights: Sight[]; /** Star signs, each at the sight of the same number. */ signs?: Sign[]; /** How far the view can be drawn in. */ close?: number; /** How much light is still left in the sky. */ day?: number; /** How many of the stars to leave out, from 0 to 1. */ few?: number }
 
 const KIND: Record<SightKind, number> = { gas: 0, ringed: 1, moon: 2, home: 3, galaxy: 4, hole: 5, ice: 6, sign: 7 }, W = 1.75, LOW = -.45, HIGH = 1.15;
 const quad = 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}';
@@ -20,7 +20,7 @@ void main(){vec2 p=(vUv-.5)*vec2(4.6,3.2);vec3 q=vec3(p*.62,seed);vec3 w=vec3(fb
   col+=g0*f*(.12+band*.75)*(.25+h);col+=g1*f*h*(.08+band)*(.3+1.1*e)*.8;col+=g2*pow(h*e,1.3)*(.15+band)*.9;col+=mix(g1,vec3(1.),.5)*pow(h*e*f,1.6)*band*1.3;
   col+=mix(g0,vec3(1.),.6)*band*dust*.07;col*=1.-.8*lane;
   gl_FragColor=vec4(max(col,0.),band*(1.-.7*lane));}`;
-const HEAD = `precision highp float;uniform vec2 look,size;uniform float fov,t,seed,day,open;${NOISE}
+const HEAD = `precision highp float;uniform vec2 look,size;uniform float fov,t,seed,day,open,bare;${NOISE}
 mat2 rot(float a){float c=cos(a),s=sin(a);return mat2(c,-s,s,c);}
 float h12(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 vec3 tint(float h){return h<.2?vec3(1.,.72,.5):h<.45?vec3(1.,.93,.82):h<.8?vec3(.86,.92,1.):vec3(.62,.76,1.);}
@@ -28,9 +28,9 @@ vec3 tint(float h){return h<.2?vec3(1.,.72,.5):h<.45?vec3(1.,.93,.82):h<.8?vec3(
 vec4 glass(vec3 col,float a){vec2 e=abs(gl_FragCoord.xy/size*2.-1.);float rim=pow(pow(e.x,3.)+pow(e.y,3.),1./3.),k=(1.-smoothstep(.95,1.06,rim))*(1.-.38*smoothstep(.5,1.,rim));col=1.-exp(-col*1.25);return vec4(col*k*open,a);}`;
 const SKY = (small: boolean) => `${HEAD}varying vec2 vUv;uniform sampler2D clouds;float sq=1.;
 /* a layer of stars: one to a cell, sharp to the pixel however far the view is drawn in */
-vec3 stars(vec2 p,float n,float px,float few,float k){vec2 g=p*n,c=floor(g);vec3 s=vec3(0.);for(int j=0;j<2;j++)for(int i=0;i<2;i++){vec2 q=c+vec2(i,j)+step(.5,fract(g))-1.;float h=h12(q+seed*7.3+n);if(h<few)continue;vec2 o=vec2(h12(q+331.7+n),h12(q+157.1+n));float d=length((g-q-o)*vec2(sq,1.))/n,m=pow((h-few)/(1.-few),9.);float r=px*(.62+m*1.5);float tw=.82+.18*sin(t*(1.2+h*3.)+h*90.);s+=tint(h12(q+411.3))*(exp(-d*d/(r*r))*(.09+m*2.6)+m*exp(-d/(r*3.))*.2)*tw;}return s*k;}
+vec3 stars(vec2 p,float n,float px,float few,float k){vec2 g=p*n,c=floor(g);vec3 s=vec3(0.);for(int j=0;j<2;j++)for(int i=0;i<2;i++){vec2 q=c+vec2(i,j)+step(.5,fract(g))-1.;float h=h12(q+seed*7.3+n);if(h<few||h12(q+77.7+n)<bare)continue;vec2 o=vec2(h12(q+331.7+n),h12(q+157.1+n));float d=length((g-q-o)*vec2(sq,1.))/n,m=pow((h-few)/(1.-few),9.);float r=px*(.62+m*1.5);float tw=.82+.18*sin(t*(1.2+h*3.)+h*90.);s+=tint(h12(q+411.3))*(exp(-d*d/(r*r))*(.09+m*2.6)+m*exp(-d/(r*3.))*.2)*tw;}return s*k;}
 /* the few brightest, with the fine cross a mirror gives them */
-vec3 bright(vec2 p,float n,float px){vec2 c=floor(p*n);vec3 s=vec3(0.);for(int j=-1;j<2;j++)for(int i=-1;i<2;i++){vec2 q=c+vec2(i,j);float h=h12(q+seed*3.1+205.);if(h<.62)continue;vec2 o=vec2(h12(q+303.7),h12(q+108.3))*.7+.15,d=(p-(q+o)/n)*vec2(sq,1.);float m=(h-.62)/.38,R=px*(1.6+m*1.6),l=length(d),tw=.88+.12*sin(t*2.1+h*60.);vec2 a=abs(d);float x=exp(-a.x/(R*.55))*exp(-a.y/(R*(7.+m*12.)))+exp(-a.y/(R*.55))*exp(-a.x/(R*(7.+m*12.)));s+=tint(h12(q+522.9))*(exp(-l*l/(R*R))*4.+x*.75*(.35+m)+exp(-l/(R*7.))*.12)*tw;}return s;}
+vec3 bright(vec2 p,float n,float px){vec2 c=floor(p*n);vec3 s=vec3(0.);for(int j=-1;j<2;j++)for(int i=-1;i<2;i++){vec2 q=c+vec2(i,j);float h=h12(q+seed*3.1+205.);if(h<.62||h12(q+77.7)<bare)continue;vec2 o=vec2(h12(q+303.7),h12(q+108.3))*.7+.15,d=(p-(q+o)/n)*vec2(sq,1.);float m=(h-.62)/.38,R=px*(1.6+m*1.6),l=length(d),tw=.88+.12*sin(t*2.1+h*60.);vec2 a=abs(d);float x=exp(-a.x/(R*.55))*exp(-a.y/(R*(7.+m*12.)))+exp(-a.y/(R*.55))*exp(-a.x/(R*(7.+m*12.)));s+=tint(h12(q+522.9))*(exp(-l*l/(R*R))*4.+x*.75*(.35+m)+exp(-l/(R*7.))*.12)*tw;}return s;}
 void main(){float zoom=tan(fov*.5),px=2.*zoom/size.y;vec2 p=(vUv*2.-1.)*vec2(size.x/size.y,1.)*zoom,a;sq=max(.6,cos(look.y));a=look+vec2(p.x/sq,p.y);
   vec4 c=texture2D(clouds,a/vec2(4.6,3.2)+vec2(.5,.5-.35/3.2));float thick=c.a;vec3 col=c.rgb;
   float dim=1.-day*.8;col+=(stars(a,46.,px,.45,.55+thick*.6)+stars(a+9.1,120.,px*.9,.74-thick*.45,.5+thick*.7)${small ? '' : '+stars(a+4.7,250.,px*.85,.8-thick*.6,.35+thick*.6)'}+stars(a+2.3,19.,px*1.1,.35,1.))*dim+bright(a,2.1,px)*dim;
@@ -67,7 +67,7 @@ void main(){vec4 c=thing(vD,o,ca,cb,2.*tan(fov*.5)/size.y);gl_FragColor=glass(c.
 export class Scope {
   on = false; look = new T.Vector2(); private aim = new T.Vector2(); private fov = .62; private want = .62; private open = 0; private leaving = false; private t = 0; private night!: Night; private named = ''; 
   private sc = new T.Scene(); private cam = new T.Camera(); private m: T.ShaderMaterial; private things: T.Mesh<T.PlaneGeometry, T.ShaderMaterial>[] = []; private rt = new T.WebGLRenderTarget(8, 8, { type: T.HalfFloatType, depthBuffer: false }); private wash = new T.Scene(); private whole = new T.PlaneGeometry(2, 2); private over: ((v: void) => void) | null = null; onName: (n: string, s: string) => void = () => {};
-  private u = { look: { value: this.look }, size: { value: new T.Vector2(1, 1) }, fov: { value: .6 }, t: { value: 0 }, seed: { value: 1 }, day: { value: 0 }, open: { value: 0 } }; private card = new T.PlaneGeometry(1, 1);
+  private u = { look: { value: this.look }, size: { value: new T.Vector2(1, 1) }, fov: { value: .6 }, t: { value: 0 }, seed: { value: 1 }, day: { value: 0 }, open: { value: 0 }, bare: { value: 0 } }; private card = new T.PlaneGeometry(1, 1);
   constructor(private g: Game) { this.m = new T.ShaderMaterial({ depthTest: false, depthWrite: false, vertexShader: quad, fragmentShader: SKY(g.tier === 'low'), uniforms: { ...this.u, clouds: { value: null } } }); const q = new T.Mesh(this.whole, this.m); q.frustumCulled = false; this.sc.add(q); }
   private figures?: T.Mesh<T.BufferGeometry, T.ShaderMaterial>;
   private made?: { n: Night; paint: T.ShaderMaterial; done: Promise<unknown> };
@@ -84,7 +84,7 @@ export class Scope {
   /** Puts an eye to it. Resolves when it is taken away again. */
   async enter(n: Night, first = 0) {
     const r = this.g.r, u = this.u; this.on = true; this.leaving = false; this.night = n; this.t = 20 + n.seed; this.open = 0; this.named = ''; await this.ready(n).done; const f = this.figures; if (f && n.signs) { f.material.uniforms.sheet.value?.dispose(); f.material.uniforms.sheet.value = await atlas(n.signs, this.g.tier === 'low' ? 1 : 1.5); }
-    const H = this.g.tier === 'low' ? 1024 : 1536, was = r.getRenderTarget(); this.rt.setSize(H * 1.4375, H); r.setRenderTarget(this.rt); r.render(this.wash, this.cam); r.setRenderTarget(was); this.m.uniforms.clouds.value = this.rt.texture; u.seed.value = n.seed; u.day.value = n.day ?? 0;
+    const H = this.g.tier === 'low' ? 1024 : 1536, was = r.getRenderTarget(); this.rt.setSize(H * 1.4375, H); r.setRenderTarget(this.rt); r.render(this.wash, this.cam); r.setRenderTarget(was); this.m.uniforms.clouds.value = this.rt.texture; u.seed.value = n.seed; u.day.value = n.day ?? 0; u.bare.value = n.few ?? 0;
     const o = n.sights[first % n.sights.length]; const near = o.k === 'sign' ? 1 : .82; this.aim.set(o.at[0] * near, o.at[1] * (near - (near < 1 ? .02 : 0)) - (o.k === 'sign' ? .08 : 0)); this.look.set(this.aim.x + .16, this.aim.y - .1); this.fov = .95; this.want = clamp(o.r * (o.k === 'hole' ? 7 : 5.2), .3, .7); return new Promise<void>((f) => (this.over = f));
   }
   leave() { this.leaving = true; }
