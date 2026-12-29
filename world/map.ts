@@ -36,6 +36,10 @@ export function openMap(ui: UI, first?: string) {
   $('[data-jump]', d).onclick = () => { const i = w.items.find((x) => x.id === sel)!; ui.shut(d); if (i.portal) g.travel(i.portal); else { g.sound.hit('warp', { k: .5 }); g.goto(sel); } };
   d.querySelectorAll<HTMLElement>('[data-w]').forEach((b) => (b.onclick = () => { ui.shut(d); g.travel(b.dataset.w!); }));
   ui.open(d); if (first) pick(first); $('.m-side', d).focus({ preventScroll: true });
+  // Pins that would lie on each other, or on the title, step apart until each can be tapped.
+  { const top = $('h2', d).getBoundingClientRect(), P2 = [...d.querySelectorAll<HTMLElement>('.m-pin')].map((e) => { const b = e.firstElementChild!.getBoundingClientRect(); return { e, r: b.width / 2 + 2, x: b.left + b.width / 2, y: b.top + b.height / 2, x0: 0, y0: 0 }; }); for (const p of P2) { p.x0 = p.x; p.y0 = p.y; }
+    for (let k = 0; k < 24; k++) { for (const a of P2) { for (const b of P2) { if (a === b) continue; const dx = b.x - a.x, dy = b.y - a.y, m = Math.hypot(dx, dy), over = a.r + b.r - m; if (over <= 0) continue; const ux = m > .5 ? dx / m : 1, uy = m > .5 ? dy / m : 0; a.x -= ux * over / 2; a.y -= uy * over / 2; b.x += ux * over / 2; b.y += uy * over / 2; } if (a.x - a.r < top.right && a.x + a.r > top.left && a.y - a.r < top.bottom) a.y = top.bottom + a.r; } }
+    for (const p of P2) if (p.x !== p.x0 || p.y !== p.y0) { p.e.style.marginLeft = `${(p.x - p.x0).toFixed(1)}px`; p.e.style.marginTop = `${(p.y - p.y0).toFixed(1)}px`; } }
   // Each name goes under, beside or over its pin, wherever it covers nothing; one with no room waits for the pointer.
   type R4 = [number, number, number, number]; const box = (e: Element): R4 => { const b = e.getBoundingClientRect(); return [b.left - 2, b.top - 2, b.right + 2, b.bottom + 2]; }, pins = [...d.querySelectorAll<HTMLElement>('.m-pin')], taken = [...pins.map((e) => box(e.firstElementChild!)), box($('.m-me', d)), box($('h2', d))], edge = box($('.m-map', d));
   for (const e of pins) { const l = e.lastElementChild as HTMLElement, [a, b, c, f] = box(l), [x0, y0, x1, y1] = box(e.firstElementChild!), w2 = (c - a) / 2, h = f - b; if (!w2) continue;

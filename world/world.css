@@ -247,5 +247,6 @@ input[type='range'] { appearance: none; width: 130px; height: 28px; background: 
 @media (max-width: 350px) { #hud .msw:not(.h-page *) span { display: none; } .h-bar > * { width: 36px; } .g-role span { font-size: .96em; } .cv-z output { display: none; } .p-grid b { font-size: .84rem; } }
 /* A small phone on its side: a smaller logo clear of the menu, and door names that fit their doors. */
 @media (max-height: 420px) and (max-width: 700px) { #gate { --wide: 52vw; } .g-name { width: 33vw; margin-left: calc((var(--wide) - 33vw) / 2); } .g-role { font-size: .6rem; letter-spacing: .06em; } .g-role span { font-size: .96em; } .g-t { left: 20px; font-size: .72rem; } .g-t b { font-size: .92rem; } }
+@media (max-width: 400px), (max-height: 420px) { .m-map h2 { font-size: 1.05rem; } }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: .01s !important; animation-delay: 0s !important; transition-duration: .01s !important; } .h-title:not(.is-on, .is-off) { animation: title 4.6s both !important; } .h-title.is-on { animation: fade-on .4s both !important; } .h-title.is-off { animation: fade-off .9s 1.15s both !important; } }
 @keyframes fade-on { from { opacity: 0; } }
