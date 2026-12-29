@@ -63,7 +63,7 @@ export class UI {
   get boxes() { return [this.panelBox, this.mapBox, this.setBox, this.pageBox, this.cvBox, this.saveBox]; }
   /** Popups rise from below and sink back the same way. */
   open(d: HTMLDialogElement) { this.prompt.hidden = true; this.tag.hidden = true; this.lastFocus = null; d.classList.remove('out'); if (!d.open) { d.showModal(); this.g.sound.hit(d === this.mapBox ? 'paper' : 'open', { k: .7 }); } this.g.keys.clear(); this.g.pad?.drop(); this.g.stick.x = this.g.stick.y = 0; this.g.sound.hush(true); }
-  shut(d: HTMLDialogElement, quiet = false) {
+  shut(d: HTMLDialogElement, quiet = false) { d.querySelectorAll('video').forEach((v) => v.pause());
     if (!d.open || d.classList.contains('out')) return; const g = this.g; d.classList.add('out'); g.paused &&= this.boxes.some((b) => b.open && b.matches('.h-page:not(.out)')); g.last = 0; if (!quiet) g.sound.hit('close', { k: .6 });
     setTimeout(() => { d.close(); d.classList.remove('out'); if (d.matches('.h-page, .h-save')) d.innerHTML = ''; if (!this.blocking()) { g.sound.hush(false); g.keys.clear(); g.canvas.focus(); } }, g.reduce || quiet ? 0 : d.matches('.h-page') ? 420 : 260);
   }
