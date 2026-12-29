@@ -1146,7 +1146,7 @@
   .ab-bento .is-wide a { gap: 10px; padding-inline: 12px; }
   .ab-bento .is-wide .ql-soc-ico { width: 44px; height: 44px; border-radius: 14px; }
   .ab-bento .ql-soc-cta { padding: 0 10px 0 12px; letter-spacing: 0.1em; }
-  .ab-title { font-size: min(9.8vw, 34px); }
+  .ab-title { font-size: min(9.6vw, 34px); }
   .ab-pods { padding-right: 36px; padding-left: 8px; }
   .ab-pod { grid-template-columns: 88px minmax(0, 1fr); gap: 14px; }
   .ab-pod-fig, .ab-pod.is-planet .ab-pod-fig { width: 88px; }
