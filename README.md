@@ -76,8 +76,8 @@ elsewhere. Ramps, rails, rings and small games are spread around, such as a dish
 pages. Each trick shows its points as you land it. They are only for fun and are never added up.
 
 Settings covers graphics quality, shadows, reflections, motion blur, sound, look speed and text size.
-Quality is picked for the device and adjusts while you play. `/?at=colombo` opens a world directly and
-`/?at=colombo/game-deadshot` a spot in it. Without WebGL the start screen simply offers the website.
+Quality is picked for the device and adjusts while you play. `/?go=1&at=colombo` opens a world directly and
+`/?go=1&at=colombo/game-deadshot` a spot in it. Without WebGL the start screen simply offers the website.
 
 ---
 

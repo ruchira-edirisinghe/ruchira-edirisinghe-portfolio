@@ -36,7 +36,9 @@ const count = () => Promise.all([import('@vercel/analytics'), import('@vercel/sp
 
 async function boot() {
   if (!hasGL()) { html.classList.remove('intro'); return fail('This browser cannot show the 3D world, but the website has everything.'); }
-  let g!: Game, ui!: UI; const at = q.get('at') ?? '', [w, stop] = at.split('/');
+  // Only a link that says go leads straight to a place. It is taken out of the address at once, so that whoever comes back later starts at the beginning.
+  let g!: Game, ui!: UI; const at = q.has('go') ? q.get('at') ?? '' : '', [w, stop] = at.split('/');
+  if (q.has('at') || q.has('go')) try { const u = new URL(location.href); u.searchParams.delete('at'); u.searchParams.delete('go'); history.replaceState(null, '', u); } catch { /* sandboxed */ }
   const first = WORLDS.find((d) => d.id === w) ?? WORLDS[0]; early(first.id, true); void first.load();
   const world = (async () => {
     const data: Promise<Data> = fetch(marked('/world/data.json')).then((r) => r.json());

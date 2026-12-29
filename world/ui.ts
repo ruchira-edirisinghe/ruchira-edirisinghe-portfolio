@@ -8,7 +8,6 @@ import type { Voice } from './engine/audio';
 import { Spark } from './spark';
 import { openMap } from './map';
 import { CREDITS } from './credits';
-import { BASE } from '../lib/base';
 import { ico } from './icons';
 import { SKINS } from './engine/decks';
 import type { Ride } from './engine/ride';
@@ -77,7 +76,7 @@ export class UI {
   closeAll() { for (const d of this.boxes) this.shut(d, true); this.endTalk(); this.prompt.hidden = true; this.tag.hidden = true; }
   progress(f: number) { this.prog = Math.max(this.prog, f); this.onLoad?.(this.prog); document.documentElement.style.setProperty('--load', String(this.prog)); }
   count() { /* what has been found is kept, not counted out loud */ }
-  enter(w: World) { this.prog = 0; const d = this.g.def(w.id); document.documentElement.style.setProperty('--w', d.tint); $('.h-place').textContent = d.name; for (const a of this.root.querySelectorAll<HTMLAnchorElement>('[data-site]')) a.href = d.href; this.count(); try { history.replaceState(null, '', w.id === 'station' ? BASE + '/' : BASE + '/?at=' + w.id); } catch { /* sandboxed */ } }
+  enter(w: World) { this.prog = 0; const d = this.g.def(w.id); document.documentElement.style.setProperty('--w', d.tint); $('.h-place').textContent = d.name; for (const a of this.root.querySelectorAll<HTMLAnchorElement>('[data-site]')) a.href = d.href; this.count(); }
   travelling() { document.body.classList.add('away'); $('.h-title').hidden = true; }
   /** The name of the place, large, while the camera comes down. */
   arrived(d: WorldDef) { document.body.classList.remove('away'); const c = $('.h-title'); c.hidden = true; void c.offsetWidth; $('b', c).textContent = d.name; $('p', c).textContent = d.line; c.hidden = false; c.onanimationend = (e) => { if (e.target === c) c.hidden = true; }; this.coach(); }
