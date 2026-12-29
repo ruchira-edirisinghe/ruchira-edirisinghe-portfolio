@@ -28,8 +28,12 @@
     <link rel="apple-touch-icon" href="/Images/favicon/apple-touch-icon.png" />
     <link rel="manifest" href="/Images/favicon/site.webmanifest" />
     <script>
-      // The same liquid intro as the website covers the load, except for crawlers.
-      if (!/bot|crawl|spider|slurp|lighthouse|headless|preview/i.test(navigator.userAgent) || /[?&]intro/.test(location.search)) document.documentElement.classList.add('intro');
+      // As on the website: the full intro on the first page of a visit, the short
+      // transition on every later one, and neither for crawlers.
+      (function () {
+        var seen = null, force = /[?&]intro/.test(location.search); try { seen = sessionStorage.getItem('re-intro'); } catch (e) {}
+        if (force || !/bot|crawl|spider|slurp|lighthouse|headless|preview/i.test(navigator.userAgent)) document.documentElement.classList.add(seen && !force ? 'pt-cover' : 'intro');
+      })();
     </script>
     <link rel="stylesheet" href="./fonts.css" />
     
@@ -69,7 +73,7 @@
       <button type="button" class="cz-skip" hidden>Skip</button>
     </div>
     <div class="pt" id="leave" data-state="idle" aria-hidden="true">
-      <div class="pt-fallback"><img src="/Images/logo-mark.svg" alt="" draggable="false" data-loader-ignore loading="lazy" /></div>
+      <div class="pt-fallback"><img src="/Images/logo-mark.svg" alt="" draggable="false" data-loader-ignore /></div>
       <canvas class="pt-gl"></canvas>
       <p class="pt-tag"></p>
     </div>
