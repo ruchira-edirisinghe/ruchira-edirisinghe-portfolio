@@ -484,6 +484,7 @@ body:where(:not([data-page])):not([data-page]) .page {
 /* Ultra-narrow: stack footer so socials and copyright never collide */
 @media (max-width:360px) {
   :where(body:not([data-page])) .name { font-size:15.5vw; }
+  :where(body:not([data-page])) .subtitle { letter-spacing:0.12em; text-align:center; }
   :where(body:not([data-page])) footer { flex-direction:column; gap:12px; }
 }
 
