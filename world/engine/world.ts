@@ -30,6 +30,14 @@ export const OUT = 6.8;
 /** How much room the suit takes, below and at the helmet. */
 export const SUIT = .46;
 export const HEAD = .57;
+/** How far below the top of a rail the boots may be and still get over it. */
+const OVER = .3;
+/** How tall somebody in a suit is. */
+const TALL = 1.8;
+/** The place on a rail nearest to a spot on the ground, how far off that is and how high. */
+const along = ({ a, b }: Rail, x: number, z: number) => { const X = b.x - a.x, Z = b.z - a.z, l = Math.hypot(X, Z) || 1, k = clamp(((x - a.x) * X + (z - a.z) * Z) / (l * l)), px = a.x + X * k, pz = a.z + Z * k; return { x: px, z: pz, y: a.y + (b.y - a.y) * k, d: Math.hypot(x - px, z - pz), l }; };
+/** Whether a spot is next to a rail, not off one of its ends. */
+const beside = ({ a, b }: Rail, p: T.Vector3) => { const X = b.x - a.x, Z = b.z - a.z, t = (p.x - a.x) * X + (p.z - a.z) * Z; return t > 0 && t < X * X + Z * Z; };
 /** Everybody's own voice, always the same for the same name. */
 const voiceOf = (name: string, model: string, h = 1.7): Voice => { let k = 7; for (const c of name) k = (k * 31 + c.charCodeAt(0)) % 997; const r = k / 997, she = WOMEN.has(model), child = model === 'pupil' || model === 'boy' || h < 1.45; return { f: child ? 270 + r * 50 : she ? 182 + r * 48 : 96 + r * 42, size: child ? .74 : she ? .87 : .98 + r * .1, rate: .92 + ((k * 7) % 100) / 100 * .26 }; };
 
@@ -144,12 +152,19 @@ export class World {
   floor(x: number, z: number, y: number) {
     let h = this.ground(x, z); for (const c of this.cols) { if (c.h === undefined || c.h > y + .42 || c.h <= h || c.h > 90) continue; if ('r' in c) { if (Math.hypot(x - c.x, z - c.z) < c.r + .12) h = c.h; } else { const a = c.ry ?? 0, s = Math.sin(a), q = Math.cos(a), dx = x - c.x, dz = z - c.z; if (Math.abs(dx * q - dz * s) < c.w / 2 + .12 && Math.abs(dx * s + dz * q) < c.d / 2 + .12) h = c.h; } } if (this.ramps.length) { const q = this.rampAt(x, z, y); if (q && q.h > h) h = q.h; } return h;
   }
-  /** `head` is for somebody in a helmet, which is wider than the shoulders under it: anything that reaches up to it is kept that much further off. */
-  collide(p: T.Vector3, feet = .34, head = feet) {
+  /** The top of a rail under the boots of somebody who has come down on it, or nothing. */
+  perch(x: number, z: number, y: number) { let h = -Infinity; for (const r of this.rails) { const q = along(r, x, z); if (q.d < r.r + .14 && y > q.y - OVER && q.y > h) h = q.y; } return h; }
+  /** `head` is for somebody in a helmet, which is wider than the shoulders under it: anything that reaches up to it is kept that much further off. `whole` is the middle of something long that `p` is only one end of, so that no rail comes to lie across it. */
+  collide(p: T.Vector3, feet = .34, head = feet, whole?: T.Vector3) {
     for (const c of this.cols) {
       if (c.h !== undefined && p.y > c.h - .43) continue; const rad = c.h === undefined || c.h > p.y + .86 ? head : feet;
       if ('r' in c) { const dx = p.x - c.x, dz = p.z - c.z, d = Math.hypot(dx, dz), m = c.r + rad; if (d < m && d > 1e-4) { p.x = c.x + dx / d * m; p.z = c.z + dz / d * m; } }
       else { const a = c.ry ?? 0, s = Math.sin(a), q = Math.cos(a), dx = p.x - c.x, dz = p.z - c.z, lx = dx * q - dz * s, lz = dx * s + dz * q, hx = c.w / 2 + rad, hz = c.d / 2 + rad; if (Math.abs(lx) < hx && Math.abs(lz) < hz) { const ox = hx - Math.abs(lx), oz = hz - Math.abs(lz); let nx = lx, nz = lz; if (ox < oz) nx = Math.sign(lx || 1) * hx; else nz = Math.sign(lz || 1) * hz; p.x = c.x + nx * q + nz * s; p.z = c.z - nx * s + nz * q; } }
+    }
+    // rails: solid from the side, and out of the way of whoever jumps onto them or over them. Coming down beside one eases the visitor off it
+    for (const r of this.rails) {
+      const q = along(r, p.x, p.z), m = r.r + feet; if (q.d >= m || p.y > q.y - OVER || p.y < q.y - r.r * 2 - TALL) continue; const nx = (r.b.z - r.a.z) / q.l, nz = (r.a.x - r.b.x) / q.l, side = (at: T.Vector3) => (at.x - r.a.x) * nx + (at.z - r.a.z) * nz, s = side(p), w = whole && beside(r, whole) ? side(whole) : s;
+      if (s * w < 0 || q.d < 1e-4) { const by = Math.sign(w || 1) * Math.min(m + q.d, .16); p.x += nx * by; p.z += nz * by; } else { const by = Math.min(m - q.d, .16) / q.d; p.x += (p.x - q.x) * by; p.z += (p.z - q.z) * by; }
     }
     for (const r of this.ramps) { const s = Math.sin(r.ry), c = Math.cos(r.ry), dx = p.x - r.x, dz = p.z - r.z, d = dx * s + dz * c, l = dx * c - dz * s, rad = r.y + r.h(clamp(d, 0, r.L)) > p.y + .86 ? head : feet, W = r.w / 2 + rad * .6; if (d < 0 || d > r.L + rad * .6 || Math.abs(l) > W || r.y + r.h(Math.min(d, r.L)) < p.y + .6) continue; const back = r.L + rad * .6 - d, side = W - Math.abs(l); if (back < side) { p.x += s * back; p.z += c * back; } else { const k = Math.sign(l || 1) * side; p.x += c * k; p.z -= s * k; } }
     if (head > feet) this.hard?.push(p, head - .04); this.bound(p);

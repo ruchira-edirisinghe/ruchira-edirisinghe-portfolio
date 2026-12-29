@@ -5,7 +5,7 @@ import { clamp, lerp } from './kit';
 /** Something to ride up and jump off. It starts at x, z, runs `L` along its heading and is `h(d)` high after `d` metres. */
 export interface Ramp { x: number; z: number; ry: number; w: number; L: number; y: number; h: (d: number) => number; /** How much harder than its slope it throws. */ pop?: number }
 /** A pipe or an edge to slide along, from one end to the other. */
-export interface Rail { a: T.Vector3; b: T.Vector3; name: string }
+export interface Rail { a: T.Vector3; b: T.Vector3; name: string; /** How thick the pipe is, from its middle. */ r: number }
 /** A ring in the air to go through. */
 export interface Ring { p: T.Vector3; ry: number; r: number; hit?: () => void }
 interface Turn { dir: 1 | -1; u: number; T: number; more: boolean }
