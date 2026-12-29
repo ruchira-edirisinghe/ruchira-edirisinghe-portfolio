@@ -25,17 +25,22 @@
 @keyframes mswIn { from { opacity: 0; transform: translateY(-14px); } to { opacity: 1; transform: none; } }
 body:is(.menu-open, .modal-open, .modal-active) .msw-site { visibility: hidden; }
 @media (max-width: 1360px) { .msw-site:not(:hover, :focus-within) span { max-width: 0; padding-left: 0; opacity: 0; } }
-@media (max-width: 900px) {
+/* Below this the full bar, the music button and the switch no longer fit side
+   by side, so every page changes to the phone's bar at the same width. */
+@media (max-width: 1060px) {
+  #navbar-wrap, #music-btn-desktop { display: none !important; }
+  #mobile-topbar, #mobile-menu { display: flex !important; }
+  body #mobile-topbar #music-btn { position: static; opacity: 1; animation: none; flex-shrink: 0; }
   .msw-site { top: 21px; right: 68px; z-index: 451; padding: 3px; }
   .msw-site > * { height: 34px; padding: 0 8px; }
   .msw-site span, .msw-site:hover span, .msw-site:focus-within span { display: none; }
   /* The logo makes room: it sits between the music button and the switch. */
   body #mobile-topbar .mobile-logo-link { left: calc((100% - 126px + 44px) / 2); }
-  body #mobile-topbar .mobile-logo { height: clamp(24px, 7.4vw, 32px); }
+  body #mobile-topbar .mobile-logo { height: clamp(20px, 10vw - 11.5px, 32px); }
 }
 @media (prefers-reduced-motion: reduce) { .msw-site { animation-duration: 0.01ms; animation-delay: 0s; } .msw span { transition: none; } }
 /* The home page has no phone top bar, so the switch takes the corner. */
-@media (max-width: 900px) { body:not(:has(#mobile-topbar)) .msw-site { right: 16px; } }
+@media (max-width: 1060px) { body:not(:has(#mobile-topbar)) .msw-site { right: 16px; } }
 
 /* A page shown over the 3D world: the world draws the way back and the switch
    in this same glass and plays its own music, so the page leaves these out. */
