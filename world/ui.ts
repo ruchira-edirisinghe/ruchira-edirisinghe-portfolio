@@ -16,6 +16,12 @@ export { ico };
 
 export const $ = <E extends HTMLElement>(s: string, r: ParentNode = document) => r.querySelector<E>(s)!;
 export const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+/** How a popup looks: its colour, whether the picture lies along the top, and what stands there instead of a picture of the place. */
+export interface Look { accent?: string; wide?: boolean; here?: boolean; film?: string; art?: string; logo?: string }
+/** Whether a colour is dark enough to need white words on it. */
+const dim = (c: string) => { const n = parseInt(c.slice(1).replace(/^(.)(.)(.)$/, '$1$1$2$2$3$3'), 16); return ((n >> 16) * .3 + (n >> 8 & 255) * .59 + (n & 255) * .11) < 128; };
+/** How many to put side by side so that the last row is full, or at least not one alone. */
+export const even = (n: number, tries: number[]) => n <= tries[0] ? Math.max(n, 2) : tries.find((c) => n % c === 0) ?? tries.find((c) => n % c > c / 2) ?? tries.find((c) => n % c > 1) ?? tries[0];
 export interface Choice { label: string; run: () => void }
 export interface Project { slug: string; title: string; tagline: string; accent: string; cover: string; label: string; tags: string[]; facts: { label: string; value: string }[]; shots: { src: string; caption: string }[]; play?: string; live?: string; href: string; portrait?: boolean }
 export interface Data { projects: Record<string, Project>; games: string[]; own: string[]; client: string[]; gallery: any[]; about: any; experience: any; contact: any; stack: any[]; github: any; person: any }
@@ -144,9 +150,14 @@ export class UI {
   key(e: KeyboardEvent) { if (this.blocking()) return false; if (!this.talkBox.hidden) { if (e.code === 'Escape') { this.endTalk(); return true; } if (e.code === 'KeyE' || e.code === 'Space' || e.code === 'Enter') { const b = document.activeElement as HTMLElement; if (e.code !== 'KeyE' && b?.closest?.('.h-ch')) return false; this.typing || this.li < this.lines.length - 1 ? this.next() : (this.talkBox.querySelector('.h-ch button') as HTMLElement)?.click(); return true; } return false; } if (this.g.mode === 'shot' && e.code === 'Escape') { $('.h-tour button').click(); return true; } return false; }
 
   /** A sheet that rises from below, with any content. */
-  sheet(kicker: string, title: string, html: string, o: { accent?: string; wide?: boolean } = {}) {
-    const d = this.panelBox; d.style.setProperty('--c', o.accent ?? 'var(--w)'); d.classList.toggle('wide', !!o.wide); d.innerHTML = `<div class="p-in"><button class="p-x" data-x aria-label="Close">${ico('x')}</button><h2>${esc(title)}</h2>${kicker ? `<p class="p-k">${esc(kicker)}</p>` : ''}${html}</div>`; this.open(d); $('.p-in', d).scrollTop = 0; return d;
+  sheet(kicker: string, title: string, html: string, o: Look = {}) {
+    const d = this.panelBox; d.style.setProperty('--c', o.accent ?? 'var(--w)'); d.style.setProperty('--on', o.accent && dim(o.accent) ? '#fff' : '#17131f'); d.className = `h-panel${o.wide || o.film || o.art ? ' wide' : ''}${o.film ? ' film' : ''}${o.art ? ' art' : ''}`; d.innerHTML = this.front(kicker, title, html, o); this.open(d); this.shoot(d, o.here ? null : this.g.asked); return d;
   }
+  /** The picture, the name and what there is to say. */
+  private front(kicker: string, title: string, html: string, o: Look = {}) {
+    return `<button class="p-x" data-x aria-label="Close">${ico('x')}</button><div class="p-in" tabindex="-1" autofocus><div class="p-cv">${o.film ?? (o.art ? `<img src="${o.art}" alt="${esc(title)}">` : '<div class="p-pic"><canvas aria-hidden="true"></canvas></div>')}</div><div class="p-b"><header class="p-h"><h2>${o.logo ?? esc(title)}</h2>${kicker ? `<p class="p-k">${esc(kicker)}</p>` : ''}</header>${html}</div></div>`;
+  }
+  private shoot(d: HTMLElement, i: Item | null) { const c = d.querySelector<HTMLCanvasElement>('.p-pic canvas'); if (c) this.g.portrait(c, i); }
   /** A page of the website, whole, over the world. */
   page(href: string, title = '', accent = '') {
     const g = this.g, d = this.pageBox, def = g.def(g.w.id); d.style.setProperty('--c', accent || 'var(--w)');
@@ -167,8 +178,10 @@ export class UI {
   cv(save = false) { import('./cv').then((m) => (save ? m.keepCv(this) : m.showCv(this)), () => this.toast('That did not load. Please try again.')); }
   project(slug: string) { const p = this.data.projects[slug]; if (p) this.page(p.href, p.title, p.accent); }
   /** A grid to choose from. */
-  grid(kicker: string, title: string, intro: string, items: { t: string; s?: string; img?: string; run?: () => void; href?: string; fit?: boolean }[]) {
-    const d = this.sheet(kicker, title, `${intro ? `<p>${esc(intro)}</p>` : ''}<div class="p-grid ${items.some((i) => i.img) ? '' : 'plain'}">${items.map((i, n) => `<${i.href ? `a href="${i.href}" ${/^https?:/.test(i.href) ? 'target="_blank" rel="noopener"' : ''}` : `button data-n="${n}"`} style="--n:${Math.min(n, 14)}">${i.img ? `<img class="${i.fit ? 'fit' : ''}" src="${i.img}" alt="" loading="lazy">` : ''}<b>${esc(i.t)}</b>${i.s ? `<span>${esc(i.s)}</span>` : ''}</${i.href ? 'a' : 'button'}>`).join('')}</div>`, { wide: true });
+  grid(kicker: string, title: string, intro: string, items: { t: string; s?: string; img?: string; run?: () => void; href?: string; fit?: boolean; mark?: string; color?: string }[], o: Look = {}) {
+    const cols = even(items.length, [4, 3, 5]);
+    if (items[0]?.mark) { const d = this.sheet(kicker, title, `${intro ? `<p>${esc(intro)}</p>` : ''}<ul class="p-chan lines" style="--cols:${cols}">${items.map((i, n) => `<li style="--b:${i.color}"><${i.href ? `a href="${i.href}" ${/^https?:/.test(i.href) ? 'target="_blank" rel="noopener"' : ''}` : `button data-n="${n}"`}><b>${esc(i.t)}</b><span>${esc(i.s ?? '').replace('@', '@<wbr>')}</span>${i.mark}</${i.href ? 'a' : 'button'}></li>`).join('')}</ul>`, { wide: true, ...o }); d.querySelectorAll<HTMLElement>('[data-n]').forEach((b) => (b.onclick = () => items[+b.dataset.n!].run?.())); return; }
+    const d = this.sheet(kicker, title, `${intro ? `<p>${esc(intro)}</p>` : ''}<div class="p-grid" style="--cols:${cols}">${items.map((i, n) => `<${i.href ? `a href="${i.href}" ${/^https?:/.test(i.href) ? 'target="_blank" rel="noopener"' : ''}` : `button data-n="${n}"`} style="--n:${Math.min(n, 14)}">${i.img ? `<img class="${i.fit ? 'fit' : ''}" src="${i.img}" alt="" loading="lazy">` : ''}<b>${esc(i.t)}</b>${i.s ? `<span>${esc(i.s)}</span>` : ''}</${i.href ? 'a' : 'button'}>`).join('')}</div>`, { wide: true, ...o });
     d.querySelectorAll<HTMLElement>('[data-n]').forEach((b) => (b.onclick = () => items[+b.dataset.n!].run?.()));
   }
   map(pick?: string) { if (this.g.mode === 'play') openMap(this, pick); }
@@ -176,20 +189,20 @@ export class UI {
     const g = this.g, d = this.setBox, cur = g.auto ? 'auto' : g.tier, S = g.sound, O = g.opt, big = keep('re-text') === '1';
     const sw = (n: string, t: string, on: boolean, s = '') => `<label class="s-row"><span>${t}${s ? `<small>${s}</small>` : ''}</span><input type="checkbox" role="switch" name="${n}" ${on ? 'checked' : ''}><i></i></label>`, sl = (n: string, t: string, v: number, a = 0, b = 1) => `<label class="s-row"><span>${t}</span><input type="range" name="${n}" min="${a}" max="${b}" step=".05" value="${v}" style="--v:${(v - a) / (b - a)}"></label>`, seg = (n: string, o: [string, string][], v: string) => `<div class="s-seg" style="--n:${o.length}">${o.map(([k, t]) => `<label><input type="radio" name="${n}" value="${k}" ${k === v ? 'checked' : ''}><span>${t}</span></label>`).join('')}</div>`;
     const SAY: Record<string, string> = { auto: 'Picks what runs smoothly on this device.', high: 'Everything on. If the device falls behind, a few extras rest until it keeps up.', medium: 'Softer light and simpler reflections.', low: 'The lightest. Best for phones and older laptops.' };
-    d.innerHTML = `<div class="p-in"><button class="p-x" data-x aria-label="Close">${ico('x')}</button><h2>Settings</h2><div class="s-cols"><div>
+    d.innerHTML = this.front('', 'Settings', `<div class="s-cols"><div>
       <h3>Graphics</h3>${seg('tier', [['auto', 'Auto'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High']], cur)}<p class="s-say">${SAY[cur]}</p>${sw('shadow', 'Shadows', O.shadow)}${sw('mirror', 'Reflections', O.mirror)}${sw('blur', 'Motion blur', g.motion)}</div><div>
       <h3>Performance</h3>${sw('bake', 'Baked sunlight', O.bake)}${sw('cull', 'Skip what is hidden', O.cull)}${sw('detail', 'Simpler shapes far away', O.detail)}${sw('cards', 'Far trees as pictures', O.cards)}
       </div><div><h3>Sound</h3>${sw('sound', 'Sound', S.on)}${sl('music', 'Music', S.lv.music)}${sl('fx', 'Effects', S.lv.fx)}${sl('voice', 'Voices', S.lv.voice)}</div><div>
       <h3>Comfort</h3>${sl('look', 'Look speed', O.look, .3, 2)}${sw('flip', 'Flip up and down', O.flip)}${sw('calm', 'Calm motion', g.reduce, 'No rush into the gates or camera swoops')}${sw('text', 'Larger text', big)}</div></div>
-      <div class="p-act"><button class="b2" data-r>${ico('reset')}Reset</button><button class="b2" data-t>One-minute tour</button></div></div>`;
+      <div class="p-act"><button class="b2" data-r>${ico('reset')}Reset</button><button class="b2" data-t>One-minute tour</button></div>`);
     const fresh = () => { this.shut(d, true); setTimeout(() => this.settings(), 30); };
     d.onchange = (e) => { const i = e.target as HTMLInputElement, n = i.name; if (n === 'tier') { g.setTier(i.value as any); $('.s-say', d).textContent = SAY[i.value]; } if (n === 'calm') g.setCalm(i.checked); if (n === 'blur') g.setMotion(i.checked); if (n === 'sound') this.sound(i.checked); if (n === 'shadow' || n === 'mirror' || n === 'flip' || n === 'bake' || n === 'cull' || n === 'detail' || n === 'cards') g.setOpt(n, i.checked); if (n === 'text') this.text(i.checked); if (i.type === 'checkbox') S.hit('toggle', { k: .6 }); if (n === 'voice') S.say('Like this?', { f: 190 }); if (n === 'fx') S.hit('sparkle'); };
     d.oninput = (e) => { const i = e.target as HTMLInputElement; if (i.type !== 'range') return; i.style.setProperty('--v', String((+i.value - +i.min) / (+i.max - +i.min))); if (i.name === 'look') { g.setOpt('look', +i.value); return; } S.level(i.name as 'music', +i.value); keep('re-lv-' + i.name, i.value); };
-    $('[data-t]', d).onclick = () => { this.shut(d); this.tour(); }; $('[data-r]', d).onclick = () => { g.setTier('auto'); g.setOpt('shadow', true); g.setOpt('mirror', true); for (const k of ['bake', 'cull', 'detail', 'cards'] as const) g.setOpt(k, true); g.setOpt('look', 1); g.setOpt('flip', false); g.setMotion(false); g.setCalm(false); this.text(false); for (const [k, v] of [['music', 1], ['fx', 1], ['voice', 1]] as const) { S.level(k, v); keep('re-lv-' + k, String(v)); } fresh(); }; this.open(d);
+    $('[data-t]', d).onclick = () => { this.shut(d); this.tour(); }; $('[data-r]', d).onclick = () => { g.setTier('auto'); g.setOpt('shadow', true); g.setOpt('mirror', true); for (const k of ['bake', 'cull', 'detail', 'cards'] as const) g.setOpt(k, true); g.setOpt('look', 1); g.setOpt('flip', false); g.setMotion(false); g.setCalm(false); this.text(false); for (const [k, v] of [['music', 1], ['fx', 1], ['voice', 1]] as const) { S.level(k, v); keep('re-lv-' + k, String(v)); } fresh(); }; this.open(d); this.shoot(d, null);
   }
   text(on: boolean) { keep('re-text', on ? '1' : '0'); document.documentElement.classList.toggle('big', on); }
   about() {
-    this.sheet('About this world', 'Made by hand, with help', `<p>I am Ruchira Edirisinghe, a UI/UX engineer and game developer from Sri Lanka. This is my portfolio as a place you can walk through: a station by a black hole, with gates to six worlds that each hold a part of my work. The same work is on the website, one switch away.</p><p>These people made things I built it with. Thank you, all of you.</p><div class="p-act"><a class="b1" href="/about/">More about me</a><a class="b2" href="/contact/">Say hello</a></div>${CREDITS.map((c) => `<section class="cr"><h3>${c.title}</h3>${c.note ? `<p>${c.note}</p>` : ''}<ul>${c.list.map((i) => `<li>${i.url ? `<a href="${i.url}" target="_blank" rel="noopener">${i.what}</a>` : `<b>${i.what}</b>`}<span>${i.who}</span><small>${i.how}</small></li>`).join('')}</ul></section>`).join('')}`, { wide: true, accent: '#ffcf8a' });
+    this.sheet('About this world', 'Made by hand, with help', `<p>I am Ruchira Edirisinghe, a UI/UX engineer and game developer from Sri Lanka. This is my portfolio as a place you can walk through: a station by a black hole, with gates to six worlds that each hold a part of my work. The same work is on the website, one switch away.</p><p>These people made things I built it with. Thank you, all of you.</p><div class="p-act"><a class="b1" href="/about/">More about me</a><a class="b2" href="/contact/">Say hello</a></div>${CREDITS.map((c) => `<section class="cr"><h3>${c.title}</h3>${c.note ? `<p>${c.note}</p>` : ''}<ul>${c.list.map((i) => `<li>${i.url ? `<a href="${i.url}" target="_blank" rel="noopener">${i.what}</a>` : `<b>${i.what}</b>`}<span>${i.who}</span><small>${i.how}</small></li>`).join('')}</ul></section>`).join('')}`, { wide: true, accent: '#ffcf8a', here: true });
   }
   /** About a minute: one slow camera move in each world. */
   async tour() {

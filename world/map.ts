@@ -23,7 +23,7 @@ export function openMap(ui: UI, first?: string) {
       ${stops.map((s, n) => `<button class="m-pin" data-i="${s.i.id}" style="${pc(s.i.at)};--n:${n + gates.length}"><i>${ico(s.icon)}</i><span>${esc(s.name)}</span></button>`).join('')}
       <div class="m-me" style="${pc(me)}"><svg viewBox="-20 -20 40 40" style="transform:rotate(${deg.toFixed(0)}deg)"><path class="cone" d="M0 0 -12 -19 A22 22 0 0 1 12 -19Z"/><circle r="8.5"/><path class="ar" d="M0 -5 3.900 4 0 2 -3.900 4Z"/></svg></div></div>
       <div class="m-go" hidden><p><b></b><span></span></p><button class="b2" data-lead aria-label="Walk me there">${ico('walk')}Walk me there</button><button class="b1" data-jump>Go now</button></div></div>
-    <div class="m-side"><header><h3>Go to</h3><button class="p-x" data-x aria-label="Close the map">${ico('x')}</button></header>
+    <div class="m-side" tabindex="-1"><header><h3>Go to</h3><button class="p-x" data-x aria-label="Close the map">${ico('x')}</button></header>
       <div class="m-chips">${stops.map((s) => `<button data-i="${s.i.id}">${ico(s.icon)}${esc(s.name)}</button>`).join('')}</div>
       <ul>${WORLDS.filter((x) => x.id !== w.id).map((x) => { const i = gates.find((q) => q.portal === x.id); return `<li><button data-w="${x.id}" ${i ? `data-hov="${i.id}"` : ''} style="--c:${x.tint}"><img src="/world/still/${x.id}.webp" alt=""><span><b>${esc(x.name)}</b><small>${esc(x.page)}</small></span>${ico('go')}</button></li>`; }).join('')}</ul></div></div>`;
   const pic = (w.aerial ??= aerial(g)); pic.className = 'm-pic'; pic.setAttribute('aria-hidden', 'true'); $('.m-sq', d).prepend(pic);
@@ -35,7 +35,7 @@ export function openMap(ui: UI, first?: string) {
   $('[data-lead]', d).onclick = () => { ui.shut(d); g.lead(w.items.find((x) => x.id === sel)!); };
   $('[data-jump]', d).onclick = () => { const i = w.items.find((x) => x.id === sel)!; ui.shut(d); if (i.portal) g.travel(i.portal); else { g.sound.hit('warp', { k: .5 }); g.goto(sel); } };
   d.querySelectorAll<HTMLElement>('[data-w]').forEach((b) => (b.onclick = () => { ui.shut(d); g.travel(b.dataset.w!); }));
-  ui.open(d); if (first) pick(first); $('.p-x', d).focus({ preventScroll: true });
+  ui.open(d); if (first) pick(first); $('.m-side', d).focus({ preventScroll: true });
   // Each name goes under, beside or over its pin, wherever it covers nothing; one with no room waits for the pointer.
   type R4 = [number, number, number, number]; const box = (e: Element): R4 => { const b = e.getBoundingClientRect(); return [b.left - 2, b.top - 2, b.right + 2, b.bottom + 2]; }, pins = [...d.querySelectorAll<HTMLElement>('.m-pin')], taken = [...pins.map((e) => box(e.firstElementChild!)), box($('.m-me', d)), box($('h2', d))], edge = box($('.m-map', d));
   for (const e of pins) { const l = e.lastElementChild as HTMLElement, [a, b, c, f] = box(l), [x0, y0, x1, y1] = box(e.firstElementChild!), w2 = (c - a) / 2, h = f - b; if (!w2) continue;

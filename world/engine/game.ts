@@ -223,7 +223,15 @@ export class Game {
   drinking?: Drink;
   /** Helmet off, a hot drink, helmet back on. `from` is where the drink came from; the visitor turns away from it. */
   async drink(kind: Cup, from?: { x: number; z: number }) { if (this.mode !== 'play' || !this.player.actor) return; const rode = !!this.board?.on; this.ride(false); this.halt(); this.goal = null; this.focus = null; this.mode = 'drink'; const c = document.body.classList; c.add('busy'); const d = (this.drinking = new Drink(this, kind, from)); await d.over; c.remove('busy'); if (rode) this.ride(true); }
-  use() { const f = this.focus; if (!f || this.mode !== 'play') return; if (!this.found.has(this.w.id + '/' + f.id)) { this.found.add(this.w.id + '/' + f.id); this.save(); this.sound.hit('found', { k: .7 }); } this.sound.open(); this.keys.clear(); this.goal = null; this.focus = null; f.run(); }
+  use() { const f = this.focus; if (!f || this.mode !== 'play') return; if (!this.found.has(this.w.id + '/' + f.id)) { this.found.add(this.w.id + '/' + f.id); this.save(); this.sound.hit('found', { k: .7 }); } this.sound.open(); this.keys.clear(); this.goal = null; this.focus = null; this.asked = f; f.run(); }
+  /** What the visitor last asked about. */ asked: Item | null = null;
+  /** A picture of it from where the visitor stands, or of the view as it is, for the front of a popup. */
+  portrait(c: HTMLCanvasElement, i: Item | null) {
+    const cam = this.cam, P = cam.position.clone(), Q = cam.quaternion.clone(), p = this.player, me = p.actor?.root, there = !!i && i.at.distanceTo(p.pos) < 7, on = me?.visible ?? true, y = p.pos.y + 1.6;
+    if (there) { const t = i!.see, o = t ?? i!.at, dx = o.x - p.pos.x, dz = o.z - p.pos.z, d = Math.hypot(dx, dz), a = d > .9 ? Math.atan2(dx, dz) : this.view.yaw, far = Math.max(d, 2) + 1, who = i!.actor, b = t ? Math.max(0, 4.4 - d) : who ? Math.max(0, 3.8 - d) : 0; cam.position.set(p.pos.x - Math.sin(a) * b, y, p.pos.z - Math.cos(a) * b); cam.lookAt(p.pos.x + Math.sin(a) * far, t ? t.y : who ? o.y + .8 : lerp(y, o.y + Math.min(i!.top ?? 1.9, 3.6) * .62, .8), p.pos.z + Math.cos(a) * far); if (me) me.visible = false; }
+    cam.updateMatrixWorld(); this.cut = true; this.draw(0); const W = this.canvas.width, H = this.canvas.height, k = Math.min(1, 1100 / Math.min(W, H)), box = c.parentElement!, r = (box.clientWidth || 4) / (box.clientHeight || 5), w = Math.min(W, H * r), h = w / r; c.width = Math.round(w * k); c.height = Math.round(h * k); c.getContext('2d')!.drawImage(this.canvas, (W - w) / 2, (H - h) * .46, w, h, 0, 0, c.width, c.height);
+    if (me) me.visible = on; cam.position.copy(P); cam.quaternion.copy(Q); cam.updateMatrixWorld(); this.cut = true;
+  }
 
   /** Where the keys, the pad or a chosen place say to go. */
   private steer(dt: number) {
