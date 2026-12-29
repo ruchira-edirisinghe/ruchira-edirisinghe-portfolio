@@ -45,6 +45,12 @@ The music for each world was written for this site.
 - [Racing car engine sound loops](https://opengameart.org/content/racing-car-engine-sound-loops): domasx2. CC0, public domain.
 - [Typewriter sounds](https://opengameart.org/content/typewriter-sounds): Cassie-OrbitGames. CC0, public domain.
 
+## Games on the walls
+
+The covers in the gaming room are there because I like the games. None of their makers had a part in this site.
+
+- Cover art of the games on the posters and boxes: their publishers, among them Rockstar Games, Riot Games, NetEase Games and Marvel, IO Interactive and Sony Interactive Entertainment. All rights reserved.
+
 ## Lettering
 
 - GC Epic Pro: Glyphonic. All rights reserved.
