@@ -10,7 +10,7 @@ const cards = Object.values(JSON.parse(readFileSync('public/world/data.json', 'u
 page.on('pageerror', (e) => bad.push('script error: ' + e.message)); page.on('response', (r) => r.status() >= 400 && bad.push(`${r.status()} ${r.url()}`));
 
 const t0 = Date.now(); await page.goto(base + '/'); await page.waitForFunction(() => document.documentElement.classList.contains('ready'), null, { timeout: 60000 });
-console.log(`start screen ready in ${((Date.now() - t0) / 1000).toFixed(1)} s`); await page.click('[data-start=quiet]'); await page.waitForFunction(() => window.__g.mode === 'play');
+console.log(`start screen ready in ${((Date.now() - t0) / 1000).toFixed(1)} s`); await page.click('[data-start=play]'); await page.waitForFunction(() => window.__g.mode === 'play');
 const all = new Set();
 const only = process.env.ONLY?.split(',');
 for (const w of worlds.filter((x) => !only || only.includes(x.id))) {
