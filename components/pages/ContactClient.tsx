@@ -199,7 +199,7 @@ export default function ContactClient() {
             </h1>
             <p className="ct-intro">
               If you’ve got a project in mind, want to team up on something interesting, or just feel like saying hello,
-              I’d really like to hear from you. I’m always open to new opportunities, whether that’s a full-time role, a
+              I’d really like to hear from you. I work from Sri Lanka with people all over the world, and I’m always open to new opportunities, whether that’s a full-time role, a
               freelance job or a side project.
             </p>
             <div className="ct-actions">

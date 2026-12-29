@@ -12,7 +12,7 @@ import CrumbJsonLd from '@/components/CrumbJsonLd';
 export const metadata: Metadata = pageMeta('/experience/', {
   title: 'Experience - Ruchira Edirisinghe',
   description:
-    "Where Ruchira Edirisinghe has worked and what he did there, along with his certifications, skills, education and volunteer work as a UI/UX engineer and game developer.",
+    "Where Ruchira Edirisinghe has worked as a UI/UX engineer, UI/UX designer and game developer in Sri Lanka and abroad, with his certifications, skills and education.",
 });
 
 export default function ExperiencePage() {

@@ -6,7 +6,7 @@ import GalleryPage from '@/components/pages/galleries/GalleryPage';
 import CrumbJsonLd from '@/components/CrumbJsonLd';
 
 export const metadata: Metadata = pageMeta('/projects/graphic/logos/', {
-  title: 'Logo Design & Branding | Ruchira Edirisinghe',
+  title: 'Logo Design & Branding in Sri Lanka | Ruchira Edirisinghe',
   description: 'Logos and brand identities designed by Ruchira Edirisinghe for startups, clubs, companies and personal brands.',
 });
 

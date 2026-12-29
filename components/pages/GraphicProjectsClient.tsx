@@ -40,7 +40,7 @@ export default function GraphicProjectsClient() {
           <p className="section-label">Visual Artistry</p>
           <h1 className="page-title">Graphic Design</h1>
           <p className="pj-intro">
-            Alongside UI/UX and development, I&apos;ve always loved graphic design. This is where I keep that side of my
+            Alongside UI/UX and development, I&apos;ve always loved graphic and creative design. This is where I keep that side of my
             work, from logos and brand identities to event posters, phone wallpapers and digital art. Pick a collection
             below to take a closer look.
           </p>

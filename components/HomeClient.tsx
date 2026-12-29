@@ -70,7 +70,7 @@ export default function HomeClient() {
             <img
               id="hero-img"
               src="/Images/mynew.webp?v=2"
-              alt="Ruchira Edirisinghe"
+              alt="Ruchira Edirisinghe, Sri Lankan UI/UX engineer and game developer"
               width={980}
               height={980}
               fetchPriority="high"
