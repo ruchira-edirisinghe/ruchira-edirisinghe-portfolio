@@ -102,7 +102,7 @@ export class Sound {
    * language at all. Returns how long it takes, in seconds.
    */
   say(text: string, v: Voice) {
-    this.quiet(); const c = this.ctx; if (!c || !this.on) return 0; const t0 = c.currentTime + .03, size = v.size ?? 1, rate = v.rate ?? 1, kind = v.kind ?? 'person', out = c.createGain(), amp = c.createGain(), src: AudioScheduledSourceNode[] = [];
+    this.quiet(); const c = this.ctx; if (!c || !this.on || v.rate === 0) return 0; const t0 = c.currentTime + .03, size = v.size ?? 1, rate = v.rate ?? 1, kind = v.kind ?? 'person', out = c.createGain(), amp = c.createGain(), src: AudioScheduledSourceNode[] = [];
     out.gain.value = (kind === 'ghost' ? .5 : .85) * MIX.voice * this.lv.voice; out.connect(this.out); const send = c.createGain(); send.gain.value = kind === 'ghost' ? 1.6 : kind === 'alien' ? .7 : .25; out.connect(send).connect(this.rev); amp.gain.value = 0;
     const osc = (type: OscillatorType, mul: number, k: number) => { const o = c.createOscillator(), g = c.createGain(); o.type = type; g.gain.value = k; o.connect(g).connect(amp); o.start(t0); src.push(o); return { o, mul }; };
     const os = kind === 'robot' ? [osc('square', 1, .3), osc('square', 1.5, .12)] : kind === 'alien' ? [osc('sawtooth', 1, .34), osc('triangle', 1.498, .3), osc('sawtooth', .502, .16)] : [osc('sawtooth', 1, .42), osc('sawtooth', 1.006, .16)];
