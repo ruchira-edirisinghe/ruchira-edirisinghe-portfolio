@@ -126,6 +126,7 @@ dialog[open] { animation: rise .6s var(--out); } dialog.out { animation: sink .3
 .h-map .b1, .h-set .b1 { --on: #17131f; }
 /* one number, told large */
 .p-big { display: flex; align-items: center; gap: 18px; font-weight: 600; margin: 24px 0 !important; } .p-big b { font: 400 clamp(2.6rem, 5vw, 4rem)/1 'Epic Pro', Montserrat, sans-serif; color: color-mix(in oklab, var(--c) 82%, #fff); } .p-big span { max-width: 22ch; line-height: 1.4; }
+.p-said { margin: 0 0 22px; font-size: 1.06rem; line-height: 1.7; font-weight: 500; } .p-of { font-size: .86rem; color: var(--mute); margin: 14px 0 0; }
 .p-lead { font-size: 1.12rem; font-weight: 700; } .p-lead small { display: block; font-size: .92rem; font-weight: 500; color: var(--mute); margin-top: 3px; }
 /* facts: a slanted stroke in front of each, no boxes */
 .p-in dl { display: grid; grid-template-columns: 1fr 1fr; gap: 22px 28px; margin: 26px 0; } .p-in dl > div { position: relative; padding-left: 20px; } .p-in dl > div::before { content: ''; position: absolute; left: 3px; top: 4px; bottom: 4px; width: 5px; background: var(--c); transform: skewX(-9deg); } .p-in dt { font-size: .86rem; color: var(--mute); margin-bottom: 2px; } .p-in dd { margin: 0; font-weight: 600; line-height: 1.4; }
