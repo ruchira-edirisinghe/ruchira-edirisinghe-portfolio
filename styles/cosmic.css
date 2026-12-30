@@ -189,6 +189,61 @@ html.pt-cover .pt { --f: 1; }
 .pt-tag .tagline-name { color: #fff; }
 .pt-tag br, .pt-tag .tagline-br { display: none; }
 
+/* ══ The light version (lib/cosmic/lite-sky.ts) ══
+   Small things that only move, turn and fade, so the browser can do it
+   without drawing anything again. The names start with lt-, which is what
+   keeps them going where everything else stands still (settle in lib/lite.ts). */
+.lt-warp, .lt-sky { position: absolute; inset: 0; overflow: hidden; pointer-events: none; contain: strict; }
+.lt-warp i {
+  position: absolute; left: 50%; top: 45%; width: var(--l); height: 2px; margin-top: -1px;
+  border-radius: 2px; background: linear-gradient(90deg, rgba(150, 200, 255, 0), #d9ebff);
+  transform-origin: 0 50%; opacity: 0; will-change: transform, opacity;
+  animation: lt-warp var(--t) var(--d) cubic-bezier(0.55, 0.05, 0.9, 0.5) infinite;
+}
+.lt-warp i:nth-child(3n) { background: linear-gradient(90deg, rgba(188, 111, 255, 0), #d5a8ff); }
+.lt-warp i:nth-child(5n) { background: linear-gradient(90deg, rgba(92, 224, 255, 0), #7be7ff); }
+@keyframes lt-warp {
+  from { transform: rotate(var(--a)) translateX(10vmin) scaleX(0.12); opacity: 0; }
+  30% { opacity: 0.75; }
+  to { transform: rotate(var(--a)) translateX(75vmax) scaleX(1.5); opacity: 0.1; }
+}
+/* the logo lights up in a layer of its own */
+.czr.lt .cz-fallback { will-change: transform, opacity; }
+html.intro .czr.lt.is-leaving { background: radial-gradient(120% 90% at 50% 45%, #0a1030 0%, #050818 45%, #02030a 100%); }
+/* Lucide's rocket points up and to the right, so it is turned to lie on the line, its tip at the line's end. */
+.lt-rocket { position: absolute; inset: 0; transform: translateX(calc(var(--p, 0) * 100%)); will-change: transform; color: #fff; }
+.lt-rocket svg { position: absolute; left: -11px; top: 50%; width: 22px; height: 22px; margin-top: -11px; animation: lt-hover 1.1s ease-in-out infinite alternate; }
+@keyframes lt-hover { from { transform: translateY(-1.5px) rotate(43deg); } to { transform: translateY(1.5px) rotate(47deg); } }
+
+.pt[data-state="idle"] .lt-bit { display: none; }
+/* Round the monogram, on a path as seen from a little above: across and up and down each go to and fro, a quarter of a turn apart. */
+.lt-moon { position: absolute; left: 50%; top: calc((var(--mono-top, 40%) + var(--mono-bottom, 55%)) / 2); width: 0; height: 0; transform: rotate(-12deg); --rx: calc(var(--mono-w, 180px) * 0.86); --ry: calc(var(--mono-w, 180px) * 0.56); }
+.lt-moon i { position: absolute; animation: lt-across 1.6s cubic-bezier(0.37, 0, 0.63, 1) infinite alternate; }
+.lt-moon b {
+  position: absolute; left: -8px; top: -8px; width: 16px; height: 16px; border-radius: 50%;
+  background: radial-gradient(circle at 34% 32%, #fff 0%, #bcd9ff 38%, #6f7fd8 78%, #4a4fa8 100%);
+  animation: lt-round 1.6s -0.8s cubic-bezier(0.37, 0, 0.63, 1) infinite alternate;
+}
+@keyframes lt-across { from { transform: translateX(calc(var(--rx) * -1)); } to { transform: translateX(var(--rx)); } }
+@keyframes lt-round { from { transform: translateY(calc(var(--ry) * -1)) scale(0.7); } to { transform: translateY(var(--ry)) scale(1.15); } }
+
+/* Behind the page. The stars change in a few steps, so most of the time there is nothing to do. */
+.lt-sky { position: fixed; z-index: 1; }
+.lt-sky i { position: absolute; width: var(--s); height: var(--s); border-radius: 50%; background: #e6f0ff; opacity: 0.1; animation: lt-twinkle var(--t) var(--d) steps(7, jump-none) infinite alternate; }
+.lt-sky i:nth-child(4n) { background: #9fe8ff; }
+.lt-sky i:nth-child(5n) { background: #d9b3ff; }
+@keyframes lt-twinkle { from { opacity: 0.08; } to { opacity: 0.95; } }
+.lt-sky b { position: absolute; right: 8%; top: 9%; width: 130px; height: 2px; border-radius: 2px; background: linear-gradient(90deg, #fff, rgba(150, 200, 255, 0)); opacity: 0; animation: lt-fall 11s 3s linear infinite; }
+@keyframes lt-fall {
+  0% { transform: rotate(-32deg) translateX(0); opacity: 0; }
+  2% { opacity: 0.9; }
+  9% { transform: rotate(-32deg) translateX(-62vmax); opacity: 0; }
+  100% { transform: rotate(-32deg) translateX(-62vmax); opacity: 0; }
+}
+/* The 3D figures of the Contact page float, as they are. */
+html.lt-on .ct-3d.is-ready .ct-3d-canvas { animation: lt-float 4.5s ease-in-out infinite alternate; }
+@keyframes lt-float { from { transform: translateY(5px); } to { transform: translateY(-7px); } }
+
 @media (prefers-reduced-motion: reduce) {
   .cz-gl, .cz-fallback, .cz-credit, .pt-tag { transition: none; }
 }

@@ -6,7 +6,7 @@
    panels, the moving sky and the animations that never end take more than
    the machine has, and everything else on the page waits for them. On those
    the site is the same in every other way, but its glass is solid, its sky
-   stands still and what would go round for ever doesn't (html.lite in
+   is a still one with a few twinkling stars (lib/cosmic/lite-sky.ts) and what would go round for ever doesn't (html.lite in
    app/globals.css, and calm() below for what is drawn from code).
 
    Who gets it is measured, not asked: some browsers make up what they say
@@ -123,8 +123,8 @@ export function isLite(): boolean {
 export const calm = (): boolean =>
   typeof window !== 'undefined' && ((window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false) || isLite());
 
-/** Shows that something is still on its way, so it goes on turning. */
-const BUSY = /^(cvv-|xg-)/;
+/** Shows that something is still on its way, or is the light version's own (lib/cosmic/lite-sky.ts), so it goes on. */
+const BUSY = /^(cvv-|xg-|lt-)/;
 const stop = (list: Animation[]) => {
   for (const a of list) if (a.effect?.getTiming().iterations === Infinity && !BUSY.test((a as CSSAnimation).animationName ?? '')) a.cancel();
 };
@@ -151,9 +151,9 @@ export function settle() {
 /** Frames per second under which a page counts as slow, over this many frames, this often in a row. */
 const LOW_FPS = 24, FRAMES = 36, TIMES = 2, WATCH_MS = 25000;
 
-/** Watches how fast frames come for a while after a page has opened, and goes over to the light version if they keep coming late. */
-export function watchPace(): () => void {
-  if (isLite()) settle();
+/** Watches how fast frames come for a while after a page has opened, and goes over to the light version if they keep coming late. `onLight` is called when this is or becomes the light version. */
+export function watchPace(onLight?: () => void): () => void {
+  if (isLite()) { settle(); onLight?.(); }
   if (never() || isLite() || (!matchMedia('(pointer: coarse)').matches && power().ms < FAST)) return () => {};
   let raf = 0, last = 0, sum = 0, n = 0, slow = 0;
   const start = performance.now();
@@ -171,6 +171,7 @@ export function watchPace(): () => void {
     if (slow < TIMES) return;
     root().classList.add('lite');
     settle();
+    onLight?.();
     try { sessionStorage.setItem(LIGHT, '1'); } catch { /* private mode: seen again on the next page */ }
   };
   raf = requestAnimationFrame(tick);
