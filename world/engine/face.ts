@@ -27,7 +27,7 @@ export class Face {
   }
   update(dt: number, t: number) {
     const g = this.g, a = g.player.actor, ms = a?.moods; if (!a || !ms?.length) return; this.left -= dt; const still = g.mode === 'play' && g.player.speed < .2 && !g.player.air; this.idle = still ? this.idle + dt : 0; if (g.player.air) this.fell = Math.max(this.fell, -g.player.vel.y); else { if (this.fell > 9.5 && g.tricks.down <= 0) this.feel('ouch', .55); this.fell = 0; }
-    if ((a.cur === 'Wave' || a.cur === 'Hail') && this.left <= 0) this.feel('ah', .2); if (a.cur === 'Cheer' && this.left <= 0) this.feel('joy', .3);
+    if ((a.cur === 'Wave' || a.cur === 'Hail') && this.left <= 0) this.feel('ah', .2); if ((a.cur === 'Cheer' || a.cur === 'Dance' || a.cur === 'Guitar') && this.left <= 0) this.feel('joy', .3);
     const [m, shut] = this.mood(t), W = this.want; for (const n of MOUTH) W[n] = +(n === m); const b = m && BROW[m]; W.up = +(b === 'up'); W.down = +(b === 'down') * .9; W.worry = this.idle > 24 && this.idle % 24 < 2.2 ? .6 : 0;
     if ((this.blink -= dt) < -.13) this.blink = 1.6 + Math.random() * 3.6; W.blink = this.blink < 0 ? 1 : shut; if ((this.glance -= dt) < 0) { this.glance = .7 + Math.random() * 2.6; this.look = Math.random() < .5 || !still && g.mode !== 'talk' ? 0 : Math.random() * 2 - 1; } W.left = clamp(this.look); W.right = clamp(-this.look);
     for (const n in W) { const v = this.now[n] ?? 0, d = W[n] - v; this.now[n] = Math.abs(d) < .002 ? W[n] : v + d * (1 - Math.exp(-dt * (n === 'blink' ? 34 : n === 'left' || n === 'right' ? 26 : 15))); }
