@@ -34,7 +34,9 @@ export const track = <V>(p: Promise<V>): Promise<V> => {
 /** Resolves when everything asked for so far has arrived. */
 export const settled = async () => { while (waiting.length) await Promise.all(waiting.splice(0)); pending = done = 0; };
 
-const tidy = (g: GLTF) => { for (const c of g.animations) c.tracks = c.tracks.filter((t) => !/Nub\.|Footsteps\.|\.scale$/.test(t.name)); return g; };
+/** Glass that bends the light needs a second picture of the whole world, drawn every frame. No model here is worth that: its panes are plain see-through ones. */
+const clear = (g: GLTF) => g.scene.traverse((o: any) => { for (const m of [o.material].flat()) if (m?.transmission > 0) { m.transmission = 0; m.transparent = true; m.opacity = Math.min(m.opacity, .3); m.depthWrite = false; } });
+const tidy = (g: GLTF) => { clear(g); for (const c of g.animations) c.tracks = c.tracks.filter((t) => !/Nub\.|Footsteps\.|\.scale$/.test(t.name)); return g; };
 export const model = (name: string) => {
   let p = models.get(name);
   if (!p) { p = track(grab(marked(`/world/m/${name}.glb`)).then((b) => b.arrayBuffer()).then((b) => gltf.parseAsync(b, '/world/m/')).then(tidy).then((g) => { g.scene.traverse((o: any) => { if (o.geometry) o.geometry.userData.keep = true; }); return g; })); models.set(name, p); }
@@ -93,8 +95,12 @@ export const surface = (id: string, tile = 2) => {
   return { map: get('d', true), normalMap: get('n', false), roughnessMap: a, aoMap: a, metalnessMap: a };
 };
 
-/** Frees a world's shapes and the pictures only it used. Materials are kept: they are small, and dropping them would throw away compiled shaders. */
-export function dispose(root: T.Object3D, id: string) {
+/** Every picture on the surfaces of a world. */
+const worn = (root: T.Object3D, to = new Set<T.Texture>()) => { const mats = new Set<any>(), add = (t: any) => { if (t?.isTexture && !t.isRenderTargetTexture && !t.userData.keep) to.add(t); }; root.traverse((o: any) => { for (const m of [o.material].flat()) if (m && !mats.has(m)) { mats.add(m); for (const v of Object.values<any>(m)) add(v); for (const u of Object.values<any>(m.uniforms ?? {})) add(u?.value); } }); return to; };
+/** Frees a world's shapes and the pictures only it used; `rest` is everything that stays. Materials are kept: they are small, and dropping them would throw away compiled shaders. */
+export function dispose(root: T.Object3D, id: string, rest: T.Object3D[]) {
+  // the pictures inside models are remembered for the next visit, but must not stay on the graphics card until then
+  const stay = new Set<T.Texture>(); for (const o of rest) worn(o, stay); for (const t of worn(root)) if (!stay.has(t)) t.dispose();
   const seen = new Set<any>();
   root.traverse((o: any) => {
     if (o.geometry && !o.geometry.userData.keep && !seen.has(o.geometry)) { seen.add(o.geometry); o.geometry.dispose(); }
