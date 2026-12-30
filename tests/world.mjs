@@ -9,7 +9,7 @@ const src = readFileSync('world/worlds/index.ts', 'utf8'), worlds = [...src.matc
 const cards = Object.values(JSON.parse(readFileSync('public/world/data.json', 'utf8')).projects), page = await browser.newPage({ viewport: { width: 1000, height: 600 } });
 page.on('pageerror', (e) => bad.push('script error: ' + e.message)); page.on('response', (r) => r.status() >= 400 && bad.push(`${r.status()} ${r.url()}`));
 
-const t0 = Date.now(); await page.goto(base + '/'); await page.waitForFunction(() => document.documentElement.classList.contains('ready'), null, { timeout: 60000 });
+const t0 = Date.now(); await page.goto(base + '/' + (process.env.TIER ? '?q=' + process.env.TIER : '')); await page.waitForFunction(() => document.documentElement.classList.contains('ready'), null, { timeout: 60000 });
 console.log(`start screen ready in ${((Date.now() - t0) / 1000).toFixed(1)} s`); await page.click('[data-start=play]'); await page.waitForFunction(() => window.__g.mode === 'play');
 const all = new Set();
 const only = process.env.ONLY?.split(',');
