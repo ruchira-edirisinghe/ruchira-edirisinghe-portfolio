@@ -1,8 +1,8 @@
 # Shapes: before and after
 
-Taken on 30 December 2026, the same way for both: 1280x720, up to 10 places in
+Taken on 31 December 2026, the same way for both: 1280x720, up to 10 places in
 each world in 6 directions, after the plainer versions of the shapes had been
-made. Counts are exact. The computer was in use, so no frame rates are given.
+made. Counts are exact.
 The first table of the audit was taken without waiting for those versions, which
 is why its numbers differ a little.
 
@@ -10,23 +10,47 @@ Thousand triangles in a frame, median and 95th percentile, and draws (median).
 
 | World | Tier | Before | After | Fewer | Draws before | Draws after |
 | --- | --- | --- | --- | --- | --- | --- |
-| Library | High | 1133 / 1840 | 456 / 961 | 60% | 208 | 238 |
-| Ice | High | 698 / 1197 | 466 / 817 | 33% | 187 | 188 |
-| Station | High | 491 / 884 | 298 / 586 | 39% | 222 | 213 |
-| Sea | High | 605 / 1198 | 409 / 693 | 32% | 169 | 178 |
-| Gallery | High | 529 / 816 | 394 / 571 | 26% | 186 | 185 |
-| Signal | High | 461 / 668 | 370 / 481 | 20% | 195 | 186 |
-| Colombo | High | 1176 / 2190 | 997 / 1715 | 15% | 279 | 293 |
-| Library | Lite | 784 / 1086 | 341 / 575 | 57% | 148 | 164 |
-| Ice | Lite | 423 / 688 | 239 / 351 | 43% | 149 | 101 |
-| Station | Lite | 282 / 560 | 195 / 363 | 31% | 135 | 138 |
-| Sea | Lite | 424 / 604 | 233 / 330 | 45% | 111 | 115 |
-| Gallery | Lite | 332 / 571 | 249 / 376 | 25% | 132 | 144 |
-| Signal | Lite | 344 / 538 | 277 / 407 | 19% | 145 | 125 |
-| Colombo | Lite | 704 / 1109 | 572 / 798 | 19% | 191 | 213 |
+| Library | High | 1133 / 1841 | 517 / 1081 | 54% | 205 | 213 |
+| Ice | High | 737 / 1302 | 515 / 859 | 30% | 201 | 177 |
+| Station | High | 489 / 886 | 321 / 552 | 34% | 207 | 204 |
+| Sea | High | 607 / 1198 | 410 / 695 | 32% | 169 | 189 |
+| Gallery | High | 518 / 802 | 404 / 570 | 22% | 184 | 192 |
+| Signal | High | 452 / 668 | 392 / 499 | 13% | 192 | 183 |
+| Colombo | High | 1143 / 2110 | 996 / 1876 | 13% | 314 | 290 |
+| Library | Lite | 771 / 1092 | 412 / 640 | 47% | 139 | 142 |
+| Ice | Lite | 387 / 646 | 262 / 367 | 32% | 136 | 105 |
+| Station | Lite | 296 / 546 | 191 / 356 | 35% | 139 | 127 |
+| Sea | Lite | 424 / 604 | 227 / 322 | 46% | 102 | 116 |
+| Gallery | Lite | 349 / 531 | 260 / 375 | 26% | 139 | 130 |
+| Signal | Lite | 346 / 550 | 309 / 422 | 11% | 133 | 123 |
+| Colombo | Lite | 729 / 1192 | 580 / 843 | 20% | 223 | 200 |
 
 Draws stay about the same: what was cut into patches adds a few, what is out of
-sight takes a few away.
+sight takes a few away. Cutting finer saved more triangles but cost draws, and
+the library opened more slowly for it, so the pieces were made larger again.
+
+## Frames a second
+
+Without a frame limit, 1280x720, High, RTX 3060, old and new in turns, median of
+four. This was measured with all three changes together (shapes, pictures and the
+air of the light version).
+
+| World | First 2.5 s, before | After | Settled, before | After |
+| --- | --- | --- | --- | --- |
+| Library | 100 | 106 | 157 | 152 |
+| Colombo | 43 | 74 | 115 | 114 |
+
+Once settled nothing changes on this computer, because its processor sets the
+pace and not its graphics card. Graphics time at 17 million points went down by
+8 to 21% in the second of two runs. Weaker graphics cards should gain more; that
+has not been tried.
+
+## Memory that stayed behind
+
+A world that was left stayed in memory until all its shapes had been worked out,
+and copies of them queued up. That work now stops when the world is dropped, and
+only two shapes are handed over at a time. After every world twice, High, with
+all three changes: page 3.1 to 1.9 GB, graphics process 1.9 to 1.3 GB.
 
 ## What was changed, and why nobody can see it
 
