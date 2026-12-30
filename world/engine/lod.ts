@@ -17,7 +17,21 @@ async function plain(g: T.BufferGeometry, lock: boolean) {
   const P = part(g.attributes.position), N = part(g.attributes.normal), U = part(g.attributes.uv), ix = g.index ? g.index.array.slice() : null, whole = ix?.length ?? c, was = g.index, r = await ask({ c, P, N, U, ix, lock }, [...[...raw.values()].map((x) => x.buffer), ...(ix ? [ix.buffer as ArrayBuffer] : [])]);
   if (!r.steps.length || g.index !== was || g.userData.changed) return; g.setIndex(new T.BufferAttribute(c < 65536 ? Uint16Array.from(r.all) : r.all, 1)); g.setDrawRange(0, whole); g.userData.whole = whole; g.userData.steps = r.steps;
 }
-/** Has a thing drawn with whichever version its entry asks for. */
-export function follow(o: any, e: { step: number }) {
-  const g = o.geometry as T.BufferGeometry, on = () => { const s = FULL.on || e.step < 0 ? null : (g.userData.steps as Steps | null)?.[e.step]; if (s) g.setDrawRange(s[0], s[1]); }, off = () => { if (g.userData.whole) g.setDrawRange(0, g.userData.whole); }; o.onBeforeRender = o.onBeforeShadow = on; o.onAfterRender = o.onAfterShadow = off;
+/** How far a shadow's outline may be off, in metres: a point of the small shadow map is some three times as wide. */
+const EDGE = .012;
+/** The plainest version that is no further off than `far`. */
+const upTo = (s: Steps | null | undefined, k: number, far: number, least = -1) => { let n = least; if (s) for (let i = n + 1; i < s.length; i++) if (s[i][2] * k < far) n = i; return n; };
+const pick = (g: T.BufferGeometry, n: number) => { const s = FULL.on || n < 0 ? null : (g.userData.steps as Steps | null)?.[n]; if (s) g.setDrawRange(s[0], s[1]); }, whole = (g: T.BufferGeometry) => { if (g.userData.whole) g.setDrawRange(0, g.userData.whole); };
+/** Has a thing drawn with whichever version its entry asks for, and its shadow with one that throws the same shadow. */
+export function follow(o: any, e: { step: number; k: number }) {
+  const g = o.geometry as T.BufferGeometry; o.onBeforeRender = () => pick(g, e.step); o.onBeforeShadow = () => pick(g, upTo(g.userData.steps, e.k, EDGE, e.step)); o.onAfterRender = o.onAfterShadow = () => whole(g);
+}
+const AT = new T.Vector3(), EYE = new T.Vector3();
+/** The same for somebody who moves. They bend, so they are kept finer than something stiff would be; `near` is for the visitor, who is always looked at closely. */
+export function alive(o: any, near = false) {
+  const g = o.geometry as T.BufferGeometry; if (o.userData.follows) return; o.userData.follows = true; if (!g.boundingSphere) g.computeBoundingSphere();
+  // the bones may carry a scale of their own, so sizes are taken from how large the whole figure turned out
+  const R = g.userData.reach ? g.userData.reach.radius / 1.5 : g.boundingSphere!.radius, k = R / g.boundingSphere!.radius * 2.5; let size = 0; const scale = () => (size ||= o.matrixWorld.getMaxScaleOnAxis()) * k;
+  if (!near) o.onBeforeRender = (r: T.WebGLRenderer, _: unknown, c: T.PerspectiveCamera) => { const d = Math.max(.3, EYE.setFromMatrixPosition(c.matrixWorld).distanceTo(AT.setFromMatrixPosition(o.matrixWorld)) - R * scale() / k); pick(g, upTo(g.userData.steps, scale(), .9 * d / (c.projectionMatrix.elements[5] * r.domElement.height / 2))); };
+  o.onBeforeShadow = () => pick(g, upTo(g.userData.steps, scale(), EDGE * 1.6)); o.onAfterRender = o.onAfterShadow = () => whole(g);
 }
