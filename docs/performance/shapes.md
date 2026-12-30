@@ -42,7 +42,7 @@ air of the light version).
 
 Once settled nothing changes on this computer, because its processor sets the
 pace and not its graphics card. Graphics time at 17 million points went down by
-8 to 21% in the second of two runs. Weaker graphics cards should gain more; that
+7 to 23% in two runs, taken before the pieces were made larger. Weaker graphics cards should gain more; that
 has not been tried.
 
 ## Memory that stayed behind
