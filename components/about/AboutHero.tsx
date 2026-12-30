@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { cssVars } from '@/lib/css';
+import { ORDER, PHRASES } from '@/lib/phrases';
 import EasterEgg from '@/components/about/EasterEgg';
 
 /* About hero: the photo in the middle, standing on a glowing disc ringed by
@@ -15,14 +16,6 @@ import EasterEgg from '@/components/about/EasterEgg';
    quick taps in a row open the easter egg
    (EasterEgg.tsx). Styles: styles/about/about-v2.css (.ab-halo). */
 
-const PHRASES = [
-  { a: 'Turning ideas', b: 'into reality', c: '#5ce0ff' },
-  { a: 'Designing for', b: 'better UX', c: '#bc6fff' },
-  { a: 'Crafting digital', b: 'experiences', c: '#6dff8a' },
-  { a: 'Building creative', b: 'interfaces', c: '#ffc94d' },
-];
-// Clockwise: left top, right top, right bottom, left bottom.
-const ORDER = [0, 2, 3, 1];
 const STEP_MS = 1900;
 // Taps further apart than this start the count again.
 const TAP_GAP_MS = 1100;
