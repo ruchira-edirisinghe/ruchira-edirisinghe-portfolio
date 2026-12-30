@@ -39,6 +39,9 @@ async function leave(g: Game | null, href: string) {
 }
 addEventListener('pageshow', (e) => { if (e.persisted) location.reload(); });
 
+/** Whether the graphics card ran out of room here before: the next try is a lighter one, and after that the website takes over. */
+const lost = () => { try { return sessionStorage.getItem('re-lost') === '1'; } catch { return false; } };
+
 /** Visits and page speed, as on the website's pages (app/layout.tsx). */
 const count = () => Promise.all([import('@vercel/analytics'), import('@vercel/speed-insights')]).then(([a, s]) => { a.inject(); s.injectSpeedInsights(); }).catch(() => {});
 
@@ -51,8 +54,9 @@ async function boot() {
   const world = (async () => {
     const data: Promise<Data> = fetch(marked('/world/data.json')).then((r) => r.json());
     const [{ Game }, { UI }] = await Promise.all([import('./engine/game'), import('./ui'), document.fonts.load('20px "Epic Pro"'), document.fonts.load('20px Burgundia'), document.fonts.load('600 20px Montserrat'), document.fonts.load("800 20px Gemunu", 'ක')]);
-    g = new Game($<HTMLCanvasElement>('#world'), (q.get('q') as any) || undefined); ui = new UI(g); g.ui = ui; ui.onLoad = step; ui.leave = (h) => leave(g, h); ui.data = await data; (window as any).__g = g;
-    await g.open(first.id); g.mode = 'gate'; g.veiled = covered(); requestAnimationFrame(g.loop); html.classList.add('ready'); status.textContent = ''; void all(WORLDS.map((d) => d.id)).then(() => WORLDS.forEach((d) => void d.load()));
+    g = new Game($<HTMLCanvasElement>('#world'), (q.get('q') as any) || (lost() ? 'low' : undefined)); ui = new UI(g); g.ui = ui; ui.onLoad = step; ui.leave = (h) => leave(g, h); ui.data = await data; (window as any).__g = g;
+    g.onLost = () => { const again = lost(); try { sessionStorage.setItem('re-lost', '1'); } catch { return; } if (again) location.assign('/home/'); else location.reload(); };
+    await g.open(first.id); await g.gauge(); g.mode = 'gate'; g.veiled = covered(); requestAnimationFrame(g.loop); html.classList.add('ready'); status.textContent = ''; void all(WORLDS.map((d) => d.id)).then(() => WORLDS.forEach((d) => void d.load()));
   })();
   world.catch(() => html.classList.remove('intro', 'pt-cover')); await Promise.all([intro(world), world]); g.veiled = false; requestAnimationFrame(() => gate.classList.add('in')); if (import.meta.env.PROD && !/^(localhost|127\.)/.test(location.hostname)) setTimeout(count, 1500);
 
