@@ -23,7 +23,9 @@
    pours, so they never get ahead of what is real or of what is on screen.
    Skip goes straight to the drain; a watchdog opens the page whatever
    happens. With reduced motion it is a still nebula and logo, then a fade;
-   without WebGL, the plain logo on the dark sky.
+   without WebGL, the plain logo on the dark sky. The light version
+   (lib/lite.ts) has streaks of light flying past that logo and a rocket on the
+   loading line instead (lite-sky.ts).
    ════════════════════════════════════════ */
 import { gsap } from 'gsap';
 import { cover, reveal } from './controller';
@@ -31,6 +33,7 @@ import { collectInitial, startLoad, type LoadState } from './progress';
 import { MAIN_ROUTES, warmSite } from './warm';
 import { LiquidStage, logoBox } from './liquid';
 import { calm, isLite } from '@/lib/lite';
+import { liteMotion, rocket, warp } from './lite-sky';
 
 const KEY = 're-intro';
 const MORPH_S = 1.15; // one pour from scene to scene
@@ -60,7 +63,7 @@ export function runIntro(root: HTMLElement, options: IntroOptions = {}): () => v
   const skip = q<HTMLButtonElement>('.cz-skip');
   const credit = q<HTMLElement>('.cz-credit');
   const tag = q<HTMLElement>('.cz-tag');
-  const reduce = calm();
+  const reduce = calm(), light = liteMotion();
 
   let alive = true;
   // Slow frames (the page hydrating, images decoding) don't skip the
@@ -102,6 +105,12 @@ export function runIntro(root: HTMLElement, options: IntroOptions = {}): () => v
     load.add('nebula photo', photoImg.decode());
   }
   requestAnimationFrame(() => load.seal());
+
+  if (light) {
+    root.classList.add('lt');
+    q('.cz-fallback').before(warp());
+    track.appendChild(rocket());
+  }
 
   const steps = reduce ? 1 : SEQUENCE.length;
   let settled = false; // whether there is a stage, or never will be
@@ -156,20 +165,24 @@ export function runIntro(root: HTMLElement, options: IntroOptions = {}): () => v
     num.textContent = String(v);
   }
 
-  let shown = 0, sent = -1, raf = 0, last = 0;
+  let shown = 0, sent = -1, raf = 0, last = 0, said = 0;
   const tick = (now: number) => {
     if (!alive) return;
     // A long frame counts as a short one, so nothing jumps ahead (or gets skipped).
-    const dt = last ? Math.min(0.034, (now - last) / 1000) : 0.016;
+    // (the light version keeps to the clock: there, long frames are the rule)
+    const dt = last ? Math.min(light ? 0.12 : 0.034, (now - last) / 1000) : 0.016;
     last = now;
     // Smoothed, but never ahead of the real state, and 100% only when complete.
     const goal = state.complete ? 1 : Math.min(state.progress, 0.99);
-    shown += (goal - shown) * Math.min(1, dt * (reduce ? 30 : 4.5));
+    shown += (goal - shown) * Math.min(1, dt * (light ? 7 : reduce ? 30 : 4.5));
     if (goal === 1 && shown > 0.997) shown = 1;
 
     // The next pour once the load has passed its share.
     const owed = steps > 1 ? Math.floor(shown * (steps - 1) + 1e-6) : 0;
     if (stage && !pouring && step < owed) pour(stage);
+    // Nothing pours in the light version, but it says where we are all the same.
+    const place = light ? Math.floor(shown * (SEQUENCE.length - 1) + 1e-6) : 0;
+    if (place > said) swap(status, STATUS[(said = place)], 0.5);
 
     // What's on screen: the load, held back to the pours.
     const poured = steps === 1 || (settled && !stage) ? 1 : (step + (pouring ? Math.min(0.98, (now - pourAt) / (MORPH_S * 1000)) : 0)) / (steps - 1) + 0.2;
@@ -229,6 +242,13 @@ export function runIntro(root: HTMLElement, options: IntroOptions = {}): () => v
   function fade(delay: number) {
     reveal();
     root.classList.add('is-leaving');
+    if (light) {
+      // Past the logo and out: the browser plays it, however busy the page opening behind it is.
+      const time = { duration: 520, delay: delay * 1000, easing: 'cubic-bezier(.4, 0, .6, 1)', fill: 'both' as const };
+      q('.cz-fallback').animate({ transform: ['translate(-50%, -50%)', 'translate(-50%, -50%) scale(1.14)'] }, time);
+      root.animate({ opacity: [1, 0] }, time).onfinish = done;
+      return;
+    }
     gsap.to(root, { opacity: 0, duration: 0.45, delay, ease: 'power1.out', onComplete: done });
   }
 
@@ -263,6 +283,7 @@ export function runIntro(root: HTMLElement, options: IntroOptions = {}): () => v
     cancelAnimationFrame(raf);
     unsub();
     gsap.killTweensOf([root, meta, skip, credit, tag]);
+    if (light) root.querySelectorAll('.lt-bit').forEach((el) => el.remove());
     clearTimeout(watchdog);
     clearTimeout(leaving);
     window.removeEventListener('resize', onResize);
