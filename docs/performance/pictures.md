@@ -39,7 +39,7 @@ because people look at those closely.
 
 Half a second to a second and a quarter while a world loads, next to the other
 work of loading; 0.1 to 0.2 seconds of it go into reading the packed pictures back, in pieces of one or
-two thousandths. The time until a world is ready did not change measurably.
+two thousandths. A world is ready 0.1 to 0.2 seconds later than before.
 
 ## Also
 
