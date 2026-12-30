@@ -4,6 +4,7 @@ import { N8AOPostPass } from 'n8ao';
 import { Volume, MotionBlur, Grade, Rush } from './post';
 import { FINE, lighten } from './materials';
 import { LITE, simplify } from './lite';
+import { FAST, power, STRONG } from '../../lib/lite';
 import { grouped, nearFirst, note } from './thrift';
 import { early } from './early';
 import { Scope, type Night } from './scope';
@@ -40,9 +41,9 @@ const TIERS = {
 };
 export type Tier = keyof typeof TIERS;
 /** A first guess from the graphics card's name; the frame rate has the last word. */
-function guess(r: T.WebGLRenderer): Tier { const g = r.getContext(), x = g.getExtension('WEBGL_debug_renderer_info'), n = String(g.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : g.RENDERER)); if (/swiftshader|llvmpipe|basic render|software/i.test(n)) return 'low'; return /RTX|GTX 1[06]|Radeon (RX|Pro)|Apple M\d+ (Pro|Max|Ultra)|Arc/i.test(n) ? 'high' : 'medium'; }
-/** A card with its own memory and cooling. Everything else shares both with the rest of the computer, so it is left room to breathe. */
-function roomy(r: T.WebGLRenderer) { const g = r.getContext(), x = g.getExtension('WEBGL_debug_renderer_info'); return /RTX|GTX 1[06]|Radeon (RX|Pro)|Arc.*[AB]\d{3}\b/i.test(String(g.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : g.RENDERER))); }
+function guess(r: T.WebGLRenderer): Tier { const g = r.getContext(), x = g.getExtension('WEBGL_debug_renderer_info'), n = String(g.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : g.RENDERER)); if (/swiftshader|llvmpipe|basic render|software/i.test(n)) return 'low'; return /RTX|GTX 1[06]|Radeon (RX|Pro)|Apple M\d+ (Pro|Max|Ultra)|Arc/i.test(n) || power().ms < STRONG ? 'high' : 'medium'; }
+/** A card with its own memory and cooling. Everything else shares both with the rest of the computer, so it is left room to breathe. Some browsers hide its name; then it shows in how fast it draws. */
+function roomy(r: T.WebGLRenderer) { const g = r.getContext(), x = g.getExtension('WEBGL_debug_renderer_info'); return /RTX|GTX 1[06]|Radeon (RX|Pro)|Arc.*[AB]\d{3}\b/i.test(String(g.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : g.RENDERER))) || power().ms < STRONG; }
 /** Chips made for small screens and thin laptops: they get the same picture with fewer looks at each shadow. */
 function modest(r: T.WebGLRenderer) { const g = r.getContext(), x = g.getExtension('WEBGL_debug_renderer_info'); return /Mali-(T|4|G31|G5[127]|G7[126])|Adreno[^\d]*([2-5]\d\d|6[01]\d)\b|PowerVR|Intel.*\bU?HD\b|swiftshader|llvmpipe|basic render/i.test(String(g.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : g.RENDERER))); }
 /** How far to go in one frame to arrive the same way at any frame rate. */
@@ -67,7 +68,7 @@ export class Game {
     for (const k of JSON.parse(keep('re-found') ?? '[]')) this.found.add(k);
     this.ring = new T.Mesh(new T.RingGeometry(.82, 1, 48).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: '#fff', transparent: true, depthWrite: false, toneMapped: false })); this.ring.visible = false; this.ring.renderOrder = 4; this.scene.add(this.puffs.o, this.ring, this.trail.o);
     canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.paused = true; this.onLost?.(); });
-    this.weak = LITE.on || keep('re-weak') === '1' || modest(r); if (this.weak && !LITE.on) lighten(); if (LITE.on) nearFirst(r); else grouped(r); warmLight(r); paintNoise(r); this.post(); this.input(); addEventListener('resize', () => (this.resized = true));
+    this.weak = LITE.on || (phone && keep('re-weak') === '1') || modest(r); if (this.weak && !LITE.on) lighten(); if (LITE.on) nearFirst(r); else grouped(r); warmLight(r); paintNoise(r); this.post(); this.input(); addEventListener('resize', () => (this.resized = true));
   }
   /** The graphics card has given up on the page. */ onLost?: () => void;
   def(id: string): WorldDef { return WORLDS.find((w) => w.id === id)!; }
@@ -150,7 +151,7 @@ export class Game {
    */
   async gauge() {
     if (LITE.on || !this.auto || this.strong || matchMedia('(pointer: coarse)').matches) return; const g = this.r.getContext(), px = new Uint8Array(4), one = () => { const t = performance.now(); this.draw(.016); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, px); return performance.now() - t; }, rest = () => new Promise((f) => setTimeout(f, 30));
-    for (;;) { one(); let best = 1e9; for (let i = 0; i < 4 && best > 11; i++) { await rest(); best = Math.min(best, one()); } if (best <= 11) return; if (this.q === TIERS.low) { this.weak = true; if (best > 30 && keep('re-lite') === null) { keep('re-lite', '1'); location.reload(); await new Promise(() => {}); } return; } this.lower(); this.look(); this.warm(); await rest(); }
+    for (;;) { one(); let best = 1e9; for (let i = 0; i < 4 && best > 11; i++) { await rest(); best = Math.min(best, one()); } if (best <= 11) return; if (this.q === TIERS.low) { this.weak = true; if (best > 30 && keep('re-lite') === null && power().ms >= FAST) { try { sessionStorage.setItem('re-lite', '1'); } catch { return; } location.reload(); await new Promise(() => {}); } return; } this.lower(); this.look(); this.warm(); await rest(); }
   }
   /** Puts the visitor somewhere, standing still. */
   stand(x: number, z: number, yaw: number) { const p = this.player; p.pos.set(x, this.w.ground(x, z), z); if (this.board?.on) p.pos.y = this.board.base(x, z, p.pos.y); p.yaw = yaw; this.halt(); p.air = false; this.view.yaw = yaw; this.view.pitch = this.w.cam.pitch; this.view.dist = this.w.cam.dist; this.view.snap = true; if (this.blur) this.blur.first = true; }
