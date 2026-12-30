@@ -75,7 +75,7 @@ export default async function build(w: World, g: Game) {
   await w.rest(); const eva = w.actor({ model: 'spaceman', at: [11, -36, 4], h: 1.82, still: true, look: false, idle: 'Float', bob: .5 }); w.tick.push((_, t) => { eva.root.rotation.z = Math.sin(t * .3) * .3; }); k.tube(orange, [[11, 4.6, -36], [13, 6, -34], [15.5, 5, -32.5], [17.5, 3, -27.5]], .03, 30, 5);
 
   /* gates */
-  await w.rest(); const gates: [string, number][] = [['library', -84], ['sea', -114], ['colombo', -144], ['ice', 84], ['gallery', 114], ['signal', 144]];
+  await w.rest(); const gates: [string, number][] = [['library', -144], ['sea', -114], ['colombo', -84], ['ice', 84], ['gallery', 114], ['signal', 144]];
   await w.rest(); for (const [id, deg] of gates) { await w.rest(); const [x, z, ry] = at(deg, 24.6); w.portal(id, x, z, ry); const [cx, cz] = at(deg, 26.2); w.box(cx, cz, 3.6, 1.6, ry); }
 
   /* consoles */
