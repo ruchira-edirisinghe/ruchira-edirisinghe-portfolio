@@ -55,11 +55,11 @@ function plainSea(m: T.Material, t: { value: number }, amp: number, shore: strin
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + W + 'float wv(vec2 p){return sin(dot(p,vec2(.12,.31))+oT*.9)*.5+sin(dot(p,vec2(-.23,.19))+oT*1.15)*.3+sin(dot(p,vec2(.41,.13))+oT*1.5)*.16;}').replace('#include <begin_vertex>', `#include <begin_vertex>\n{vec4 w=modelMatrix*vec4(transformed,1.);transformed.y+=wv(w.xz)*${amp.toFixed(3)};vWp=(modelMatrix*vec4(transformed,1.)).xyz;}`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + W + 'float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-      vec2 op=vWp.xz;float od=length(vViewPosition),rp=1./(1.+od*.02);vec2 oa=op*vec2(.9,1.5)+vec2(oT*.35,oT*.2),ob=op.yx*vec2(2.7,1.9)-oT*.45;float n0=vn(oa),n1=vn(ob);
-      vec3 on=normalize(vec3((vn(oa+vec2(.35,0.))-n0)*1.1+(vn(ob+vec2(0.,.35))-n1)*.8,1./rp,(vn(oa+vec2(0.,.35))-n0)*1.1+(vn(ob+vec2(.35,0.))-n1)*.8));normal=normalize((viewMatrix*vec4(on,0.)).xyz);`)
+      vec2 op=vWp.xz;float od=length(vViewPosition),rp=1./(1.+od*.02);vec2 oa=op*vec2(1.3,2.1)+vec2(oT*.4,oT*.25),ob=op.yx*vec2(4.1,2.9)-oT*.55;float n0=vn(oa),n1=vn(ob);
+      vec3 on=normalize(vec3((vn(oa+vec2(.35,0.))-n0)*.8+(vn(ob+vec2(0.,.35))-n1)*.62,1./rp,(vn(oa+vec2(0.,.35))-n0)*.8+(vn(ob+vec2(.35,0.))-n1)*.62));normal=normalize((viewMatrix*vec4(on,0.)).xyz);`)
       .replace('#include <opaque_fragment>', `{float sh=${shore};outgoingLight=mix(outgoingLight,vec3(${c.r.toFixed(4)},${c.g.toFixed(4)},${c.b.toFixed(4)})*.6,clamp(.25+clamp(1.-sh/9.,0.,1.),0.,.8));if(sh<4.5){float fl=vn(op*2.2+oT*.3);outgoingLight+=vec3(.75,.85,.9)*smoothstep(4.5,0.,sh)*smoothstep(.35,.75,fl+.3*sin(sh*1.3+oT*1.1))*${foam.toFixed(2)}*.6;}}
       #ifdef USE_FOG
-      {float fr=1.-max(dot(V,normal),0.);outgoingLight+=fogColor*fr*fr*fr*.42;}
+      {float fr=1.-max(dot(V,normal),0.),f2=fr*fr;outgoingLight+=fogColor*f2*f2*fr*.4;}
       #endif
       #include <opaque_fragment>`);
   });

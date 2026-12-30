@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { clear as clearAir } from './haze';
 import { LITE } from './lite';
 import type { Game } from './game';
 import type { World } from './world';
@@ -29,7 +30,7 @@ export class Grove {
   private take(g: Game) {
     const r = g.r, sc = g.scene, bg = sc.background, was = r.getRenderTarget(), auto = r.shadowMap.autoUpdate, col = r.getClearColor(new T.Color()), al = r.getClearAlpha(), clear = r.autoClear; sc.background = null; r.shadowMap.autoUpdate = false; r.setClearColor('#000', 0); r.autoClear = true;
     for (let k = 0; k < 1 && this.at < this.trees.length; ) { const t = this.trees[this.at]; if (this.view >= t.n) { this.at++; this.view = 0; continue; } const a = t.a0 + t.da * this.view, s = t.box.getSize(V), W = Math.hypot(s.x, s.z) / 2, H = s.y / 2; HALF.left = -W; HALF.right = W; HALF.top = H; HALF.bottom = -H; HALF.far = W * 2 + 24; HALF.updateProjectionMatrix(); HALF.position.set(t.c.x + Math.sin(a) * (W + 10), t.c.y, t.c.z + Math.cos(a) * (W + 10)); HALF.lookAt(t.c); HALF.updateMatrixWorld();
-      const m = t.parts.map((p) => p.layers.mask); t.parts.forEach((p) => p.layers.set(LAY)); r.setRenderTarget(this.shot!); r.clear(); r.render(sc, HALF); t.parts.forEach((p, i) => (p.layers.mask = m[i])); const n = t.first + this.view, q = this.tile, A = this.atlas!; copy.uniforms.s.value = this.shot!.texture; A.viewport.set(n % COLS * q, Math.floor(n / COLS) * q, q, q); A.scissor.copy(A.viewport); A.scissorTest = true; r.autoClear = false; r.setRenderTarget(A); r.render(flat, g.cam); r.autoClear = true; this.view++; k++; }
+      const m = t.parts.map((p) => p.layers.mask); t.parts.forEach((p) => p.layers.set(LAY)); r.setRenderTarget(this.shot!); r.clear(); clearAir(() => r.render(sc, HALF)); t.parts.forEach((p, i) => (p.layers.mask = m[i])); const n = t.first + this.view, q = this.tile, A = this.atlas!; copy.uniforms.s.value = this.shot!.texture; A.viewport.set(n % COLS * q, Math.floor(n / COLS) * q, q, q); A.scissor.copy(A.viewport); A.scissorTest = true; r.autoClear = false; r.setRenderTarget(A); r.render(flat, g.cam); r.autoClear = true; this.view++; k++; }
     sc.background = bg; r.shadowMap.autoUpdate = auto; r.setClearColor(col, al); r.autoClear = clear; r.setRenderTarget(was); if (this.at >= this.trees.length) this.stand(g);
   }
   /** One draw for all the cards: which are up is one number each. */

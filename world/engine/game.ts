@@ -3,6 +3,7 @@ import { EffectComposer, RenderPass, EffectPass, BloomEffect, ToneMappingEffect,
 import { N8AOPostPass } from 'n8ao';
 import { Volume, MotionBlur, Grade, Rush } from './post';
 import { FINE, lighten } from './materials';
+import { foggy, haze } from './haze';
 import { LITE, simplify } from './lite';
 import { FAST, power, STRONG } from '../../lib/lite';
 import { liteMotion, warp } from '../../lib/cosmic/lite-sky';
@@ -106,7 +107,7 @@ export class Game {
   setMotion(on: boolean) { this.motion = on; keep('re-blur', on ? '1' : '0'); this.post(); if (this.w) this.look(); }
   size() { const w = innerWidth, h = innerHeight; this.cam.aspect = w / h; this.cam.fov = (this.w?.cam.fov ?? 58) * (w < h ? 1.18 : 1); this.wd = 0; this.cam.updateProjectionMatrix(); this.r.setPixelRatio(this.dots(w * h)); this.r.setSize(w, h, false); this.comp.setSize(w, h, false); }
   look() {
-    const w = this.w; this.bloom.intensity = .8 * w.bloom; this.grade.set(w.tone); this.scene.background = w.bg ?? null; this.scene.backgroundIntensity = 1; this.scene.environment = w.envTex ?? null; this.scene.environmentIntensity = w.env; this.scene.fog = this.air && w.air ? null : w.fog ?? null; this.r.toneMappingExposure = w.exposure; if (w.mirror) w.mirror.on.value = this.q.mirror && this.opt.mirror && this.spare < 3 ? 1 : 0; if (w.sun) w.sun.castShadow = this.opt.shadow; if (w.baked) { w.baked.light.castShadow = this.opt.shadow; if (this.opt.shadow) w.baked.bake(this); } this.behind.on = this.opt.cull && (this.opt.bake || !this.opt.shadow); this.behind.set(w.sift?.all ?? []); this.cam.far = w.far;
+    const w = this.w; this.bloom.intensity = .8 * w.bloom; this.grade.set(w.tone); this.scene.background = w.bg ?? null; this.scene.backgroundIntensity = 1; this.scene.environment = w.envTex ?? null; this.scene.environmentIntensity = w.env; this.scene.fog = this.air && w.air ? null : foggy(w); haze(w); this.r.toneMappingExposure = w.exposure; if (w.mirror) w.mirror.on.value = this.q.mirror && this.opt.mirror && this.spare < 3 ? 1 : 0; if (w.sun) w.sun.castShadow = this.opt.shadow; if (w.baked) { w.baked.light.castShadow = this.opt.shadow; if (this.opt.shadow) w.baked.bake(this); } this.behind.on = this.opt.cull && (this.opt.bake || !this.opt.shadow); this.behind.set(w.sift?.all ?? []); this.cam.far = w.far;
     this.lamps = w.lamps?.all ?? []; this.air?.set(w.air, w.sun, this.lamps as any, this.opt.bake && this.opt.shadow ? w.baked?.light : undefined); this.resized = true;
   }
 

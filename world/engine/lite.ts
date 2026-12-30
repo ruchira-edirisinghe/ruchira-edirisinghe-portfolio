@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { tooWeak } from '../../lib/lite';
+import { airy } from './haze';
 
 /**
  * The world for computers that were never made for this: old office machines,
@@ -132,6 +133,7 @@ export function simplify() {
   chunk.colorspace_fragment += '\n#ifdef TONE_MAPPING\n{vec3 c=clamp(gl_FragColor.rgb,0.,1.);c=mix(c,c*c*(3.-2.*c),.26)*1.02;gl_FragColor.rgb=mix(vec3(dot(c,vec3(.2126,.7152,.0722))),c,1.06);}\n#endif\n';
   // something brighter than the screen keeps its colour instead of running into yellow
   chunk.tonemapping_fragment = '\n#ifdef TONE_MAPPING\n{float m=max(gl_FragColor.r,max(gl_FragColor.g,gl_FragColor.b));gl_FragColor.rgb/=mix(1.,max(m,1.),.72);}\n#endif\n' + chunk.tonemapping_fragment;
+  airy();
   // what draws itself leaves its light as it is, for the finishing steps to deal with; here it does that on its own
   // (light added onto the picture is added before the screen's own curve elsewhere; added after it, it has to be softer)
   T.ShaderMaterial.prototype.onBeforeCompile = function (this: T.ShaderMaterial, s: any) { if (this.blending === T.AdditiveBlending) s.fragmentShader = s.fragmentShader.replace(/\}\s*$/, '\ngl_FragColor.rgb=pow(clamp(gl_FragColor.rgb,0.,1.),vec3(.8))*.66;\n}'); else if (!s.fragmentShader.includes('colorspace_fragment')) s.fragmentShader = s.fragmentShader.replace(/\}\s*$/, '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'); };
