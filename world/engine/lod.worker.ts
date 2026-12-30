@@ -23,5 +23,5 @@ addEventListener('message', async ({ data }: MessageEvent<{ id: number; c: numbe
   // a leaf has only a few corners, so each one it loses counts for more
   const loose = ix.length < 600 ? 7 : 1;
   for (const [keep, err] of [[.5, .004], [.2, .012], [.07, .035], [.02, .08]]) { let [q, e] = less(keep, err * loose, []); if (q.length > last * .8) [q, e] = less(keep, err * loose, loose > 1 ? ['Permissive'] : ['Permissive', 'Prune']); if (q.length > last * .8 || !q.length) continue; steps.push([at, q.length, Math.max(e, 1e-5) * size]); out.push(q); at += q.length; last = q.length; }
-  const all = new Uint32Array(at); all.set(ix); let o = ix.length; for (const q of out) { all.set(q, o); o += q.length; } postMessage({ id, all, steps }, { transfer: [all.buffer] });
+  const all = n < 65536 ? new Uint16Array(at) : new Uint32Array(at); all.set(ix); let o = ix.length; for (const q of out) { all.set(q, o); o += q.length; } postMessage({ id, all, steps }, { transfer: [all.buffer] });
 });
