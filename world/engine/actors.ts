@@ -56,25 +56,34 @@ export class Actor {
   /** Turns a bone a little further than its recording has it, for this frame only. */
   bend(b: T.Object3D, axis: T.Vector3, a: number) { if (!this.bent.has(b)) this.bent.set(b, b.quaternion.clone()); b.parent!.updateWorldMatrix(true, false); b.quaternion.premultiply(QB.setFromAxisAngle(AB.copy(axis).applyQuaternion(b.parent!.getWorldQuaternion(QB).invert()), a)); }
   /** The room the head takes up, with whatever is worn on it, and how the arms are put together. */
-  private skull?: { c: T.Vector3; r: T.Vector3; arms: { s: T.Object3D; h: T.Object3D; k: number }[] };
+  private skull?: { c: T.Vector3; r: T.Vector3; map: Float32Array; arms: { s: T.Object3D; h: T.Object3D; e: T.Object3D; w: T.Object3D; k: number }[] };
   private measure() {
-    const B = this.bones; if (!B.head || !B.upperarml || !B.handslotl) return; const box = new T.Box3(), v = new T.Vector3(); this.root.updateMatrixWorld(true); const inv = B.head.matrixWorld.clone().invert();
-    this.root.traverse((o: any) => { if (!o.isMesh) return; const P = o.geometry.attributes.position, I = o.geometry.attributes.skinIndex, W = o.geometry.attributes.skinWeight, n = o.isSkinnedMesh ? o.skeleton.bones.indexOf(B.head) : -1; let on = false; for (let q = o; q; q = q.parent) on ||= q === B.head; if (!on && n < 0) return; for (let i = 0; i < P.count; i += 3) { if (o.isSkinnedMesh) { if (I.getX(i) !== n || W.getX(i) < .6) continue; o.getVertexPosition(i, v); } else v.fromBufferAttribute(P, i); box.expandByPoint(v.applyMatrix4(o.matrixWorld).applyMatrix4(inv)); } });
-    if (box.isEmpty()) return; const arm = (x: string) => ({ s: B['upperarm' + x], h: B['handslot' + x], k: 0 }); this.skull = { c: box.getCenter(new T.Vector3()), r: box.getSize(new T.Vector3()).multiplyScalar(.5), arms: [arm('l'), arm('r')] };
+    const B = this.bones; if (!B.head || !B.upperarml || !B.handslotl) return; const box = new T.Box3(), v = new T.Vector3(), all: number[] = []; this.root.updateMatrixWorld(true); const inv = B.head.matrixWorld.clone().invert();
+    this.root.traverse((o: any) => { if (!o.isMesh) return; const P = o.geometry.attributes.position, I = o.geometry.attributes.skinIndex, W = o.geometry.attributes.skinWeight, n = o.isSkinnedMesh ? o.skeleton.bones.indexOf(B.head) : -1; if (o.userData.thin) return; let on = false; for (let q = o; q; q = q.parent) on ||= q === B.head; if (!on && n < 0) return; for (let i = 0; i < P.count; i += 3) { if (o.isSkinnedMesh) { if (I.getX(i) !== n || W.getX(i) < .6) continue; o.getVertexPosition(i, v); } else v.fromBufferAttribute(P, i); box.expandByPoint(v.applyMatrix4(o.matrixWorld).applyMatrix4(inv)); all.push(v.x, v.y, v.z); } });
+    if (box.isEmpty()) return; const arm = (x: string) => ({ s: B['upperarm' + x], h: B['handslot' + x], e: B['lowerarm' + x], w: B['wrist' + x], k: 0 }); const c = box.getCenter(new T.Vector3()); this.skull = { c, map: outline(all, c), r: box.getSize(new T.Vector3()).multiplyScalar(.5), arms: [arm('l'), arm('r')] };
   }
   /**
    * Heads here are big and arms short, so a wave would go straight through a helmet.
    * A raised hand is led round the head instead, and the arm reaches a little for it.
    */
   clearHead() {
-    if (NEAR.has(this.cur)) { if (this.skull) for (const a of this.skull.arms) if (a.k > 0) { a.k = 0; a.s.scale.setScalar(1); } return; } if (!this.human) return; if (!this.skull) { this.measure(); if (!this.skull) return; } const { c, r, arms } = this.skull, H = this.bones.head; H.updateWorldMatrix(true, false); const M = H.matrixWorld, inv = IV.copy(M).invert(), pad = .1 / M.getMaxScaleOnAxis();
+    if (NEAR.has(this.cur)) { if (this.skull) for (const a of this.skull.arms) if (a.k > 0) { a.k = 0; a.s.scale.setScalar(1); } return; } if (!this.human) return; if (!this.skull) { this.measure(); if (!this.skull) return; } const { c, map, arms } = this.skull, H = this.bones.head; H.updateWorldMatrix(true, false); const M = H.matrixWorld, inv = IV.copy(M).invert(), pad = .1 / M.getMaxScaleOnAxis(), slim = .105 / M.getMaxScaleOnAxis(), off = (h: T.Object3D) => { h.getWorldPosition(HB); HA.copy(HB).applyMatrix4(inv).sub(c); return HA.length() / (reach(map, HA) + pad * h.parent!.scale.x); };
     for (const a of arms) {
-      a.h.getWorldPosition(HA).applyMatrix4(inv).sub(c); HA.set(HA.x / (r.x + pad), HA.y / (r.y + pad), HA.z / (r.z + pad)); const q = HA.length(), want = clamp((1.42 - q) / .42); a.k += (want - a.k) * .3; if (a.k < .01 && want === 0) { if (a.k) { a.k = 0; a.s.scale.setScalar(1); } continue; }
+      const want = this.cur === 'Hail' ? 0 : clamp((SOFT - off(a.h)) / (SOFT - 1)); a.k += (want - a.k) * .3; if (a.k < .01 && want === 0) { if (a.k) { a.k = 0; a.s.scale.setScalar(1); } this.clearArm(a, M, inv, slim * a.s.scale.x); continue; }
       a.s.scale.setScalar(1 + a.k * .36);
       for (let i = 0; i < 3; i++) {
-        a.h.getWorldPosition(HB); HA.copy(HB).applyMatrix4(inv).sub(c); HA.set(HA.x / (r.x + pad), HA.y / (r.y + pad), HA.z / (r.z + pad)); const l = HA.length(); if (l >= 1.42) break; const to = 1.02 + l / 1.42 * .4; if (l > to) break; HA.multiplyScalar(to / Math.max(l, .05)); HA.set(HA.x * (r.x + pad), HA.y * (r.y + pad), HA.z * (r.z + pad)).add(c).applyMatrix4(M);
+        const l = off(a.h); if (l >= SOFT) break; const to = 1.01 + l / SOFT * (SOFT - 1.01); if (l > to) break; HA.multiplyScalar(to / Math.max(l, .05)).add(c).applyMatrix4(M);
         a.s.getWorldPosition(SH); HB.sub(SH).normalize(); HA.sub(SH).normalize(); const ang = HB.angleTo(HA); if (ang < .01) break; this.bend(a.s, AX.crossVectors(HB, HA).normalize(), ang);
       }
+      this.clearArm(a, M, inv, slim * a.s.scale.x);
+    }
+  }
+  /** The same for the forearm, which can be inside while the hand is well past: the arm is swung out until all of it is clear. */
+  private clearArm(a: { s: T.Object3D; e: T.Object3D; w: T.Object3D }, M: T.Matrix4, inv: T.Matrix4, pad: number) {
+    if (!a.e || !a.w) return; const { c, map } = this.skull!;
+    for (let i = 0; i < 6; i++) {
+      a.e.getWorldPosition(EL); a.w.getWorldPosition(WR); let least = .995; for (const k of ALONG) { HA.lerpVectors(EL, WR, k).applyMatrix4(inv).sub(c); const q = HA.length() / (reach(map, HA) + (k > 1 ? pad * 1.1 : pad)); if (q < least) { least = q; HB.lerpVectors(EL, WR, k); } } if (least >= .995) return;
+      HA.copy(HB).applyMatrix4(inv).sub(c).multiplyScalar(1.01 / Math.max(least, .05)).add(c).applyMatrix4(M); a.s.getWorldPosition(SH); HB.sub(SH).normalize(); HA.sub(SH).normalize(); const ang = HB.angleTo(HA); if (ang < .004) return; this.bend(a.s, AX.crossVectors(HB, HA).normalize(), ang);
     }
   }
   /** How much room they take up, their voice, and what keeps them out of the walls. */
@@ -84,7 +93,7 @@ export class Actor {
   /** Pushes them aside; the push runs out by itself. */
   shove(x: number, z: number) { const n = this.nudge, l = Math.hypot(x, z); if (l > n.length()) n.set(x, 0, z); if (!this.s.path && !this.s.wander) this.astray = true; }
   private go = 0; private beat = 0;
-  gesture(n: string, secs?: number) { const a = this.acts[n]; if (a) { this.play(n, .28, true); this.busy = secs ?? Math.min(6, a.getClip().duration - .3); } else if (this.pet) this.busy = secs ?? 1; }
+  gesture(n: string, secs?: number) { if (n === 'Wave' && this.helmet && this.acts.Hail) n = 'Hail'; const a = this.acts[n]; if (a) { this.play(n, .28, true); this.busy = secs ?? Math.min(6, a.getClip().duration - .3); } else if (this.pet) this.busy = secs ?? 1; }
   /** Turns towards a direction, gathering and losing speed like something with weight. */
   face(to: number, dt: number, rate = 5) { let d = (to - this.yaw) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; this.w += (clamp(d * rate, -4.4, 4.4) - this.w) * (1 - Math.exp(-dt * 9)); this.yaw += this.w * dt; return Math.abs(d); }
   update(dt: number, t: number, player: T.Vector3, eye = player) {
@@ -134,6 +143,18 @@ const STEP = new Set(['Walk', 'Run']);
 /** The pack breathes fast; standing about should be calm. */
 const PACE: Record<string, number> = { Idle: .5, Air: .8 };
 /** Moves that bring the hands to the head on purpose. */
-const NEAR = new Set(['HelmetOff', 'HelmetOn', 'Drink', 'Look', 'Read']);
-const HA = new T.Vector3(), HB = new T.Vector3(), SH = new T.Vector3(), AX = new T.Vector3(), IV = new T.Matrix4();
+const NEAR = new Set(['HelmetOff', 'HelmetOn', 'Drink', 'Eat', 'Scoop']);
+/** How far a head reaches in every direction from its middle, on a grid of 30 by 15 steps. */
+const AZ = 30, EL_ = 15;
+function outline(p: number[], c: T.Vector3) {
+  const m = new Float32Array(AZ * EL_); for (let i = 0; i < p.length; i += 3) { const x = p[i] - c.x, y = p[i + 1] - c.y, z = p[i + 2] - c.z, l = Math.hypot(x, y, z), a = Math.floor((Math.atan2(x, z) / Math.PI * .5 + .5) * AZ) % AZ, e = Math.min(EL_ - 1, Math.floor(Math.acos(y / l) / Math.PI * EL_)); m[e * AZ + a] = Math.max(m[e * AZ + a], l); }
+  for (let k = 0; k < 8 && m.includes(0); k++) { const o = m.slice(); for (let e = 0; e < EL_; e++) for (let a = 0; a < AZ; a++) if (!o[e * AZ + a]) m[e * AZ + a] = Math.max(o[e * AZ + (a + 1) % AZ], o[e * AZ + (a + AZ - 1) % AZ], e ? o[(e - 1) * AZ + a] : 0, e < EL_ - 1 ? o[(e + 1) * AZ + a] : 0); } return m;
+}
+function reach(m: Float32Array, v: T.Vector3) {
+  const l = v.length() || 1, x = (Math.atan2(v.x, v.z) / Math.PI * .5 + .5) * AZ - .5 + AZ, y = clamp(Math.acos(clamp(v.y / l, -1, 1)) / Math.PI * EL_ - .5, 0, EL_ - 1.001), a = Math.floor(x), e = Math.floor(y), u = x - a, w = y - e, q = (i: number, j: number) => m[i * AZ + j % AZ];
+  return (q(e, a) * (1 - u) + q(e, a + 1) * u) * (1 - w) + (q(e + 1, a) * (1 - u) + q(e + 1, a + 1) * u) * w;
+}
+/** From here in, measured in heads, a hand is led round. */
+const SOFT = 1.18;
+const ALONG = [0, .35, .7, 1, 1.35, 1.7], EL = new T.Vector3(), WR = new T.Vector3(), HA = new T.Vector3(), HB = new T.Vector3(), SH = new T.Vector3(), AX = new T.Vector3(), IV = new T.Matrix4();
 const UP = new T.Vector3(0, 1, 0), AB = new T.Vector3(), QB = new T.Quaternion();

@@ -93,6 +93,8 @@ export class Sound {
   }
   /** A short sip: air and tea drawn in together. */
   sip() { const c = this.ctx; if (!c || !this.on) return; const t = c.currentTime, s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain(), w = c.createOscillator(), wg = c.createGain(); s.buffer = this.hiss(); s.loop = true; b.type = 'bandpass'; b.Q.value = 5; b.frequency.setValueAtTime(900, t); b.frequency.exponentialRampToValueAtTime(2600, t + .34); w.frequency.value = 34; wg.gain.value = .1; w.connect(wg).connect(g.gain); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.2, t + .06); g.gain.setValueAtTime(.2, t + .26); g.gain.linearRampToValueAtTime(0, t + .37); s.connect(b).connect(g).connect(this.fx); s.start(t); w.start(t); s.stop(t + .4); w.stop(t + .38); }
+  /** A bite: a few quick crackles, or the soft sound of chewing. */
+  bite(crisp: boolean, k = 1) { const c = this.ctx; if (!c || !this.on) return; for (let i = 0; i < (crisp ? 6 : 2); i++) { const t = c.currentTime + i * (crisp ? .026 : .06) + Math.random() * .012, s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain(); s.buffer = this.hiss(); b.type = 'bandpass'; b.Q.value = crisp ? 1.6 : 1.1; b.frequency.value = crisp ? 1500 + Math.random() * 2600 : 420 + Math.random() * 380; g.gain.setValueAtTime((crisp ? .34 : .2) * k * (1 - i * .1), t); g.gain.exponentialRampToValueAtTime(.001, t + (crisp ? .035 : .07)); s.connect(b).connect(g).connect(this.fx); s.start(t, Math.random() * .5); s.stop(t + .09); } }
   whoosh() { this.hit('portal', { k: .9, vary: 0 }); this.hit('air', { k: .7, rate: .6 }); }
 
   private talking: (() => void) | null = null;

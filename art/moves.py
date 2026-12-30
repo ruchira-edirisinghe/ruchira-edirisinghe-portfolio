@@ -123,37 +123,6 @@ def made(rig):
              hand={"l": mix(HANG["l"], (.42 + .05 * s1(k, 4), -.42, .98 + .05 * s1(k, 4)), a), "r": mix(HANG["r"], (-.4 - .06 * s1(k, 4), -.44, 1.0 + .06 * s1(k, 4)), b)})
     add("Talk", 84, talk)
 
-    def look(f, k):
-        q = s1(k) * (1 - .3 * abs(s1(k, 2)))
-        pose(rig, t, f, twist=14 * q, turn=4 * q, hips=(.015 * q, 0, -.01), head=(-4 * abs(q), 34 * q, 5 * q),
-             hand={"l": HANG["l"], "r": mix(HANG["r"], (-.3, -.46, 1.5), ease(max(0, q) * 1.6))})
-    add("Look", 120, look)
-
-    # both hands to the helmet, up it goes, and under the left arm
-    held = {"l": (.62, -.2, .78), "r": HANG["r"]}
-    grip = {"l": (.56, -.22, 1.38), "r": (-.56, -.22, 1.38)}
-    high = {"l": (.5, -.24, 1.72), "r": (-.5, -.24, 1.72)}
-
-    def off(f, k):
-        a, b, c = ease(k / .3), ease((k - .34) / .2), ease((k - .58) / .42)
-        hand = {s: mix(mix(mix(HANG[s], grip[s], a), high[s], b), held[s], c) for s in ("l", "r")}
-        pose(rig, t, f, lean=8 * a * (1 - b) - 6 * b * (1 - c), hips=(0, 0, -.05 * a * (1 - b) + .02 * b * (1 - c)), roll=-3 * c, head=(10 * a * (1 - b) - 8 * b * (1 - c), 0, 0), hand=hand)
-    add("HelmetOff", 34, off)
-    add("HelmetOn", 34, lambda f, k: off(f, 1 - k))
-
-    # the cup comes up, three sips, and a happy breath out
-    low, mouth = (-.36, -.42, .92), (-.13, -.6, 1.36)
-
-    def drink(f, k):
-        a = ease(k / .12)
-        up = max(ease((k - .16) / .1) * (1 - ease((k - .42) / .08)), ease((k - .56) / .09) * (1 - ease((k - .8) / .08)))
-        tip = up * (.8 + .2 * s1(k, 9))
-        z = 1 - ease((k - .93) / .07)
-        joy = ease((k - .86) / .05) * z
-        pose(rig, t, f, lean=-7 * tip + 3 * joy, roll=-3, hips=(0, 0, -.012 + .012 * s1(k, 3)), head=(-15 * tip + 7 * joy * s1(k, 8), 0, 5 * joy),
-             hand={"l": held["l"], "r": mix(HANG["r"], mix(low, mouth, up), a * z)}, wrist={"r": (0, 0, 0)}, elbow={"r": (-1.0, .1, .75), "l": (.9, .5, .7)})
-    add("Drink", 150, drink)
-
     # standing across a board, left foot leading. The board points along +x
     def ride(f, k, crouch=.11, arms=0., sway=1.):
         b = s1(k)
@@ -193,7 +162,7 @@ def made(rig):
         pose(rig, t, f, lean=5, head=(13, -5 * s1(k), 2), hand={"l": (.25, -.5, .9), "r": mix((-.25, -.5, .9), (-.02, -.54, 1.0), x)})
     add("Read", 120, page)
 
-    out += skis(rig, t) + rug(rig, t)
+    out += skis(rig, t) + rug(rig, t) + idles(rig, t) + meals(rig, t)
     free(rig, t)
     return out
 
@@ -260,6 +229,188 @@ def rug(rig, t):
         pose(rig, t, f, lean=lean + 1.5 * b, hips=(0, .06, -.27 + .006 * b), head=(nod - b, 0, 0), hand=both(hand[0], hand[1], hand[2] + .012 * b), foot=feet, toes=toes, knee=both(.2, -.5, 1.6), elbow=both(1.1, .4, .5))
     add("Rug", 70, sit)
     add("RugFast", 40, lambda f, k: sit(f, k, 24, (.34, -.62, .24), -6))
+    return out
+
+
+def both(x, y, z):
+    """The same place for the left and the right."""
+    return {"l": (x, y, z), "r": (-x, y, z)}
+
+
+def wave_(k, n=1, p=0.):
+    return math.sin(k * TAU * n + p)
+
+
+# the finished people are this much smaller than their skeleton: the places for the hands below are in metres
+SMALL = .7345
+REST = {s: tuple(c * SMALL for c in HANG[s]) for s in HANG}
+
+
+def metres(hand):
+    return {s: tuple(c / SMALL for c in hand[s]) for s in hand}
+
+
+# where the arm is told to bend for its elbow to hang down and back, well under the helmet
+DROP = both(0, -1.4, -1)
+
+
+def idles(rig, t):
+    """
+    What the visitor does when left alone. The helmet is half a metre across every way and the arms are short, so no
+    hand goes higher than the shoulders unless it is well out to the side, and none is ever led to the head.
+    """
+    out = []
+    add = lambda *a: out.append(clip(rig, t, *a))  # noqa: E731
+    env = lambda k, a=.14: ease(k / a) * (1 - ease((k - 1 + a) / a))  # noqa: E731
+    fold = lambda e, h: {s: mix(REST[s], h[s], e) for s in ("l", "r")}  # noqa: E731
+
+    def look(f, k):
+        q = wave_(k) * (1 - .3 * abs(wave_(k, 2)))
+        pose(rig, t, f, twist=14 * q, turn=4 * q, hips=(.015 * q, 0, -.01), head=(-4 * abs(q), 34 * q, 5 * q))
+    add("Look", 120, look)
+
+    def stretch(f, k):
+        e, b = env(k, .22), wave_(k, 2)
+        up = ease(k / .3) * (1 - ease((k - .72) / .28))
+        pose(rig, t, f, lean=-10 * up, twist=16 * b * e, roll=5 * b * e, hips=(0, 0, .02 * up), head=(-6 * up, 6 * b * e, 0), hand=metres(fold(up, both(.56, .07, .83))), elbow=DROP)
+    add("Stretch", 110, stretch)
+
+    def check(f, k):
+        # the left forearm comes up in front, and the right hand taps at the panel on it
+        e = env(k, .16)
+        tap = max(0, wave_(k, 7)) * e if .22 < k < .72 else 0
+        pose(rig, t, f, lean=5 * e, twist=-5 * e, roll=2 * e, head=(8 * e, 6 * e, 4 * wave_(k, 1) * e),
+             hand=metres({"l": mix(REST["l"], (.2, -.31, .6), e), "r": mix(REST["r"], (-.14, -.32 - .02 * tap, .7 - .035 * tap), e)}), elbow=DROP)
+    add("Check", 120, check)
+
+    def kick(f, k):
+        # a pebble by the right boot: back, through, and a look where it went
+        back, go = ease((k - .16) / .16) * (1 - ease((k - .34) / .1)), ease((k - .34) / .1) * (1 - ease((k - .56) / .22))
+        w = ease(k / .16) * (1 - ease((k - .8) / .2))
+        pose(rig, t, f, lean=6 * back - 7 * go, roll=5 * w, hips=(.05 * w, 0, -.012 * w), head=(9 * (1 - ease((k - .4) / .1)) * w - 4 * go, -8 * w, 0),
+             hand=metres({"l": mix(REST["l"], (.48, -.1 - .12 * back, .74), w), "r": mix(REST["r"], (-.48, .02 + .1 * go, .72), w)}), foot={"l": STAND["l"], "r": (-.17, .24 * back - .3 * go, .145 + .09 * back + .11 * go)}, toes={"r": (-14 * go + 16 * back, 0, 0)}, elbow=DROP)
+    add("Kick", 100, kick)
+
+    def dance(f, k):
+        e = env(k, .1)
+        b, h = wave_(k, 4), abs(wave_(k, 4))
+        pose(rig, t, f, lean=3 * e, twist=13 * b * e, roll=-6 * b * e, hips=(.06 * b * e, 0, (-.04 + .035 * h) * e), head=(4 * wave_(k, 8) * e, 9 * wave_(k, 2) * e, 7 * b * e),
+             hand=metres({"l": mix(REST["l"], (.42, -.24, .64 + .15 * b), e), "r": mix(REST["r"], (-.42, -.24, .64 - .15 * b), e)}),
+             foot={"l": (.19, 0, .145 + .06 * max(0, -b) * e), "r": (-.19, 0, .145 + .06 * max(0, b) * e)}, elbow=DROP)
+    add("Dance", 150, dance)
+
+    def juggle(f, k):
+        # the hands go round in small circles, half a turn apart; what they throw is drawn by the page
+        e = env(k, .1)
+        c = lambda p: (.05 * math.cos(k * TAU * 6 + p), .05 * math.sin(k * TAU * 6 + p))  # noqa: E731
+        l, r = c(0), c(math.pi)
+        pose(rig, t, f, lean=2 * e, twist=3 * wave_(k, 6) * e, hips=(.012 * wave_(k, 3) * e, 0, -.02 * e), head=(-6 * e, 5 * wave_(k, 6) * e, 0),
+             hand=metres({"l": mix(REST["l"], (.33 + l[0], -.27, .58 + l[1]), e), "r": mix(REST["r"], (-.33 - r[0], -.27, .58 + r[1]), e)}), elbow=DROP)
+    add("Juggle", 180, juggle)
+
+    def rock(f, k):
+        # hands on the hips, heel to toe
+        e, b = env(k, .16), wave_(k, 3)
+        pose(rig, t, f, lean=3 * b * e, hips=(0, -.02 * b * e, .012 * abs(b) * e), head=(-5 * e, 16 * wave_(k) * e, 5 * wave_(k, 1, 1.) * e), hand=metres(fold(e, both(.44, .0, .5))), elbow=both(1.4, .5, .62), toes=both(5 * b * e, 0, 0))
+    add("Rock", 130, rock)
+
+    def jog(f, k):
+        e = env(k, .1)
+        b = wave_(k, 6)
+        lift = lambda q: .13 * max(0, q) * e  # noqa: E731
+        pose(rig, t, f, lean=5 * e, twist=9 * b * e, hips=(0, 0, .02 * abs(b) * e - .015 * e), head=(0, -4 * b * e, 0), hand=metres({"l": mix(REST["l"], (.38, -.08 - .17 * b, .6 + .05 * b), e), "r": mix(REST["r"], (-.38, -.08 + .17 * b, .6 - .05 * b), e)}),
+             foot={"l": (.17, -.05 * max(0, -b) * e, .145 + lift(-b)), "r": (-.17, -.05 * max(0, b) * e, .145 + lift(b))}, elbow=DROP)
+    add("Jog", 130, jog)
+
+    def guitar(f, k):
+        e = env(k, .1)
+        s, n = wave_(k, 8), wave_(k, 2)
+        pose(rig, t, f, lean=(3 + 3 * abs(wave_(k, 4))) * e, twist=(-10 + 5 * n) * e, roll=4 * n * e, hips=(.03 * n * e, 0, (-.045 + .02 * abs(wave_(k, 4))) * e), head=(5 * wave_(k, 8) * e, -8 * e, 6 * n * e),
+             hand=metres({"l": mix(REST["l"], (.5, -.24 - .03 * n, .74 + .02 * n), e), "r": mix(REST["r"], (-.2, -.35, .5 + .07 * s), e)}), foot={"l": (.22, -.05 * e, .145), "r": (-.2, .05 * e, .145 + .03 * max(0, wave_(k, 4)) * e)}, elbow=DROP)
+    add("Guitar", 150, guitar)
+
+    def hail(f, k):
+        # a wave that fits a helmet: the arm is held out to the side, straight, and it is the whole arm that waves
+        e, w = env(k, .16), wave_(k, 4)
+        pose(rig, t, f, lean=-2 * e, roll=5 * e + 1.5 * w * e, twist=-4 * e, head=(-3 * e, -5 * e, (4 + 2 * w) * e), hand=metres({"l": REST["l"], "r": mix(REST["r"], (-.555 + .01 * w, -.04, .9 + .06 * w), e)}), elbow=DROP, wrist={"r": (0, 0, 16 * w * e)})
+    add("Hail", 80, hail)
+
+    def balance(f, k):
+        # on one leg, very nearly over, and a quick hop back
+        e = env(k, .16)
+        b = wave_(k, 3) * (.35 + .65 * k)
+        pose(rig, t, f, roll=7 * b * e, lean=2 * e, hips=(-.09 * e, 0, -.01 * e), head=(2 * e, 0, -6 * b * e), hand=metres({"l": mix(REST["l"], (.55, .02, .76 + .1 * b), e), "r": mix(REST["r"], (-.55, .02, .76 - .1 * b), e)}), foot={"l": (.17, -.14 * e, .145 + .15 * e), "r": (-.15, 0, .145)}, elbow=DROP)
+    add("Balance", 130, balance)
+
+    # the same on a board, on skis and on the carpet, without letting go of any of them
+    def ride(f, k, sway, arm):
+        e, b = env(k, .16), wave_(k)
+        q = wave_(k, sway)
+        pose(rig, t, f, lean=10, hips=(-.01 + .02 * q * e, .03, -.11 - .03 * abs(q) * e), twist=26 - 12 * b * e, head=(4, 48 - 44 * max(0, b) * e, 4 * q * e), roll=(3 + 4 * arm) * q * e,
+             hand={"l": (.6, -.2, .82 + arm * .1 * q * e), "r": (-.56, .02, .78 - arm * .1 * q * e)}, foot={"l": (.36, .0, .145), "r": (-.34, .02, .145)}, elbow={"l": (.7, .6, .5), "r": (-.7, .7, .5)})
+    add("RideLook", 120, lambda f, k: ride(f, k, 2, .25))
+    add("RideSway", 110, lambda f, k: ride(f, k, 4, 1))
+
+    def skis_(f, k):
+        e, b = env(k, .16), wave_(k)
+        pose(rig, t, f, lean=7, twist=10 * b * e, hips=(.03 * wave_(k, 2) * e, .02, -.035 - .03 * abs(wave_(k, 4)) * e), head=(2, 30 * b * e, 0), hand=both(.56, -.32, .8), foot=both(.22, .0, .145), elbow=both(1., .3, .8))
+    add("SkiLook", 120, skis_)
+
+    def sit(f, k):
+        e, b = env(k, .16), wave_(k)
+        pose(rig, t, f, lean=4 - 7 * e, twist=8 * b * e, hips=(0, .06, -.27), head=(-5 * e, 30 * b * e, 5 * wave_(k, 2) * e), hand=both(.42, -.36, .34), foot=both(.17, -.66, .13), toes={"l": (12 * wave_(k, 4) * e, 0, 0), "r": (-12 * wave_(k, 4) * e, 0, 0)}, knee=both(.2, -.5, 1.6), elbow=both(1.1, .4, .5))
+    add("RugLook", 120, sit)
+    return out
+
+
+def meals(rig, t):
+    """The latch at the collar, after which the helmet flies by itself, and the ways to eat and drink. Hands stop at the chin."""
+    out = []
+    add = lambda *a: out.append(clip(rig, t, *a))  # noqa: E731
+
+    def off(f, k):
+        a, b, c = ease(k / .26), ease((k - .36) / .22), ease((k - .72) / .28)
+        latch, wide = both(.21, -.29, .6), both(.5, -.14, .7)
+        pose(rig, t, f, lean=5 * a * (1 - b) - 5 * b * (1 - c), hips=(0, 0, -.02 * a * (1 - b)), head=(5 * a * (1 - b) - 9 * b * (1 - c), 12 * b * (1 - c), 0),
+             hand=metres({s: mix(mix(mix(REST[s], latch[s], a), wide[s], b), REST[s], c) for s in ("l", "r")}), elbow=DROP)
+    add("HelmetOff", 40, off)
+    add("HelmetOn", 40, lambda f, k: off(f, 1 - k))
+
+    # on the way up and down the hands swing a little further out, round the beard
+    swing = lambda v, u: (v[0], v[1] - .035 * math.sin(u * math.pi), v[2])  # noqa: E731
+    low, chin = both(.16, -.32, .62), both(.15, -.385, .875)
+
+    def drink(f, k):
+        # the cup in the right hand, the left one under it
+        a = ease(k / .1) * (1 - ease((k - .93) / .07))
+        up = max(ease((k - .16) / .1) * (1 - ease((k - .42) / .08)), ease((k - .56) / .09) * (1 - ease((k - .8) / .08)))
+        joy = ease((k - .86) / .05) * (1 - ease((k - .93) / .07))
+        pose(rig, t, f, lean=-6 * up + 3 * joy, hips=(0, 0, -.012 + .012 * wave_(k, 3)), head=(-9 * up + 6 * joy * wave_(k, 8), 0, 5 * joy), hand=metres({s: mix(REST[s], swing(mix(low[s], chin[s], up), up), a) for s in ("l", "r")}), elbow=DROP)
+    add("Drink", 150, drink)
+
+    bites = (.13, .36, .59)
+
+    def eat(f, k):
+        a = ease(k / .09) * (1 - ease((k - .82) / .08))
+        up = max(ease((k - b) / .06) * (1 - ease((k - b - .09) / .06)) for b in bites)
+        chew = max((ease((k - b - .1) / .03) * (1 - ease((k - b - .21) / .03)) for b in bites))
+        joy = ease((k - .84) / .05) * (1 - ease((k - .95) / .05))
+        pose(rig, t, f, lean=5 * up - 4 * joy, hips=(.015 * wave_(k, 3), 0, -.012 - .02 * joy * abs(wave_(k, 12))), roll=3 * wave_(k, 3) * chew, head=(-4 * up + 3 * chew * wave_(k, 26) - 5 * joy, 7 * chew * wave_(k, 3), 5 * joy * wave_(k, 12)),
+             hand=metres({s: mix(mix(REST[s], swing(mix(low[s], both(.16, -.41, .872)[s], up), up), a), both(.46, -.2, .72)[s], joy) for s in ("l", "r")}), elbow=DROP)
+    add("Eat", 170, eat)
+
+    def scoop(f, k):
+        # a box in the left hand; the right one digs in it and comes up
+        a = ease(k / .09) * (1 - ease((k - .84) / .08))
+        up = max(ease((k - b) / .07) * (1 - ease((k - b - .1) / .06)) for b in bites)
+        dig = max(math.sin(min(1, max(0, (k - b + .08) / .08)) * math.pi) for b in bites)
+        chew = max((ease((k - b - .11) / .03) * (1 - ease((k - b - .21) / .03)) for b in bites))
+        joy = ease((k - .86) / .05) * (1 - ease((k - .95) / .05))
+        box, over = (.23, -.33, .55), (-.19, -.32, .7)
+        r = mix(mix(over, (-.16, -.33, .64), dig), (-.18, -.36, .85), up)
+        pose(rig, t, f, lean=4 * dig + 3 * up - 4 * joy, hips=(.012 * wave_(k, 3), 0, -.012 - .02 * joy * abs(wave_(k, 12))), head=(6 * dig * (1 - up) - 4 * up + 3 * chew * wave_(k, 26) - 5 * joy, 6 * chew * wave_(k, 3), 5 * joy * wave_(k, 12)),
+             hand=metres({"l": mix(REST["l"], box, a), "r": mix(REST["r"], r, a)}), elbow=DROP)
+    add("Scoop", 170, scoop)
     return out
 
 

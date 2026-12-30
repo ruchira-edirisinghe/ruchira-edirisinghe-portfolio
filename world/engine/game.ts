@@ -16,7 +16,9 @@ import { dispose, model, own, setAniso, setProgress, settled } from './assets';
 import { Puffs, ticks } from './fx';
 import type { Lamp } from './lamps';
 import { MIRROR } from './sift';
-import { Drink, type Cup } from './drink';
+import { Meal } from './meal';
+import { Idles } from './idles';
+import type { Dish } from './food';
 import { Board } from './ride';
 import { Boost } from './boost';
 import { Face } from './face';
@@ -151,7 +153,7 @@ export class Game {
   /** How hard the picture is being pulled into a gate, from 0 to 1. */
   private rush(k: number) { this.haste.k = k; if (this.hasty) this.hasty.enabled = k > .01; }
   /** Forgets every movement, so nobody arrives still running. */
-  halt() { const p = this.player, a = p.actor; p.vel.set(0, 0, 0); p.speed = p.pace = p.step = p.sq = p.sv = p.lean = p.tilt = p.spin = p.still = p.wish = 0; this.boost.off(); this.tricks.reset(); this.keys.clear(); this.stick.x = this.stick.y = 0; if (a?.mixer) { a.busy = 0; a.mixer.stopAllAction(); a.cur = ''; a.play(this.board?.on ? this.board.stance : 'Idle', 0); a.animate(0); } }
+  halt() { const p = this.player, a = p.actor; p.vel.set(0, 0, 0); p.speed = p.pace = p.step = p.sq = p.sv = p.lean = p.tilt = p.spin = p.wish = 0; this.boost.off(); this.tricks.reset(); this.keys.clear(); this.stick.x = this.stick.y = 0; if (a?.mixer) { a.busy = 0; a.mixer.stopAllAction(); a.cur = ''; a.play(this.board?.on ? this.board.stance : 'Idle', 0); a.animate(0); } }
   /** Through a gate: a rush into it while the picture sinks behind liquid glass, the name of the next world on the dark of it, and down from above as it clears on the other side. */
   async travel(id: string, at?: string) {
     if (['dive', 'travel', 'arrive'].includes(this.mode)) return; const from = this.w.id; if (id === from) { if (at) this.goto(at); return; }
@@ -182,7 +184,7 @@ export class Game {
 
   input() {
     const k = this.keys, c = this.canvas, M = this.mouse;
-    addEventListener('keydown', (e) => { if ((e.target as HTMLElement)?.closest?.('input,textarea,select')) return; if (this.mode === 'talk' || this.mode === 'shot') { if (this.ui.key(e)) e.preventDefault(); return; } if (this.mode === 'arrive') { k.add(e.code); return; } if (this.mode === 'scope') { if (['Escape', 'KeyE', 'Backspace'].includes(e.code)) { e.preventDefault(); if (!e.repeat) this.scope?.leave(); } else if (/^(Key[WASD]|Arrow)/.test(e.code)) { e.preventDefault(); k.add(e.code); } else if (e.code === 'Equal' || e.code === 'NumpadAdd') this.scope?.zoom(.8); else if (e.code === 'Minus' || e.code === 'NumpadSubtract') this.scope?.zoom(1.25); return; } if (this.mode === 'drink') { if (!e.repeat && /^(Key[WASDE]|Arrow|Space|Enter|Escape)/.test(e.code)) { e.preventDefault(); this.drinking?.hurry(); } return; } if (this.mode !== 'play') return; if (this.ui.blocking()) { this.ui.key(e); return; } if ((e.target as HTMLElement)?.closest?.('button,a') && ['Enter', 'Space'].includes(e.code)) return; k.add(e.code); if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault(); if (e.repeat) return; if (this.tricks.press(e.code)) return; if (e.code === 'Space') this.player.wish = .14; if (e.code === 'KeyE' || e.code === 'Enter') this.use(); if (e.code === 'KeyM') this.ui.map(); if (e.code === 'KeyF') this.ride(!this.board?.on); if (e.code === 'KeyG') this.emote('Wave'); if (e.code === 'KeyC') this.emote('Cheer'); });
+    addEventListener('keydown', (e) => { if ((e.target as HTMLElement)?.closest?.('input,textarea,select')) return; if (this.mode === 'talk' || this.mode === 'shot') { if (this.ui.key(e)) e.preventDefault(); return; } if (this.mode === 'arrive') { k.add(e.code); return; } if (this.mode === 'scope') { if (['Escape', 'KeyE', 'Backspace'].includes(e.code)) { e.preventDefault(); if (!e.repeat) this.scope?.leave(); } else if (/^(Key[WASD]|Arrow)/.test(e.code)) { e.preventDefault(); k.add(e.code); } else if (e.code === 'Equal' || e.code === 'NumpadAdd') this.scope?.zoom(.8); else if (e.code === 'Minus' || e.code === 'NumpadSubtract') this.scope?.zoom(1.25); return; } if (this.mode === 'drink') { if (!e.repeat && /^(Key[WASDE]|Arrow|Space|Enter|Escape)/.test(e.code)) { e.preventDefault(); this.meal?.hurry(); } return; } if (this.mode !== 'play') return; if (this.ui.blocking()) { this.ui.key(e); return; } if ((e.target as HTMLElement)?.closest?.('button,a') && ['Enter', 'Space'].includes(e.code)) return; k.add(e.code); if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault(); if (e.repeat) return; if (this.tricks.press(e.code)) return; if (e.code === 'Space') this.player.wish = .14; if (e.code === 'KeyE' || e.code === 'Enter') this.use(); if (e.code === 'KeyM') this.ui.map(); if (e.code === 'KeyF') this.ride(!this.board?.on); if (e.code === 'KeyG') this.emote('Wave'); if (e.code === 'KeyC') this.emote('Cheer'); });
     addEventListener('keyup', (e) => k.delete(e.code)); addEventListener('blur', () => k.clear());
     let id = -1, x = 0, y = 0, mv = 0, id2 = -1, x2 = 0, y2 = 0;
     addEventListener('pointermove', (e) => { M.x = e.clientX; M.y = e.clientY; M.on = e.pointerType !== 'touch'; });
@@ -216,7 +218,7 @@ export class Game {
   }
   /** Clicking: use it, throw it, wave back, or walk there. */
   tap(x: number, y: number) {
-    if (this.mode === 'drink') { this.drinking?.hurry(); return; }
+    if (this.mode === 'drink') { this.meal?.hurry(); return; }
     const h = this.pick(x, y); this.ui.burst?.(x, y, !!h && h.kind !== 'ground'); if (!h) return;
     if (h.kind === 'me') return this.emote(this.mode === 'gate' ? (Math.random() < .5 ? 'Wave' : 'Cheer') : 'Wave');
     if (h.kind === 'toy') { const d = this.ray.ray.direction.clone().setY(0).normalize().setY(.75); this.w.phys.push(h.t.o.position, d, 6.5, .6); this.puffs.burst(h.t.o.position, { n: 14, glow: true, color: this.def(this.w.id).tint, size: .07, spread: 2.2, up: 1.6, life: .7 }); this.sound.hit('sparkle', { at: h.t.o.position }); return; }
@@ -224,7 +226,7 @@ export class Game {
     this.goal = { p: h.p }; this.ring.position.copy(h.p).y += .04; this.ring.visible = true; this.ringT = 0; (this.ring.material as T.MeshBasicMaterial).color.set(this.def(this.w.id).tint).multiplyScalar(2); this.sound.hit('blip', { k: .8 }); this.puffs.burst(h.p, { n: 7, glow: true, color: this.def(this.w.id).tint, size: .05, spread: 1, up: 1.1, life: .6 });
   }
   ringT = 1;
-  emote(n: string) { const a = this.player.actor; if (this.board?.on) { this.player.wish = .14; return; } if (!a || this.player.speed > .4) return; a.gesture(n, n === 'Wave' ? 2.6 : 3.2); this.player.still = 0; }
+  emote(n: string) { const a = this.player.actor; if (this.board?.on) { this.player.wish = .14; return; } if (!a || this.player.speed > .4) return; a.gesture(n, n === 'Wave' ? 2.6 : 3.2); }
   board?: Board;
   /** Gets on the board this world has, or off it. */
   ride(on: boolean, quiet = false) { const b = this.board; if (!b || b.on === on) return; b.mount(on, quiet); if (!on) b.wide = 0; this.ui.riding(this.w.ride, on); }
@@ -238,9 +240,9 @@ export class Game {
     if (this.mode !== 'play') return; this.halt(); this.goal = null; this.focus = null; this.mode = 'scope'; const c = document.body.classList, s = (this.scope ??= new Scope(this)); c.add('busy', 'gazing'); this.sound.hit('lever'); await new Promise((f) => setTimeout(f, this.reduce ? 0 : 380));
     s.onName = (n, t) => this.ui.sight(n, t); const seen = s.enter(night, first); this.ui.gaze(() => s.leave()); c.add('seeing'); await seen; this.ui.gaze(null); this.keys.clear(); if (this.mode === 'scope') this.mode = 'play'; this.view.snap = this.cut = true; this.last = 0; c.remove('seeing'); setTimeout(() => c.remove('busy', 'gazing'), this.reduce ? 0 : 120); this.canvas.focus();
   }
-  drinking?: Drink;
-  /** Helmet off, a hot drink, helmet back on. `from` is where the drink came from; the visitor turns away from it. */
-  async drink(kind: Cup, from?: { x: number; z: number }) { if (this.mode !== 'play' || !this.player.actor) return; const rode = !!this.board?.on; this.ride(false); this.halt(); this.goal = null; this.focus = null; this.mode = 'drink'; const c = document.body.classList; c.add('busy'); const d = (this.drinking = new Drink(this, kind, from)); await d.over; c.remove('busy'); if (rode) this.ride(true); }
+  idles = new Idles(this); meal?: Meal;
+  /** Helmet off, something to eat or drink, helmet back on. `from` is where it came from; the visitor turns away from it. */
+  async have(what: Dish, from?: { x: number; z: number }) { if (this.mode !== 'play' || !this.player.actor) return; const rode = !!this.board?.on; this.ride(false); this.halt(); this.goal = null; this.focus = null; this.mode = 'drink'; const c = document.body.classList; c.add('busy'); const d = (this.meal = new Meal(this, what, from)); await d.over; c.remove('busy'); if (rode) this.ride(true); }
   use() { const f = this.focus; if (!f || this.mode !== 'play') return; if (!this.found.has(this.w.id + '/' + f.id)) { this.found.add(this.w.id + '/' + f.id); this.save(); this.sound.hit('found', { k: .7 }); } this.sound.open(); this.keys.clear(); this.goal = null; this.focus = null; this.asked = f; f.run(); }
   /** What the visitor last asked about. */ asked: Item | null = null;
   /** A picture of it from where the visitor stands, or of the view as it is, for the front of a popup. */
@@ -290,7 +292,7 @@ export class Game {
     p.sv += (-p.sq * 190 - p.sv * 17) * dt; p.sq = clamp(p.sq + p.sv * dt, -.2, .12); let sp = (p.yaw - y0) / Math.max(dt, .001); if (Math.abs(sp) > 20) sp = 0; p.lean = lerp(p.lean, clamp(-sp * p.speed * .011, -.2, .2), clamp(dt * 7)); p.tilt = lerp(p.tilt, clamp((want - p.speed) * .03, -.12, .16) + (p.air ? .06 : 0) + this.boost.k * .17, clamp(dt * 6)); if (this.boost.k > .3 && !this.mouse.down) this.view.yaw = turn(this.view.yaw, p.yaw, clamp(dt * .9 * this.boost.k));
     // the legs go by an evened-out speed, so brushing along a wall does not make them stutter
     p.pace = lerp(p.pace, p.speed, ease(dt, 13));
-    if (a.busy > 0 && (p.pace > .5 || p.air)) a.busy = 0; if (a.busy > 0) a.busy -= dt; else a.play(p.air ? (tr.tucked ? 'SkiTuck' : tr.starred ? 'Cheer' : 'Air') : p.pace > 2.9 ? 'Run' : p.pace > .25 ? 'Walk' : p.still > 9 && a.acts.Look ? 'Look' : 'Idle', .2); p.still = p.pace > .2 || p.air ? 0 : p.still + dt; if (p.still > 17) p.still = 0; if (this.mode === 'talk' && a.busy <= 0) a.play(Math.sin(this.clock * .5) > .1 && a.acts.Talk ? 'Talk' : 'Idle', .35);
+    if (a.busy > 0 && (p.pace > .5 || p.air)) a.busy = 0; if (a.busy > 0) a.busy -= dt; else { const own = this.idles.step(dt, !p.air && p.pace <= .2 && l <= .1); a.play(own || (p.air ? (tr.tucked ? 'SkiTuck' : tr.starred ? 'Cheer' : 'Air') : p.pace > 2.9 ? 'Run' : p.pace > .25 ? 'Walk' : 'Idle'), own ? .35 : .2, !!own); } if (this.mode === 'talk' && a.busy <= 0) a.play(Math.sin(this.clock * .5) > .1 && a.acts.Talk ? 'Talk' : 'Idle', .35);
     const act = a.acts[a.cur]; if (act) act.timeScale = a.cur === 'Walk' ? clamp(p.pace / 1.35, .6, 2.1) : a.cur === 'Run' ? clamp(p.pace / 3.3, .8, 1.8) : a.cur === 'SkiTuck' ? 0 : 1; if (act && a.cur === 'SkiTuck') act.time = act.getClip().duration * .5; a.animate(dt); this.pose();
     p.step += p.speed * dt; if (p.step > (p.pace > 2.9 ? 1.05 : .62) && !p.air) { p.step = 0; const s = this.under(); this.sound.step(s, p.pace > 2.9); if (p.pace > 2.9 || s === 'wet' || s === 'snow' || s === 'sand') this.dust(p.pace > 2.9 ? 3 : 2); }
   }
@@ -308,7 +310,7 @@ export class Game {
   pose() {
     const p = this.player, a = p.actor!; if (this.board?.on) return this.board.pose(); a.root.position.copy(p.pos); a.root.rotation.set(p.tilt, p.yaw, p.lean, 'YXZ'); a.root.scale.set(1 - p.sq * .45, 1 + p.sq, 1 - p.sq * .45); this.tricks.apply(a.root); const h = a.bones.Head; let x = 0, y = 0;
     if (this.mode === 'gate' && this.mouse.on) { x = clamp((this.mouse.x / innerWidth - (this.manX ?? .5)) * 1.5, -.7, .7); y = clamp((this.mouse.y / innerHeight - .4) * .8, -.3, .35); } else if (this.focus && this.mode === 'play') { const f = this.focus.at; let q = (Math.atan2(f.x - p.pos.x, f.z - p.pos.z) - p.yaw) % (Math.PI * 2); if (q > Math.PI) q -= Math.PI * 2; if (q < -Math.PI) q += Math.PI * 2; x = Math.abs(q) < 1.6 ? clamp(q, -.7, .7) : 0; }
-    p.hx = lerp(p.hx, x, ease(this.even, 6)); p.hy = lerp(p.hy, y, ease(this.even, 6)); if (h && (Math.abs(p.hx) > .005 || Math.abs(p.hy) > .005)) { a.root.updateMatrixWorld(); a.bend(h, SIDE.set(0, 1, 0), p.hx); a.bend(h, SIDE.set(Math.cos(p.yaw), 0, -Math.sin(p.yaw)), p.hy); } if (this.mode !== 'drink') a.clearHead();
+    p.hx = lerp(p.hx, x, ease(this.even, 6)); p.hy = lerp(p.hy, y, ease(this.even, 6)); if (h && (Math.abs(p.hx) > .005 || Math.abs(p.hy) > .005)) { a.root.updateMatrixWorld(); a.bend(h, SIDE.set(0, 1, 0), p.hx); a.bend(h, SIDE.set(Math.cos(p.yaw), 0, -Math.sin(p.yaw)), p.hy); } a.clearHead();
   }
   manX?: number;
   /** The first screen: the astronaut stands in front of the camera, which later simply follows. */
@@ -322,7 +324,7 @@ export class Game {
     if (this.mode === 'shot') { const s = w.shots[this.shotI % w.shots.length]; if (s) { this.shotT += dt; const u = clamp(this.shotT / this.shotDur), e = u * u * (3 - 2 * u); v.pos.set(lerp(s.from[0], s.to[0], e), lerp(s.from[1], s.to[1], e), lerp(s.from[2], s.to[2], e)); const L = s.look2 ?? s.look; v.look.set(lerp(s.look[0], L[0], e), lerp(s.look[1], L[1], e), lerp(s.look[2], L[2], e)); this.cam.position.copy(v.pos); this.cam.lookAt(v.look); if (u >= 1) { const f = this.onShotEnd; this.onShotEnd = undefined; f?.(); } return; } }
     const p = this.player.pos, cp = Math.cos(v.pitch), t = C0.set(p.x, p.y + w.cam.h - v.kick + (w.cam.up ?? 0) * smooth(.12, .42, -v.pitch), p.z), d = C1.set(-Math.sin(v.yaw) * cp, Math.sin(v.pitch), -Math.cos(v.yaw) * cp), q = C2, away = () => d.set(-Math.sin(v.yaw) * Math.cos(v.pitch), Math.sin(v.pitch), -Math.cos(v.yaw) * Math.cos(v.pitch)); let L = v.dist;
     if (this.mode === 'talk' && this.talkTo) { const a = this.talkTo; t.set((a.x + p.x) / 2, (a.y + p.y) / 2 + 1.35, (a.z + p.z) / 2); L = 3.1; v.yaw = turn(v.yaw, Math.atan2(a.x - p.x, a.z - p.z) + .95, ease(dt, 3)); v.pitch = lerp(v.pitch, .1, ease(dt, 3)); away(); }
-    if (this.mode === 'drink') { t.set(p.x, p.y + 1, p.z); L = innerWidth < innerHeight ? 3.4 : 2.55; v.yaw = turn(v.yaw, this.player.yaw + Math.PI - .5, ease(dt, 3.2)); v.pitch = lerp(v.pitch, .05, ease(dt, 3)); away(); }
+    if (this.mode === 'drink') { t.set(p.x, p.y + 1, p.z); L = innerWidth < innerHeight ? 3.4 : 2.55; v.yaw = turn(v.yaw, this.player.yaw + Math.PI - (this.meal?.side === -1 ? -.5 : .5), ease(dt, 3.2)); v.pitch = lerp(v.pitch, .05, ease(dt, 3)); away(); }
     const far = L; for (let s = .5; s <= L; s += .22) { q.copy(t).addScaledVector(d, s); if (w.blocked(q) || q.y < w.ground(q.x, q.z) + .12) { L = Math.max(.7, s - .3); break; } }
     // in at once when something is in the way, and gently out again once it has passed
     v.len = v.snap ? L : L < v.len ? lerp(v.len, L, ease(dt, L < far ? 22 : 8)) : lerp(v.len, L, ease(dt, 3.4)); const b = q.copy(t).addScaledVector(d, v.len), k2 = C3.copy(b); w.bound(k2); if (Math.hypot(k2.x - b.x, k2.z - b.z) > 1.6) b.set(lerp(b.x, k2.x, .8), b.y, lerp(b.z, k2.z, .8));
@@ -348,7 +350,7 @@ export class Game {
     if (this.dropTier && this.read > .8) { this.lower(); this.look(); } const raw = this.last ? (now - this.last) / 1000 : .016; this.last = now;
     // the clock of the screen is steadier than the one the browser reports, so small wobbles are evened out and what is left over is paid back later
     const want = Math.min(raw, .05); this.even = Math.abs(want - this.even) > this.even * .6 ? want : lerp(this.even, want, .12); this.owed += want - this.even; const back = clamp(this.owed * .1, -.001, .001); this.owed = Math.abs(this.owed) > .05 ? 0 : this.owed - back; const dt = Math.min(.05, this.even + back); this.clock += dt; this.read = this.ui?.blocking() ? this.read + dt : 0; ticks.forEach((t) => (t.value = this.clock));
-    if (!this.w) return; if (this.pane) this.pane.enabled = this.glass.on; if (this.mode === 'travel') { this.drift(dt); return; } if (this.mode === 'scope') { if (this.resized) { this.resized = false; this.size(); } if (this.scope?.on) this.scope.frame(dt); return; } { if (this.mode === 'play' || this.mode === 'talk') { this.pad?.tick(dt); this.move(dt); this.tricks.update(dt); } else if (this.drinking) this.drinking.update(dt); else if (this.player.actor) { const a = this.player.actor; if (a.busy > 0) { a.busy -= dt; if (a.busy <= 0) a.play('Idle', .4); } a.animate(dt); this.pose(); }
+    if (!this.w) return; if (this.mode !== 'play') this.idles.stop(); if (this.pane) this.pane.enabled = this.glass.on; if (this.mode === 'travel') { this.drift(dt); return; } if (this.mode === 'scope') { if (this.resized) { this.resized = false; this.size(); } if (this.scope?.on) this.scope.frame(dt); return; } { if (this.mode === 'play' || this.mode === 'talk') { this.pad?.tick(dt); this.move(dt); this.tricks.update(dt); } else if (this.meal) this.meal.update(dt); else if (this.player.actor) { const a = this.player.actor; if (a.busy > 0) { a.busy -= dt; if (a.busy <= 0) a.play('Idle', .4); } a.animate(dt); this.pose(); }
       this.haul(dt); this.w.phys.step(dt, this.player.pos); this.puffs.update(dt); this.board?.idle(this.clock); if (this.ring.visible) { this.ringT += dt * 1.8; const k = this.ringT; this.ring.scale.setScalar(.15 + .45 * (1 - Math.pow(1 - clamp(k), 3))); (this.ring.material as T.MeshBasicMaterial).opacity = clamp(1.2 - k); if (k > 1.2) this.ring.visible = false; }
       for (const a of this.w.actors) a.update(dt, this.clock, this.mode === 'gate' ? FAR : this.player.pos, this.cam.position); for (const f of this.w.tick) f(dt, this.clock); this.face.update(dt, this.clock); this.bodies.update(dt); this.w.lamps?.update(this.mode === 'gate' || this.mode === 'shot' ? this.view.look : this.player.pos, dt); this.ahead(dt); if (this.mode === 'play') this.nearest(); this.showWay(dt); this.camera(dt); const s = this.w.sun; if (s) { const c = this.mode === 'play' || this.mode === 'talk' || this.mode === 'arrive' || this.mode === 'drink' ? this.player.pos : this.view.look; s.target.position.set(Math.round(c.x), Math.round(c.y), Math.round(c.z)); s.position.copy(s.target.position).addScaledVector(s.userData.dir, 70); } if (this.mouse.on && this.frames % 3 === 0 && (this.mode === 'play' || this.mode === 'gate') && !this.mouse.down) this.hover = this.pick(this.mouse.x, this.mouse.y); this.frames++; if (this.blur) this.blur.who.copy(this.player.pos); this.sound.ears(this.cam.position, this.cam.getWorldDirection(DIR)); this.ui.frame(); this.draw(dt); if (slow) this.ft = []; else this.adapt(raw); }
   };

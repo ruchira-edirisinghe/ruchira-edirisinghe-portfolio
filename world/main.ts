@@ -70,7 +70,7 @@ async function boot() {
       gate.classList.add('chosen'); me.gesture('Wave', how === 'site' ? 2.6 : 3); g.sound.hit('confirm'); setTimeout(() => bubble(how === 'site' ? 'See you there!' : 'Let us go!', true), 120); await wait(g.reduce ? 300 : how === 'site' ? 1500 : 750); if (how === 'site') leave(g, (b as HTMLAnchorElement).href); else start(how === 'tour' ? 'tour' : 'play');
     }; });
   if (q.has('go')) return start('play'); await wait(covered() ? 900 : 300); if (gone) return; head(); me.gesture('Wave', 2.6); bubble(HI);
-  // Left alone for a while, the astronaut tries again.
-  setInterval(() => { if (!gone && !document.hidden && me.busy <= 0) me.gesture(Math.random() < .6 ? 'Wave' : 'Cheer', 2.6); }, 14000);
+  // Left alone for a while, the astronaut waves again or finds something to do.
+  setInterval(() => { if (!gone && !document.hidden && me.busy <= 0) { const own = g.reduce ? [] : ['Stretch', 'Dance', 'Rock', 'Guitar', 'Check'], n = Math.random() < .4 || !own.length ? 'Wave' : own[Math.floor(Math.random() * own.length)]; me.gesture(n, n === 'Wave' ? 2.6 : undefined); } }, 11000);
 }
 boot().catch((e) => { console.error(e); html.classList.remove('intro', 'pt-cover'); fail('The 3D world could not start here, but the website has everything.'); });
