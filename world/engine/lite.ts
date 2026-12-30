@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { OLD_CHIP as OLD } from '../../lib/lite';
+import { tooWeak } from '../../lib/lite';
 
 /**
  * The world for computers that were never made for this: old office machines,
@@ -12,20 +12,15 @@ import { OLD_CHIP as OLD } from '../../lib/lite';
 export const LITE = { on: false };
 
 const keep = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
-const STRONG = /RTX|GTX 1[06]|Radeon (RX|Pro)|Apple M\d/i;
-/** Sums done on every point of a small picture, timed. Two of the oldest chips that count as able take about as long as this. */
-const SLOW = 4.5;
-function timed(gl: WebGL2RenderingContext) {
-  const sh = (t: number, s: string) => { const o = gl.createShader(t)!; gl.shaderSource(o, s); gl.compileShader(o); return o; }, p = gl.createProgram()!, px = new Uint8Array(4);
-  gl.attachShader(p, sh(gl.VERTEX_SHADER, '#version 300 es\nvoid main(){gl_Position=vec4(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.,0.,1.);}')); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, '#version 300 es\nprecision highp float;out vec4 o;void main(){vec4 a=gl_FragCoord.xyxy*.001,b=a.yzwx;for(int i=0;i<256;i++){a=a*b+.37;b=b*.99+a*.01;}o=fract(a+b);}')); gl.linkProgram(p); gl.useProgram(p);
-  const t0 = performance.now(); let best = 1e9; for (let i = 0; i < 24; i++) { const t = performance.now(); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); const d = performance.now() - t; if (i) best = Math.min(best, d); if (best < SLOW * .6 || performance.now() - t0 > 90) break; } return best;
-}
-/** Decides which of the two worlds this is, before anything has been fetched. `want` is a quality asked for in the address. */
+/** Set for the tab when even Low turned out to be too much (see `gauge`). */
+const told = () => { try { return sessionStorage.getItem('re-lite') === '1'; } catch { return false; } };
+/** Decides which of the two worlds this is, before anything has been fetched. `want` is a quality asked for in the address. Without one, or one picked in the settings, it is measured. */
 export function decide(want: string | null) {
-  if (want) return (LITE.on = want === 'lite'); const own = keep('re-tier'); if (own === 'medium' || own === 'high' || (own === 'low' && keep('re-lite') === '0')) return false; if (own === 'lite' || keep('re-lite') === '1') return (LITE.on = true);
-  const ram = (navigator as any).deviceMemory ?? 8, phone = matchMedia('(pointer: coarse)').matches; if (ram <= (phone ? 2 : 4)) return (LITE.on = true);
-  const c = document.createElement('canvas'); c.width = c.height = 1024; const gl = c.getContext('webgl2', { depth: false, antialias: false, powerPreference: 'high-performance' }); if (!gl) return false; const x = gl.getExtension('WEBGL_debug_renderer_info'), name = String(gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
-  LITE.on = OLD.test(name) || (!STRONG.test(name) && timed(gl) > SLOW); gl.getExtension('WEBGL_lose_context')?.loseContext(); return LITE.on;
+  if (want) return (LITE.on = want === 'lite');
+  // (earlier versions remembered it for good, and could be wrong)
+  if (keep('re-lite') === '1') try { localStorage.removeItem('re-lite'); } catch { /* private window */ }
+  const own = keep('re-tier'); if (own === 'medium' || own === 'high' || (own === 'low' && keep('re-lite') === '0')) return false;
+  return (LITE.on = own === 'lite' || told() || tooWeak(true));
 }
 
 // ---- one short shader for every solid surface. The names in it are those of the usual one, so whatever a world adds to its surfaces still fits
