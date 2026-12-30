@@ -15,16 +15,19 @@
    session (power). A fast chip never gets the light version, whatever else is
    said about it; a slow one does, and so does one in between if its name is
    known to be too old, its memory is small, or a page was seen to run slowly on
-   it (watchPace). The answer is kept for the tab, never for longer. A quality
-   picked in the 3D world's settings goes for the site too, and `?lite=1` or
-   `?lite=0` tries one out for the tab's session.
+   it (watchPace). The answer is kept for the tab, and only that a chip is fast
+   for longer. A quality picked in the 3D world's settings goes for the site
+   too, and `?lite=1` or `?lite=0` tries one out for the tab's session.
    ════════════════════════════════════════ */
 
 /** Drawn by the processor, or by a chip from before 2015 or so. */
 export const OLD_CHIP = /swiftshader|llvmpipe|basic render|software|warp|Intel.*[^U]HD Graphics(?! [56]\d\d\b)|Intel.*GMA|Radeon HD|Radeon(\(TM\))? R[2-5]\b|GeForce (GT |GTS )?\d{3}M?\b|Mali-(T|4|G31|G5[127])|Adreno[^\d]*[2-5]\d\d\b|PowerVR/i;
 
-/** Kept for the tab: what was measured, whether that means the light version, and whether the 3D world found itself too slow. */
-const POWER = 're-power', LIGHT = 're-light', WORLD = 're-lite';
+/** Quick beyond doubt, so there is no need to time it, and nothing that keeps it busy can make it look slow. */
+const FAST_CHIP = /RTX|GTX 1[06]|Radeon (RX|Pro)|Apple M\d/i;
+
+/** Kept for good: the best time of a quick chip. Kept for the tab: what was measured, whether that means the light version, and whether the 3D world found itself too slow. */
+const BEST = 're-best', POWER = 're-power', LIGHT = 're-light', WORLD = 're-lite';
 
 /** Runs in <head> before the first paint: sets <html class="lite">, or data-lite="no" where it must never be. */
 export const LITE_GATE =
@@ -64,9 +67,15 @@ function timed(gl: WebGL2RenderingContext) {
     best = Math.min(best, performance.now() - t);
     spent = performance.now() - start;
     n++;
-  } while (n < 6 || (best > STRONG / 2 && spent < (best < FAST ? 50 : 220)));
+  } while (n < 6 || (best > STRONG / 2 && spent < (best < FAST ? 140 : 220)));
   // a clock too coarse for one drawing still tells how long all of them took
   return best || spent / n;
+}
+
+/** The best time this same chip has had on any visit: one that was quick once is a quick one, whatever else keeps it busy today. */
+function best(name: string) {
+  try { const [, ms, chip] = /^(\S+) (.*)$/.exec(localStorage.getItem(BEST)!)!; if (chip === name && +ms > 0) return +ms; } catch { /* none yet */ }
+  return 1e9;
 }
 
 let known: Power | null = null;
@@ -81,7 +90,8 @@ export function power(): Power {
     const gl = c.getContext('webgl2', { depth: false, antialias: false, powerPreference: 'high-performance' });
     if (gl) {
       const x = gl.getExtension('WEBGL_debug_renderer_info'), name = String(gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
-      known = { ms: +timed(gl).toFixed(2), old: OLD_CHIP.test(name) };
+      known = FAST_CHIP.test(name) ? { ms: 3, old: false } : { ms: Math.min(+timed(gl).toFixed(2), best(name)), old: OLD_CHIP.test(name) };
+      if (known.ms < FAST) try { localStorage.setItem(BEST, `${known.ms} ${name}`); } catch { /* private window */ }
       gl.getExtension('WEBGL_lose_context')?.loseContext();
     }
   } catch { /* no graphics at all */ }
