@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { OLD_CHIP as OLD } from '../../lib/lite';
 
 /**
  * The world for computers that were never made for this: old office machines,
@@ -11,8 +12,6 @@ import * as T from 'three';
 export const LITE = { on: false };
 
 const keep = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
-/** Drawn by the processor, or by a chip from before 2015 or so. */
-const OLD = /swiftshader|llvmpipe|basic render|software|warp|Intel.*HD Graphics(?! [56]\d\d\b)|Intel.*GMA|Radeon HD|Radeon(\(TM\))? R[2-5]\b|GeForce (GT |GTS )?\d{3}M?\b|Mali-(T|4|G31|G5[127])|Adreno[^\d]*[2-5]\d\d\b|PowerVR/i;
 const STRONG = /RTX|GTX 1[06]|Radeon (RX|Pro)|Apple M\d/i;
 /** Sums done on every point of a small picture, timed. Two of the oldest chips that count as able take about as long as this. */
 const SLOW = 4.5;

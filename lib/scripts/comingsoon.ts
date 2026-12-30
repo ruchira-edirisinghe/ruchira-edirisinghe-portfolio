@@ -9,6 +9,7 @@
    registered for teardown via makeBag() so the page is StrictMode- and
    route-unmount-safe. Asset paths rewritten ./Images → /Images, ./audio → /audio.
    ════════════════════════════════════════ */
+import { calm } from '@/lib/lite';
 import { makeBag } from './_util';
 import { initCursor } from './cursor';
 import { initSpaceField3D } from './space-field';
@@ -288,7 +289,7 @@ export function initComingSoon(): () => void {
           }
         }
       }
-      rafId = requestAnimationFrame(frame);
+      if (!calm()) rafId = requestAnimationFrame(frame);
     }
     rafId = requestAnimationFrame(frame);
     bag.add(() => { running = false; cancelAnimationFrame(rafId); lineGroup.remove(); starGroup.remove(); });

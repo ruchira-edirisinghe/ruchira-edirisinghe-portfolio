@@ -1,4 +1,5 @@
 'use client';
+import { calm } from '@/lib/lite';
 import { type CSSProperties, type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import StandardShell from '@/components/StandardShell';
@@ -189,7 +190,7 @@ function IndexList({ items }: { items: DevelopmentProject[] }) {
 function useCardReveal(box: React.RefObject<HTMLDivElement | null>, key: string, ready: boolean) {
   useLayoutEffect(() => {
     const el = box.current;
-    if (!el || !('IntersectionObserver' in window) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!el || !('IntersectionObserver' in window) || calm()) return;
     const html = document.documentElement;
     const covered = ['intro', 'pt-busy', 'pt-cover'].some((c) => html.classList.contains(c));
     const vh = window.innerHeight;
@@ -260,7 +261,7 @@ export default function DevelopmentProjectsClient() {
     const centre = window.setTimeout(() => {
       if (!strip || !on || strip.scrollWidth <= strip.clientWidth) return;
       const left = on.offsetLeft - (strip.clientWidth - on.offsetWidth) / 2;
-      strip.scrollTo({ left, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      strip.scrollTo({ left, behavior: calm() ? 'auto' : 'smooth' });
     }, 380);
     return () => { window.removeEventListener('resize', measure); window.clearTimeout(centre); };
   }, [cat]);
@@ -387,14 +388,14 @@ export default function DevelopmentProjectsClient() {
     // back to the top of the results so the new set starts in view.
     const el = resultsTop.current;
     if (el && el.getBoundingClientRect().top < 0) {
-      el.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+      el.scrollIntoView({ behavior: calm() ? 'auto' : 'smooth', block: 'start' });
     }
   };
   // From the hero: filter to one kind and bring its results into view.
   const jumpTo = (c: Cat) => {
     pickCat(c);
     requestAnimationFrame(() => resultsTop.current?.scrollIntoView({
-      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start',
+      behavior: calm() ? 'auto' : 'smooth', block: 'start',
     }));
   };
   const reset = () => { setCat('all'); setPlatform('all'); setQuery(''); };

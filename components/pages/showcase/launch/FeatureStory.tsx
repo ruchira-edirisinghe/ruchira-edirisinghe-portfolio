@@ -1,4 +1,5 @@
 'use client';
+import { calm } from '@/lib/lite';
 import { type CSSProperties, useEffect, useRef, useState } from 'react';
 import { cardSrc } from '@/lib/cardSrc';
 import { Icon } from '@/components/ui/Icon';
@@ -87,7 +88,7 @@ export default function FeatureStory({ items, shots, device }: { items: Item[]; 
   useEffect(() => {
     // A new card gets its full reading time; a paused one keeps what it had left.
     if (timedDot.current !== dot) { timedDot.current = dot; left.current = dwell(dot); }
-    if (!auto || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!auto || calm()) return;
     const start = performance.now();
     const t = window.setTimeout(() => toCard((dot + 1) % items.length), left.current);
     return () => { window.clearTimeout(t); left.current = Math.max(0, left.current - (performance.now() - start)); };
@@ -100,7 +101,7 @@ export default function FeatureStory({ items, shots, device }: { items: Item[]; 
   };
   const onDeckScroll = () => { if (listRef.current) setDot(Math.round(listRef.current.scrollLeft / step())); };
   const toCard = (i: number) => {
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduce = calm();
     listRef.current?.scrollTo({ left: i * step(), behavior: reduce ? 'auto' : 'smooth' });
   };
 

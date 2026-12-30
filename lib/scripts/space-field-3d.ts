@@ -42,6 +42,7 @@ import { isCovered } from '@/lib/cosmic/controller';
 import * as THREE from 'three';
 import type { Bag } from './_util';
 import { onBeat } from './beat';
+import { calm } from '@/lib/lite';
 
 /** The aurora palette the 2D field used, as normalised RGB. */
 const NEBULA_COLORS = [
@@ -71,7 +72,7 @@ const GLOW_SHRINK = 4;
  * itself refusing to construct.
  */
 export function mountSpaceField(bag: Bag, canvas: HTMLCanvasElement): void {
-  const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+  const reduceMotion = calm();
 
   let renderer: THREE.WebGLRenderer;
   try {

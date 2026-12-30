@@ -1,4 +1,5 @@
 'use client';
+import { calm } from '@/lib/lite';
 import { type CSSProperties, useEffect, useRef, useState } from 'react';
 import { Icon } from '@/components/ui/Icon';
 import { BASE } from '@/lib/base';
@@ -94,7 +95,7 @@ export default function SectionPill({ items, cta, prefix = 'gs-', after = '.lx-f
 
   const go = (id: string) => {
     setOpen(false);
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduce = calm();
     document.getElementById(`${prefix}${id}`)?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
   };
 

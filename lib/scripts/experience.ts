@@ -11,6 +11,7 @@
    every interval/timeout tracked + cleared; every IntersectionObserver
    disconnected; Web Audio closed; appended nodes removed on dispose.
    ════════════════════════════════════════ */
+import { calm } from '@/lib/lite';
 import { initCursor } from './cursor';
 import { makeBag } from './_util';
 import { initSpaceField3D } from './space-field';
@@ -363,7 +364,7 @@ export function initExperience(): () => void {
     const tl = document.querySelector('.xp-tl');
     if (!tl) return;
     const NS = 'http://www.w3.org/2000/svg';
-    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const still = calm();
 
     const svg = document.createElementNS(NS, 'svg');
     svg.setAttribute('class', 'xp-spine');

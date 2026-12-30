@@ -25,6 +25,7 @@
    ════════════════════════════════════════ */
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { calm, isLite } from '@/lib/lite';
 import { trackCritical } from '@/lib/cosmic/progress';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
@@ -1128,7 +1129,9 @@ export function mountFigure(host, kind, base = '/models/contact/') {
   try { st = stage(host, setup); } catch { host.classList.add('is-failed'); return () => {}; }
   st.host = host;
 
-  const still = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  // (asked each time: a page that runs slowly goes over to the light version while it is open)
+  const still = { get matches() { return calm(); } };
   let api = null, raf = 0, last = 0, t = 0, onScreen = false, dead = false;
   let yaw = 0, pitch = 0, vYaw = 0, drag = null;
 
@@ -1247,7 +1250,7 @@ export function mountFigure(host, kind, base = '/models/contact/') {
   const onVis = () => schedule();
   document.addEventListener('visibilitychange', onVis);
   const onMotion = () => { if (still.matches && api) drawStill(); schedule(); };
-  still.addEventListener('change', onMotion);
+  motion.addEventListener('change', onMotion);
 
   const ready = Promise.all([setup.build(st, base), st.light()]).then(async ([built]) => {
     if (dead) return;
@@ -1278,7 +1281,7 @@ export function mountFigure(host, kind, base = '/models/contact/') {
     host.removeEventListener('pointercancel', cancel);
     host.removeEventListener('keydown', key);
     document.removeEventListener('visibilitychange', onVis);
-    still.removeEventListener('change', onMotion);
+    motion.removeEventListener('change', onMotion);
     disposeAll(st.scene);
     st.env?.dispose();
     st.pmrem.dispose();

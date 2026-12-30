@@ -18,6 +18,7 @@
    touch screens) but is no longer drawn into.
    ══════════════════════════════════════════════════════════════════ */
 import type { Bag } from './_util';
+import { isLite } from '@/lib/lite';
 
 const HOVER = 'a, button, [role="button"], .nav-link, .nav-cta, label, summary';
 const SIZE = 52;
@@ -39,6 +40,8 @@ export function initCursor(bag: Bag, hoverSel: string = HOVER, states: CursorSta
   }
   const fine = window.matchMedia('(pointer: fine)');
   if (!fine.matches) return;
+  // The light version (lib/lite.ts) keeps the system's own pointer, which never waits for the page.
+  if (isLite()) return;
   // The page stylesheets hide the system pointer only while this is set
   // (app/globals.css), so the mouse never goes missing when this isn't running.
   const html = document.documentElement;

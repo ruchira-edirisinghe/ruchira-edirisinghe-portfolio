@@ -681,3 +681,19 @@ a:hover > .nav-logo, a:focus-visible > .nav-logo,
 
 /* The waving hand (Lucide) in the menu button and the About greeting. */
 .wave-ico { display: inline-block; width: 1.1em; height: 1.1em; margin-left: 0.15em; vertical-align: -0.16em; color: #ffc93d; stroke-width: 2.2; }
+
+/* ── The light version (lib/lite.ts) ──
+   For old computers. Glass blurs whatever is behind it again each time any of
+   that changes, so here it is solid. (What goes round for ever is stopped by
+   settle() there.) */
+html.lite *, html.lite *::before, html.lite *::after {
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+}
+html.lite body #navbar, html.lite body .glass-round-btn, html.lite body #music-btn, html.lite body #music-btn-desktop, html.lite body .ab-halo-ctas,
+html.lite body #menu-close, html.lite body #menu-close-mobile, html.lite body #cv-close-btn { background-color: rgba(27, 30, 50, 0.94); }
+html.lite .msw, html.lite .lx-bar, html.lite .lx-sheet, html.lite .gx-switch, html.lite .gx-card-zoom, html.lite .ql-scroll { background-color: rgba(14, 17, 36, 0.95); }
+html.lite body #mobile-menu { background-color: rgba(4, 5, 14, 0.97); }
+/* light laid over a picture is worked out from what lies under it, point by point */
+html.lite .ab-id-foil { display: none; }
+html.lite .ab-beam, html.lite .ab-beam-pool { mix-blend-mode: normal; }
+html.lite .gx-dl { background-color: rgba(4, 5, 12, 0.86); }

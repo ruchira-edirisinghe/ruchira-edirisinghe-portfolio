@@ -1,4 +1,5 @@
 'use client';
+import { calm } from '@/lib/lite';
 import { type CSSProperties, useEffect, useRef, useState } from 'react';
 import { Icon } from '@/components/ui/Icon';
 import type { Challenge } from '../types';
@@ -24,7 +25,7 @@ export default function ChallengeTabs({ items }: { items: Challenge[] }) {
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
   useEffect(() => {
-    setStill(window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    setStill(calm());
     const el = rootRef.current;
     if (!el) return;
     const io = new IntersectionObserver(([e]) => setHold((h) => ({ ...h, away: !e.isIntersecting })), { threshold: 0.25 });

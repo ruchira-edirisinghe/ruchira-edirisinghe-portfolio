@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { cssVars } from '@/lib/css';
 import { ORDER, PHRASES } from '@/lib/phrases';
+import { calm } from '@/lib/lite';
 import EasterEgg from '@/components/about/EasterEgg';
 
 /* About hero: the photo in the middle, standing on a glowing disc ringed by
@@ -45,7 +46,7 @@ export default function AboutHero({ onCv }: { onCv: () => void }) {
     t.at = now;
     setRipple((r) => r + 1);
     const el = disc.current;
-    if (el && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (el && !calm()) {
       const q = (c: string) => el.querySelector<HTMLElement>(c);
       const ease = 'cubic-bezier(0.22, 0.61, 0.36, 1)';
       // The glow flares and runs through the colours; each tap in a run goes a little further.
@@ -67,7 +68,7 @@ export default function AboutHero({ onCv }: { onCv: () => void }) {
 
   useEffect(() => {
     const el = host.current;
-    if (!el || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!el || calm()) return;
     let visible = true;
     const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; });
     io.observe(el);

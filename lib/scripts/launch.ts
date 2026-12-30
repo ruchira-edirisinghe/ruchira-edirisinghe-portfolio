@@ -4,9 +4,9 @@
    tilting a little toward the pointer. One scroll pass per frame, reading
    layout at the start of the frame and writing after. Everything is skipped
    under reduced motion, where the CSS shows the finished state. */
-
+import { calm } from '@/lib/lite';
 export function initLaunch(): () => void {
-  const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const still = calm();
   const offs: (() => void)[] = [];
 
   // Reveal

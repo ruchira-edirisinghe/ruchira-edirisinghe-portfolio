@@ -10,7 +10,9 @@ import PageTransitionOverlay from '@/components/cosmic/PageTransitionOverlay';
 import SkipLink from '@/components/SkipLink';
 import PersonJsonLd from '@/components/PersonJsonLd';
 import Seasons from '@/components/Seasons';
+import PaceWatch from '@/components/PaceWatch';
 import { SEASON_GATE } from '@/lib/season';
+import { LITE_GATE } from '@/lib/lite';
 import { BASE } from '@/lib/base';
 import { SITE_URL } from '@/lib/site';
 
@@ -127,12 +129,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: INTRO_GATE }} />
         {/* Before first paint: which season the site is dressed for (lib/season.ts). */}
         <script dangerouslySetInnerHTML={{ __html: SEASON_GATE }} />
+        {/* Before first paint: whether this machine gets the light version (lib/lite.ts). */}
+        <script dangerouslySetInnerHTML={{ __html: LITE_GATE }} />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
         <link rel="stylesheet" href={GOOGLE_FONTS_HREF} />
         <PersonJsonLd />
       </head>
-      <body><SkipLink /><CosmicPreloader /><PageTransitionOverlay /><ModeSwitch /><Seasons />{children}<ScrollReveal /><ExternalGuard /><Analytics /><SpeedInsights /></body>
+      <body><SkipLink /><CosmicPreloader /><PageTransitionOverlay /><ModeSwitch /><Seasons />{children}<PaceWatch /><ScrollReveal /><ExternalGuard /><Analytics /><SpeedInsights /></body>
     </html>
   );
 }
