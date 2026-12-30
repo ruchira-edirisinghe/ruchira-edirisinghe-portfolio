@@ -4,7 +4,7 @@ import type { World } from './world';
 
 /** How wide one patch of joined scenery is, in metres: big enough to save draws, small enough to leave out what is behind you. */
 const CELL = 26;
-const NO = new T.Matrix4().makeScale(0, 0, 0), P = new T.Vector3(), still = T.Object3D.prototype.onBeforeRender;
+const NO = new T.Matrix4().makeScale(0, 0, 0), ONE = new T.Matrix4(), P = new T.Vector3(), still = T.Object3D.prototype.onBeforeRender;
 const tris = (g: T.BufferGeometry) => (g.index ? g.index.count : g.attributes.position.count) / 3;
 /** One number that changes when a thing is moved, turned, resized or hidden. */
 export const mark = (o: T.Object3D) => { const m = o.matrixWorld.elements; return m[12] * 3.1 + m[13] * 5.7 + m[14] * 7.3 + m[0] * 11.9 + m[1] * 13.3 + m[2] * 17.1 + m[5] * 19.7; };
@@ -48,17 +48,21 @@ export class Lean {
     const q = new T.InstancedMesh(l[0].geometry, many(l[0].material as T.Material), l.length); l.forEach((o, i) => { q.setMatrixAt(i, o.matrixWorld); this.hold(o, () => { q.setMatrixAt(i, NO); q.instanceMatrix.needsUpdate = true; }); }); q.computeBoundingSphere(); q.userData.size = l[0].geometry.boundingSphere!.radius; this.like(q, l[0]);
   }
   private async merge(l: T.Mesh[]) {
-    const parts = l.map((o) => o.geometry.clone().applyMatrix4(o.matrixWorld)); await this.w.rest(); const g = mergeGeometries(parts); if (!g) return; const q = new T.Mesh(g, l[0].material); let at = 0, big = 0;
-    for (const o of l) { const n = o.geometry.index?.count ?? o.geometry.attributes.position.count, from = at; at += n; o.geometry.computeBoundingSphere(); big = Math.max(big, o.geometry.boundingSphere!.radius * o.matrixWorld.getMaxScaleOnAxis()); this.hold(o, () => { g.userData.changed = true; g.userData.steps = null; if (g.index) { (g.index.array as Uint32Array).fill(0, from, from + n); g.index.needsUpdate = true; } else { (g.attributes.position.array as Float32Array).fill(0, from * 3, (from + n) * 3); g.attributes.position.needsUpdate = true; } }); }
+    const parts = l.map((o) => o.geometry.clone().applyMatrix4(o.matrixWorld)); await this.w.rest(); const g = mergeGeometries(parts); if (!g) return; let at = 0, big = 0; const spans = l.map((o) => { const n = o.geometry.index?.count ?? o.geometry.attributes.position.count, from = at; at += n; o.geometry.computeBoundingSphere(); big = Math.max(big, o.geometry.boundingSphere!.radius * o.matrixWorld.getMaxScaleOnAxis()); return { o, n, from }; });
+    // what was joined over the whole world is cut into patches again, or it would lie round the camera and always be drawn
+    await this.w.rest(); const cut = this.patches(g, ONE, l[0]); if (cut) { for (const { e } of cut) e.userData.size = big; for (const { o, n, from } of spans) this.hold(o, () => { for (const { e, was } of cut) { const q = e.geometry, a = q.index!.array; let hit = false; for (let i = 0; i < was.length; i++) if (was[i] >= from && was[i] < from + n) { a[i] = 0; hit = true; } if (hit) { q.userData.changed = true; q.userData.steps = null; q.index!.needsUpdate = true; } } }); return; }
+    const q = new T.Mesh(g, l[0].material);
+    for (const { o, n, from } of spans) this.hold(o, () => { g.userData.changed = true; g.userData.steps = null; if (g.index) { (g.index.array as Uint32Array).fill(0, from, from + n); g.index.needsUpdate = true; } else { (g.attributes.position.array as Float32Array).fill(0, from * 3, (from + n) * 3); g.attributes.position.needsUpdate = true; } });
     q.userData.size = big; this.like(q, l[0]);
   }
-  /** Cuts one wide, heavy shape into patches that share its points. */
-  private cut(o: T.Mesh) {
-    const g = o.geometry, ix = g.index, p = g.attributes.position; if (!ix || tris(g) < 16000) return; if (!g.boundingSphere) g.computeBoundingSphere(); const R = g.boundingSphere!.radius * o.matrixWorld.getMaxScaleOnAxis(); if (R < 22) return;
-    const side = Math.max(CELL, R / 4), m = o.matrixWorld, c = new Map<string, number[]>(), a = ix.array; for (let i = 0; i < ix.count; i += 3) { P.set((p.getX(a[i]) + p.getX(a[i + 1]) + p.getX(a[i + 2])) / 3, (p.getY(a[i]) + p.getY(a[i + 1]) + p.getY(a[i + 2])) / 3, (p.getZ(a[i]) + p.getZ(a[i + 1]) + p.getZ(a[i + 2])) / 3).applyMatrix4(m); const k = Math.floor(P.x / side) + ',' + Math.floor(P.z / side); (c.get(k) ?? c.set(k, []).get(k)!).push(a[i], a[i + 1], a[i + 2]); }
-    if (c.size < 2) return; const parts: T.Mesh[] = []; for (const l of c.values()) { const q = new T.BufferGeometry(); for (const n in g.attributes) q.setAttribute(n, g.attributes[n]); q.setIndex(new T.BufferAttribute(new Uint32Array(l), 1)); const b = new T.Box3(), v = new T.Vector3(); for (const i of l) b.expandByPoint(v.fromBufferAttribute(p, i)); q.boundingBox = b; const s = (q.boundingSphere = b.getBoundingSphere(new T.Sphere())); void s; const e = new T.Mesh(q, o.material); e.userData.piece = true; e.matrixAutoUpdate = false; e.matrix.copy(m); parts.push(e); this.like(e, o); }
-    this.hold(o, () => parts.forEach((e) => e.removeFromParent()));
+  /** Cuts one wide, heavy shape into patches that share its points, and puts them into the world. `was` tells which corner of the whole each corner of a patch is. */
+  private patches(g: T.BufferGeometry, m: T.Matrix4, o: T.Mesh) {
+    const ix = g.index, p = g.attributes.position; if (!ix || tris(g) < 16000) return null; if (!g.boundingSphere) g.computeBoundingSphere(); const R = g.boundingSphere!.radius * m.getMaxScaleOnAxis(); if (R < 12) return null;
+    const side = Math.max(R < 22 ? R * .9 : CELL, R * 2 / Math.ceil(Math.sqrt(tris(g) / 12000))), c = new Map<string, { l: number[]; was: number[] }>(), a = ix.array; for (let i = 0; i < ix.count; i += 3) { P.set((p.getX(a[i]) + p.getX(a[i + 1]) + p.getX(a[i + 2])) / 3, (p.getY(a[i]) + p.getY(a[i + 1]) + p.getY(a[i + 2])) / 3, (p.getZ(a[i]) + p.getZ(a[i + 1]) + p.getZ(a[i + 2])) / 3).applyMatrix4(m); const k = Math.floor(P.x / side) + ',' + Math.floor(P.z / side), q = c.get(k) ?? c.set(k, { l: [], was: [] }).get(k)!; q.l.push(a[i], a[i + 1], a[i + 2]); q.was.push(i, i + 1, i + 2); }
+    if (c.size < 2) return null;
+    return [...c.values()].map(({ l, was }) => { const q = new T.BufferGeometry(); for (const n in g.attributes) q.setAttribute(n, g.attributes[n]); q.setIndex(new T.BufferAttribute(new Uint32Array(l), 1)); const b = new T.Box3(), v = new T.Vector3(); for (const i of l) b.expandByPoint(v.fromBufferAttribute(p, i)); q.boundingBox = b; q.boundingSphere = b.getBoundingSphere(new T.Sphere()); const e = new T.Mesh(q, o.material); e.userData.piece = true; e.matrixAutoUpdate = false; e.matrix.copy(m); this.like(e, o); return { e, was }; });
   }
+  private cut(o: T.Mesh) { const l = this.patches(o.geometry, o.matrixWorld, o); if (l) this.hold(o, () => l.forEach(({ e }) => e.removeFromParent())); }
   /** Bones are not looked through for things to draw, unless something hangs on them. They move all the same. */
   bones() { const bare = (o: T.Object3D): boolean => !(o as any).isMesh && !(o as any).isPoints && !(o as any).isLight && o.children.every(bare), go = (o: T.Object3D) => { if ((o as any).isBone && bare(o)) o.visible = false; else o.children.forEach(go); }; for (const a of this.w.actors) go(a.root); }
   /** Looks at a few of the joined things each frame. */

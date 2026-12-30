@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { tiles } from '../engine/tiles';
 import type { World } from '../engine/world';
 import type { Game } from '../engine/game';
 import { clamp, glow, grime, Kit, lerp, mat4, NOISE, panels, pbr, rnd, smooth, std, TAU } from '../engine/kit';
@@ -36,7 +37,7 @@ export default async function build(w: World, g: Game) {
   await w.rest(); for (const [x, a, b] of [[-1.05, -190, 130], [9.1, -190, 130]]) for (let z = a; z < b; z += 1.2) k.box(((z / 1.2) | 0) % 2 ? M.white : M.dark, .16, .2, 1.17, x, -.04, z);
   await w.rest(); const paint = std({ color: '#e6e0d0', roughness: .75 }, { stain: .8 }), amber = std({ color: '#e0a83a', roughness: .75 }, { stain: .8 }); for (let z = -180; z < 125; z += 6) k.box(paint, .13, .012, 3, 4, 0, z); for (const x of [-.7, 8.75]) k.box(amber, .1, .012, 310, x, 0, -30); for (let i = 0; i < 9; i++) k.box(paint, .52, .013, 3.4, -.3 + i * 1.08, 0, 18);
   await w.rest(); { const q = new T.PlaneGeometry(26, 200, 40, 160); q.rotateX(-Math.PI / 2); const p = q.attributes.position, u = q.attributes.uv; for (let i = 0; i < p.count; i++) { const x = p.getX(i) - 44, z = p.getZ(i) + 40; p.setY(i, (x < -31.3 ? lerp(-1.02, -2.7, smooth(-32, -50, x)) : -1.02) + Math.sin(x * 1.1 + z * .5) * .05 + Math.sin(z * 2.3 + x * 2) * .018); u.setXY(i, x, z); } q.computeVertexNormals(); k.geo(sand, q, -44, 0, 40); }
-  await w.rest(); const sea = ocean({ size: [420, 560], seg: 170, deep: '#17384a', shallow: '#4f9a92', amp: .16, mirror: m, shore: '(-39.6-vWp.x)+vn(vWp.xz*.12)*3.2', foam: 1.3 }); sea.position.set(-245, -1.78, -40); root.add(sea); m.hide.push(sea);
+  await w.rest(); const sea = ocean({ size: [420, 560], seg: 170, deep: '#17384a', shallow: '#4f9a92', amp: .16, mirror: m, shore: '(-39.6-vWp.x)+vn(vWp.xz*.12)*3.2', foam: 1.3 }); sea.position.set(-245, -1.78, -40); const seas = tiles(sea, 5, .6); root.add(seas); m.hide.push(seas);
   // the sea wall, its balusters, steps to the sand and benches facing the sunset
   await w.rest(); k.box(M.stone, .5, 1.5, 88, -31.35, -1.3, -3); k.box(M.stone, .5, 1.5, 88, -31.35, -1.3, 54); for (const [a, b] of [[-38, 3.8], [10.2, 46], [46, 98]]) { const L = b - a, n = Math.round(L / .34), bl = new T.LatheGeometry([[.05, 0], [.07, .06], [.045, .16], [.1, .36], [.045, .58], [.07, .66]].map((p) => new T.Vector2(p[0], p[1])), 8); root.add(scatter(bl, M.white, Array.from({ length: n }, (_, i) => mat4(-31.2, .2, a + (i + .5) * L / n)))); k.box(M.white, .3, .12, L, -31.2, .86, (a + b) / 2); for (let z = a; z <= b + .1; z += L / Math.round(L / 6)) { k.box(M.white, .42, 1.0, .42, -31.2, .14, z); k.geo(M.white, new T.SphereGeometry(.16, 16, 12), -31.2, 1.28, z); } w.box(-31.2, (a + b) / 2, .4, L, 0, 1.2); } w.box(-31.35, 25.5, .5, 145, 0, .2);
   await w.rest(); for (let i = 0; i < 7; i++) k.box(M.stone, .42, .22, 6, -31.6 - i * .38, -.02 - i * .18 - .1, 7); for (let i = 0; i < 6; i++) w.put('woodbench', -27.7, .16, 38 - i * 12.5, undefined, -Math.PI / 2);
