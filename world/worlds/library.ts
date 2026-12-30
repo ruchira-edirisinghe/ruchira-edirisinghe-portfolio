@@ -6,6 +6,7 @@ import { clamp, glow, lerp, mat4, NOISE, pbr, rnd, std, TAU } from '../engine/ki
 import { beam, flames, motes, ribbon, scatter } from '../engine/fx';
 import { words } from '../engine/name3d';
 import { books } from './props';
+import { shrine } from './shrine';
 import { DOORS, wings, within } from './wings';
 
 /* A long hall with no ceiling but the night. Shelves climb both walls, the
@@ -51,9 +52,9 @@ export default async function build(w: World, g: Game) {
   /* stairs that cannot settle */
   await w.rest(); for (const [x, z, y, d] of [[-6.6, -4, 5.4, 0], [6.6, 9, 5.4, 2.4], [5.4, -15, 9, 4.2]]) { await w.rest(); const G = new T.Group(), kk = new (k.constructor as any)(G); for (let i = 0; i < 13; i++) { kk.box(marble, 1.7, .16, .44, 0, i * .27 - .16, -i * .4); if (i % 2 === 0) for (const s of [-.8, .8]) { kk.cyl(gold, .02, .02, .9, s, i * .27, -i * .4, 5); } } for (const s of [-.8, .8]) kk.tube(wood, [[s, .95, .1], [s, 13 * .27 + .7, -5]], .05, 4, 8); kk.box(wood2, 1.5, .22, 6, 0, 1.05, -2.4, 0, .594); kk.flush(); G.position.set(x, y, z); root.add(G); w.tick.push((_, t) => { const q = (t * .11 + d) % 4, f = Math.floor(q), e = clamp((q - f) * 2.4); G.rotation.y = d + (f + e * e * (3 - 2 * e)) * Math.PI / 2; G.position.y = y + Math.sin(t * .4 + d) * .3; }); }
 
-  /* the portrait */
-  await w.rest(); { const x = 0, z = -31.4; k.box(wood2, 3.1, 3.7, .16, x, .9, z - .1); for (const [a, b, c, d] of [[3.3, .28, 0, .8], [3.3, .28, 0, 4.5]]) k.box(gold, a, b, .3, x + c, d, z); for (const s of [-1, 1]) k.box(gold, .28, 3.9, .3, x + s * 1.52, .84, z); for (const [sx, y] of [[-1.52, .94], [1.52, .94], [-1.52, 4.64], [1.52, 4.64]]) k.geo(gold, new T.SphereGeometry(.24, 14, 10), x + sx, y, z + .06); for (const s of [-1, 1]) { k.box(wood, .16, 4, .16, x + s * 1.1, .54, z - .5, 0, .18); } const p = w.screen('/world/img/about/portrait.webp', 2.76, 3.42, 1.05); p.position.set(x, 2.74, z + .04); root.add(p); w.tick.push((_, t) => { p.rotation.z = Math.sin(t * .8) * .006; p.position.x = Math.sin(t * .6) * .012; }); w.box(x, z - .2, 3.4, .7, 0, 5); w.spot('#ffd9a8', 130, [0, 8, -25], [0, 2.6, -31], .4, 16);
-    w.item('portrait', 'Portrait of Ruchira', 'Talk to the', x, z + 1.4, () => g.ui.talk('Ruchira, in oils', 'He built the place', ['Oh, hello. Sorry, the paint takes a moment to warm up.', ...A.bio.map((b: string) => b)], [{ label: 'Read the whole story', run: () => g.ui.page('/about/', 'About me', '#d9a4ff') }, { label: 'Open the CV', run: () => g.ui.cv() }], undefined, { f: 150, size: 1, rate: .95 }), { stop: true, r: 3.2, top: 3.6 }); }
+  /* the photo under the window */
+  await w.rest(); { const { x, z } = await shrine(w, g, { gold, brass, marble, wood: wood2, candle });
+    w.item('portrait', 'Portrait of Ruchira', 'Talk to the', x, z + 1.7, () => g.ui.talk('Ruchira, in glass and gold', 'He built the place', ['Oh, hello. Sorry, the glass takes a moment to warm up.', ...A.bio.map((b: string) => b)], [{ label: 'Read the whole story', run: () => g.ui.page('/about/', 'About me', '#d9a4ff') }, { label: 'Open the CV', run: () => g.ui.cv() }], undefined, { f: 150, size: 1, rate: .95 }), { stop: true, r: 3.4, top: 3.6 }); }
   await w.rest(); { const t = await words('ABOUT ME', 1.15, std({ color: '#f0c060', metalness: .6, roughness: .3, emissive: '#ffa63a', emissiveIntensity: .5 }), .3); t.position.set(0, 8.2, 6); root.add(t); w.tick.push((_, s) => { t.position.y = 8.2 + Math.sin(s * .6) * .12; }); w.spot('#ffe2b0', 260, [0, 7, 17], [0, 8.2, 6], .5, 22); }
 
   /* three spell books */
