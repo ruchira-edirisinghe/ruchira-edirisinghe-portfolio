@@ -1,8 +1,8 @@
 """
-Writes the ski moves (or `rug`, sitting on the carpet) on their own, on the skeleton of a finished person, so the big packs are not needed.
+Writes the ski moves (or `rug`, sitting on the carpet, `idles` or `meals`) on their own, on the skeleton of a finished person, so the big packs are not needed.
 
     node art/plain.mjs public/world/m/p/spaceman.glb <folder>/spaceman.glb
-    blender -b --factory-startup -P art/skis.py -- <folder>/spaceman.glb <folder>/skis.glb [skis | rug]
+    blender -b --factory-startup -P art/skis.py -- <folder>/spaceman.glb <folder>/skis.glb [skis | rug | idles | meals]
     node art/join.mjs <folder>/skis.glb
 """
 import os
