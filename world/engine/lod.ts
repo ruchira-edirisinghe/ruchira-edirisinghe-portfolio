@@ -5,17 +5,23 @@ export type Steps = [number, number, number][];
 const hands: Worker[] = [], HANDS = Math.max(1, Math.min(3, (navigator.hardwareConcurrency ?? 4) - 2)); let n = 0; const waiting = new Map<number, (d: { all: Uint32Array; steps: Steps }) => void>();
 const ask = (m: object, t: Transferable[]) => new Promise<{ all: Uint32Array; steps: Steps }>((f) => { const id = n++, k = id % HANDS; if (!hands[k]) { hands[k] = new Worker(new URL('./lod.worker.ts', import.meta.url), { type: 'module' }); hands[k].onmessage = ({ data }) => { waiting.get(data.id)?.(data); waiting.delete(data.id); }; } waiting.set(id, f); hands[k].postMessage({ id, ...m }, t); });
 
+// only a few shapes are handed over at a time: a copy of each goes along, and a world that was left again has no more use for the rest
+let out = 0; const line: (() => void)[] = [], turn = () => new Promise<void>((f) => { if (out < HANDS * 2) { out++; f(); } else line.push(f); }), next = () => { const f = line.shift(); if (f) f(); else out--; };
+
 /** Whether everything is drawn in full, which baking shadows asks for. */
 export const FULL = { on: false };
 /** Asks for the plainer versions of a shape, away from the main thread. They share its points, so they cost next to no memory. */
 const easing = new WeakMap<T.BufferGeometry, Promise<void>>();
 export const ease = (g: T.BufferGeometry, lock = false) => { let p = easing.get(g); if (!p) easing.set(g, (p = plain(g, lock))); return p; };
 async function plain(g: T.BufferGeometry, lock: boolean) {
-  if (g.userData.steps !== undefined || typeof Worker !== 'function') return; g.userData.steps = null; const c = g.attributes.position.count, raw = new Map<any, any>();
+  if (g.userData.steps !== undefined || typeof Worker !== 'function') return; g.userData.steps = null; let gone = false; const over = () => { gone = true; }; g.addEventListener('dispose', over); await turn(); try { if (!gone) await work(g, lock, () => gone); } finally { g.removeEventListener('dispose', over); next(); }
+}
+async function work(g: T.BufferGeometry, lock: boolean, gone: () => boolean) {
+  const c = g.attributes.position.count, raw = new Map<any, any>();
   // the numbers go over as they are, and are unpacked there: reading them one by one here would hold everything up
   const part = (a: any) => { if (!a) return null; const from = a.isInterleavedBufferAttribute ? a.data.array : a.array; if (!raw.has(from)) raw.set(from, from.slice()); return { d: raw.get(from), step: a.isInterleavedBufferAttribute ? a.data.stride : a.itemSize, at: a.offset ?? 0, unit: !!a.normalized, half: !!a.isFloat16BufferAttribute }; };
   const P = part(g.attributes.position), N = part(g.attributes.normal), U = part(g.attributes.uv), ix = g.index ? g.index.array.slice() : null, whole = ix?.length ?? c, was = g.index, r = await ask({ c, P, N, U, ix, lock }, [...[...raw.values()].map((x) => x.buffer), ...(ix ? [ix.buffer as ArrayBuffer] : [])]);
-  if (!r.steps.length || g.index !== was || g.userData.changed) return; g.setIndex(new T.BufferAttribute(c < 65536 ? Uint16Array.from(r.all) : r.all, 1)); g.setDrawRange(0, whole); g.userData.whole = whole; g.userData.steps = r.steps;
+  if (!r.steps.length || gone() || g.index !== was || g.userData.changed) return; g.setIndex(new T.BufferAttribute(c < 65536 ? Uint16Array.from(r.all) : r.all, 1)); g.setDrawRange(0, whole); g.userData.whole = whole; g.userData.steps = r.steps;
 }
 /** How far a shadow's outline may be off, in metres: a point of the small shadow map is some three times as wide. */
 const EDGE = .012;

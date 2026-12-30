@@ -130,7 +130,7 @@ export class Game {
   }
   /** Lets go of the worlds left longest ago until `n` are kept. */
   private trim(n: number, ...stay: string[]) { while (this.made.size > n) { const out = [...this.made].filter(([id, e]) => e.done && id !== this.w?.id && !stay.includes(id)).sort((a, b) => a[1].used - b[1].used)[0]; if (!out) return; this.drop(out[0]); } }
-  private drop(id: string) { const e = this.made.get(id); if (!e?.done) return; const w = e.w; this.made.delete(id); w.mirror?.dispose(); w.grove.dispose(); w.phys.dispose(); dispose(w.root, id, [this.scene, ...[...this.made.values()].map((o) => o.w.root)]); w.sky?.dispose(); w.envRT?.dispose(); }
+  private drop(id: string) { const e = this.made.get(id); if (!e?.done) return; const w = e.w; this.made.delete(id); if (w.sift) w.sift.over = true; w.mirror?.dispose(); w.grove.dispose(); w.phys.dispose(); dispose(w.root, id, [this.scene, ...[...this.made.values()].map((o) => o.w.root)]); w.sky?.dispose(); w.envRT?.dispose(); }
 
   /** Puts the visitor in a world, making it first if it is not ready yet. */
   async open(id: string, from?: string, at?: string) {

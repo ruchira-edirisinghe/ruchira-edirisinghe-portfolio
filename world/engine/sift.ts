@@ -29,11 +29,13 @@ export class Sift {
     const e: Entry = { o, c: s.center.clone(), r: s.radius * k, size: (o.userData.size ?? (o.isInstancedMesh ? g.boundingSphere!.radius * 1.6 : s.radius)) * k, near: o.userData.near ?? 0, room: this.room(o.userData.room), n, at: mark(o), tris: tris * Math.max(1, n), box, on: true, small: false, gone: 0, step: -1, k: o.isInstancedMesh ? k * most(o) : k, set: () => { o.layers.mask = !e.on || o.userData.away || e.room?.open === false ? 0 : (e.gone > 2 ? 0 : 1) | (e.small ? 0 : 2); } }; this.all.push(e);
   }
   private room(id?: string) { if (!id) return null; let q = this.rooms.get(id); if (!q) this.rooms.set(id, (q = { sees: this.w.rooms[id].sees, open: true, rest: [] })); return q; }
+  /** Set when the world is dropped, so nothing more is worked out for it. */
+  over = false;
   /** Has plainer versions made of everything heavy, one after another, while the world is already being walked in. */
   async plainer(rest: () => Promise<void>, me?: T.Object3D) {
     const live: [any, boolean][] = []; me?.traverse((o: any) => { if (o.isSkinnedMesh) live.push([o, true]); }); this.w.root.traverse((o: any) => { if (o.isSkinnedMesh) live.push([o, false]); });
-    for (const [o, near] of live) { const g = o.geometry as T.BufferGeometry; if ((g.index?.count ?? g.attributes.position.count) < 4200) continue; await rest(); await ease(g); if (g.userData.steps && o.onBeforeRender === T.Object3D.prototype.onBeforeRender) alive(o, near); }
-    for (const e of [...this.all]) { if (!heavy(e.o)) continue; await rest(); await ease(e.o.geometry, !!e.o.userData.piece); if (e.o.geometry.userData.steps) follow(e.o, e); }
+    for (const [o, near] of live) { const g = o.geometry as T.BufferGeometry; if ((g.index?.count ?? g.attributes.position.count) < 4200) continue; await rest(); if (this.over) return; await ease(g); if (g.userData.steps && o.onBeforeRender === T.Object3D.prototype.onBeforeRender) alive(o, near); }
+    for (const e of [...this.all]) { if (!heavy(e.o)) continue; await rest(); if (this.over) return; await ease(e.o.geometry, !!e.o.userData.piece); if (e.o.geometry.userData.steps) follow(e.o, e); }
   }
   /** `fine` is how much smaller than usual a thing may be and still be drawn, `px` how many points on the screen a metre takes up a metre away. */
   update(cam: T.Camera, fine: number, px: number, everything = false) {
