@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { clear as clearAir } from './haze';
 import type { Game } from './game';
 
 /** How much more than the plan's reach the picture shows, so that it can fade out at its edges. */
@@ -18,7 +19,7 @@ export function aerial(g: Game) {
   const was: [T.Object3D, number][] = [], show = ([g.puffs.o, g.ring, g.trail.o, g.player.actor?.root, g.board?.o].filter(Boolean) as T.Object3D[]).map((o) => [o, o.visible] as const); show.forEach(([o]) => (o.visible = false)); w.root.traverse((o) => { if (o.layers.mask !== 3) { was.push([o, o.layers.mask]); o.layers.enable(0); } });
   const bg = scene.background, fog = scene.fog as T.FogExp2 | null, thick = fog?.density ?? 0, auto = r.shadowMap.autoUpdate, rt = r.getRenderTarget(), col = r.getClearColor(new T.Color()), al = r.getClearAlpha(), clear = r.autoClear, mir = w.mirror?.on.value ?? 0;
   scene.background = null; if (fog) fog.density = 0; if (w.mirror) w.mirror.on.value = 0; r.shadowMap.autoUpdate = false; r.autoClear = true; r.setClearColor('#000', 0);
-  r.setRenderTarget(big); r.render(scene, eye); tone.uniforms.s.value = big.texture; tone.uniforms.k.value = r.toneMappingExposure * (P.light ?? 1); r.setRenderTarget(small); r.render(flat, front); const px = new Uint8Array(N * N * 4); r.readRenderTargetPixels(small, 0, 0, N, N, px);
+  r.setRenderTarget(big); clearAir(() => r.render(scene, eye)); tone.uniforms.s.value = big.texture; tone.uniforms.k.value = r.toneMappingExposure * (P.light ?? 1); r.setRenderTarget(small); r.render(flat, front); const px = new Uint8Array(N * N * 4); r.readRenderTargetPixels(small, 0, 0, N, N, px);
   r.setRenderTarget(rt); r.setClearColor(col, al); r.autoClear = clear; r.shadowMap.autoUpdate = auto; scene.background = bg; if (fog) fog.density = thick; if (w.mirror) w.mirror.on.value = mir; show.forEach(([o, v]) => (o.visible = v)); was.forEach(([o, m]) => (o.layers.mask = m)); big.dispose(); small.dispose();
   const c = document.createElement('canvas'); c.width = c.height = N; const im = new ImageData(N, N); for (let y = 0; y < N; y++) im.data.set(px.subarray((N - 1 - y) * N * 4, (N - y) * N * 4), y * N * 4); c.getContext('2d')!.putImageData(im, 0, 0); return c;
 }
