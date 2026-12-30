@@ -6,6 +6,8 @@
    With reduced motion the scene draws one still frame and nothing moves.
    ════════════════════════════════════════ */
 
+import { onBeat } from '@/lib/scripts/beat';
+
 export interface View {
   ctx: CanvasRenderingContext2D;
   /** Size in CSS pixels. */
@@ -67,12 +69,11 @@ export function runStage(canvas: HTMLCanvasElement, scene: Scene): () => void {
   };
   size();
 
-  let raf = 0;
+  let stop: (() => void) | null = null;
   let last = 0;
   let t = 0;
   const tick = (now: number) => {
-    raf = requestAnimationFrame(tick);
-    const dt = last ? Math.min((now - last) / 1000, 0.05) : 0.016;
+    const dt = last ? Math.min((now - last) / 1000, 0.07) : 0.016;
     last = now;
     t += dt;
     scene.frame(view, t, dt);
@@ -85,17 +86,17 @@ export function runStage(canvas: HTMLCanvasElement, scene: Scene): () => void {
     resizeT = window.setTimeout(() => { size(); if (still) scene.frame(view, 6, 0); }, 120);
   };
   const onVis = () => {
-    if (document.hidden) { cancelAnimationFrame(raf); raf = 0; }
-    else if (!raf && !still) { last = 0; raf = requestAnimationFrame(tick); }
+    if (document.hidden) { stop?.(); stop = null; }
+    else if (!stop && !still) { last = 0; stop = onBeat(tick); }
   };
 
   if (still) scene.frame(view, 6, 0);
-  else raf = requestAnimationFrame(tick);
+  else stop = onBeat(tick);
   window.addEventListener('resize', onResize);
   document.addEventListener('visibilitychange', onVis);
 
   return () => {
-    cancelAnimationFrame(raf);
+    stop?.();
     clearTimeout(resizeT);
     window.removeEventListener('resize', onResize);
     document.removeEventListener('visibilitychange', onVis);
