@@ -62,4 +62,11 @@ export function sky() {
   box.appendChild(document.createElement('b'));
   // (first in the page, so whatever lies on the same level comes after it, and over it)
   document.body.prepend(box);
+  // While the page scrolls, that is all a slow computer should be doing, and nobody looks at the stars.
+  let rest: ReturnType<typeof setTimeout> | undefined;
+  window.addEventListener('scroll', () => {
+    if (rest === undefined) document.documentElement.classList.add('lt-hold');
+    clearTimeout(rest);
+    rest = setTimeout(() => { rest = undefined; document.documentElement.classList.remove('lt-hold'); }, 300);
+  }, { passive: true });
 }

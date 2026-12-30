@@ -242,6 +242,8 @@ html.intro .czr.lt.is-leaving { background: radial-gradient(120% 90% at 50% 45%,
 }
 /* The 3D figures of the Contact page float, as they are. */
 html.lt-on .ct-3d.is-ready .ct-3d-canvas { animation: lt-float 4.5s ease-in-out infinite alternate; }
+html.lt-hold .lt-sky *, html.lt-hold .ct-3d.is-ready .ct-3d-canvas { animation-play-state: paused; }
+html.lt-hold .lt-sky b { visibility: hidden; }
 @keyframes lt-float { from { transform: translateY(5px); } to { transform: translateY(-7px); } }
 
 @media (prefers-reduced-motion: reduce) {
