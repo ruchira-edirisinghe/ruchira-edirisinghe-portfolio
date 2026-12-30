@@ -11,6 +11,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round
 kbd { font: 700 .82rem/1 Montserrat; background: #fff; color: var(--dark); border-radius: 7px; padding: 5px 8px; margin: 0 2px; display: inline-block; }
 #world { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: 0; opacity: 0; }
 .ready #world { opacity: 1; }
+.lite-veil { position: fixed; inset: 0; background: #070917; pointer-events: none; opacity: 0; display: none; }
 
 /* start screen: the name, then two doors cut on the slant of the logo */
 #gate { --cut: clamp(26px, 3.4vw, 46px); --wide: min(640px, 48vw); --door: clamp(150px, 25vh, 216px); --low: calc(var(--door) * .31); --lean: calc(var(--cut) * .31); position: fixed; inset: 0; z-index: 5; display: flex; flex-direction: column; justify-content: end; gap: clamp(22px, 5vh, 46px); padding: calc(28px + var(--sa-t)) clamp(20px, 4.4vw, 68px) calc(clamp(24px, 6vh, 56px) + var(--sa-b)); background: linear-gradient(100deg, rgba(6, 5, 13, .86), rgba(6, 5, 13, .56) 34%, rgba(6, 5, 13, 0) 62%), linear-gradient(rgba(6, 5, 13, .5), rgba(6, 5, 13, 0) 18%); transition: opacity .7s; pointer-events: none; }

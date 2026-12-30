@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { LITE } from './lite';
 
 /**
  * What makes every surface look worn and real: fine procedural relief, uneven
@@ -74,7 +75,7 @@ export const FINE = { value: 1 };
 export interface Rich { scale?: number; bump?: number; stain?: number; rough?: number; sss?: T.ColorRepresentation; glow?: number; own?: boolean }
 /** Gives a standard material procedural relief, uneven polish and stains. */
 export function rich<M extends T.Material>(m: M, o: Rich = {}): M {
-  if (!(m as any).isMeshStandardMaterial || m.userData.rich) return m; m.userData.rich = true; DETAIL.value ??= detailMap();
+  if (!(m as any).isMeshStandardMaterial || m.userData.rich) return m; m.userData.rich = true; if (LITE.on) { const { scale = 1.6, bump = .5, stain = .35, rough = .3 } = o; m.userData.k = { dK: { value: new T.Vector4(1 / scale, bump, stain, rough) } }; const had = Object.hasOwn(m, 'customProgramCacheKey') ? m.customProgramCacheKey.bind(m) : () => ''; m.customProgramCacheKey = () => had() + '|rich00'; return m; } DETAIL.value ??= detailMap();
   const { scale = 1.6, bump = .5, stain = .35, rough = .3, own = false } = o, sss = o.sss !== undefined ? new T.Color(o.sss) : null;
   const u = { dT: DETAIL, dF: FINE, dK: { value: new T.Vector4(1 / scale, bump, stain, rough) }, uSss: { value: sss ? new T.Vector4(sss.r, sss.g, sss.b, o.glow ?? .6) : null } };
   m.userData.k = u; const prev = m.onBeforeCompile, had = Object.prototype.hasOwnProperty.call(m, 'customProgramCacheKey'), pk = had ? m.customProgramCacheKey.bind(m) : () => '';

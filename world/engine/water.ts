@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { NOISE, patch, worldPos } from './kit';
 import { MIRROR } from './sift';
+import { LITE } from './lite';
 
 const list = new Set<Mirror>();
 const blank = new T.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); blank.needsUpdate = true;
@@ -31,7 +32,7 @@ export class Mirror {
   }
   /** Makes a standard material reflect: `amt` strength, `wet` puddles, `bump` ripples. */
   apply<M extends T.Material>(m: M, o: { amt?: number; wet?: number; bump?: number; blur?: number; tint?: string } = {}) {
-    const { amt = 1, wet = 0, bump = .02, blur = 5 } = o;
+    if (LITE.on) return m; const { amt = 1, wet = 0, bump = .02, blur = 5 } = o;
     return patch(m, `mir${amt}_${wet}_${bump}_${blur}`, (s) => {
       worldPos(s); s.uniforms.mT = this.tex; s.uniforms.mM = { value: this.mat }; s.uniforms.mOn = this.on; s.uniforms.mt = this.time;
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D mT;uniform mat4 mM;uniform float mOn,mt;')
@@ -47,13 +48,30 @@ export class Mirror {
 }
 export const mirrors = list;
 
+/** The same water worked out at its corners: two long waves, small ripples from a pair of sines, and foam where it meets the shore. */
+function plainSea(m: T.Material, t: { value: number }, amp: number, shore: string, foam: number, c: T.Color) {
+  (m as T.MeshStandardMaterial).roughness = .2; patch(m, `ol${amp}${shore}${foam}${c.getHexString()}`, (s) => {
+    s.uniforms.oT = t; const W = 'uniform float oT;varying vec3 vWp;';
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + W + 'float wv(vec2 p){return sin(dot(p,vec2(.12,.31))+oT*.9)*.5+sin(dot(p,vec2(-.23,.19))+oT*1.15)*.3+sin(dot(p,vec2(.41,.13))+oT*1.5)*.16;}').replace('#include <begin_vertex>', `#include <begin_vertex>\n{vec4 w=modelMatrix*vec4(transformed,1.);transformed.y+=wv(w.xz)*${amp.toFixed(3)};vWp=(modelMatrix*vec4(transformed,1.)).xyz;}`);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + W + 'float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}')
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+      vec2 op=vWp.xz;float od=length(vViewPosition),rp=1./(1.+od*.02);vec2 oa=op*vec2(.9,1.5)+vec2(oT*.35,oT*.2),ob=op.yx*vec2(2.7,1.9)-oT*.45;float n0=vn(oa),n1=vn(ob);
+      vec3 on=normalize(vec3((vn(oa+vec2(.35,0.))-n0)*1.1+(vn(ob+vec2(0.,.35))-n1)*.8,1./rp,(vn(oa+vec2(0.,.35))-n0)*1.1+(vn(ob+vec2(.35,0.))-n1)*.8));normal=normalize((viewMatrix*vec4(on,0.)).xyz);`)
+      .replace('#include <opaque_fragment>', `{float sh=${shore};outgoingLight=mix(outgoingLight,vec3(${c.r.toFixed(4)},${c.g.toFixed(4)},${c.b.toFixed(4)})*.6,clamp(.25+clamp(1.-sh/9.,0.,1.),0.,.8));if(sh<4.5){float fl=vn(op*2.2+oT*.3);outgoingLight+=vec3(.75,.85,.9)*smoothstep(4.5,0.,sh)*smoothstep(.35,.75,fl+.3*sin(sh*1.3+oT*1.1))*${foam.toFixed(2)}*.6;}}
+      #ifdef USE_FOG
+      {float fr=1.-max(dot(V,normal),0.);outgoingLight+=fogColor*fr*fr*fr*.42;}
+      #endif
+      #include <opaque_fragment>`);
+  });
+}
+
 /** Open water: rolling waves, foam at a shoreline, and the mirror for reflections. */
 export function ocean(o: { size?: [number, number]; seg?: number; deep?: string; shallow?: string; amp?: number; mirror?: Mirror; shore?: string; foam?: number; k?: number; far?: boolean }) {
   const { size = [300, 300], seg = 120, deep = '#04121c', shallow = '#0e4a55', amp = .25, mirror, shore = '100.', foam = 1, k = 1 } = o;
   const g = new T.PlaneGeometry(size[0], size[1], seg, seg); g.rotateX(-Math.PI / 2);
   const m = new T.MeshStandardMaterial({ color: deep, roughness: .11, metalness: 0, envMapIntensity: k });
   const c = new T.Color(shallow), t = { value: 0 };
-  patch(m, `oc${amp}${shore}${foam}${mirror ? 1 : 0}${shallow}`, (s) => {
+  if (LITE.on) plainSea(m, t, amp, shore, foam, c); else patch(m, `oc${amp}${shore}${foam}${mirror ? 1 : 0}${shallow}`, (s) => {
     s.uniforms.oT = t; if (mirror) { s.uniforms.mT = mirror.tex; s.uniforms.mM = { value: mirror.mat }; s.uniforms.mOn = mirror.on; }
     const W = `${NOISE}uniform float oT;
     float wv(vec2 p){float s=0.;s+=sin(dot(p,vec2(.12,.31))+oT*.9)*.5;s+=sin(dot(p,vec2(-.23,.19))+oT*1.15)*.3;s+=sin(dot(p,vec2(.41,.13))+oT*1.5)*.16;s+=(vn(p*.35+oT*.25)-.5)*.6;return s;}

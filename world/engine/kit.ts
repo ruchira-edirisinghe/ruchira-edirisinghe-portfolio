@@ -3,6 +3,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { canBitmap, surface, track } from './assets';
 import { bumps } from './normal';
 import { rich, type Rich } from './materials';
+import { LITE } from './lite';
 import { dip, painted, plain } from './trim';
 
 export const rnd = (seed: number) => () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -46,10 +47,10 @@ const worldPos = (s: any) => {
     wpp=instanceMatrix*wpp;
     #endif
     vWp=(modelMatrix*wpp).xyz;`);
-  s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp;\n' + NOISE);
+  s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp;\n' + NOISE + (LITE.on ? LOOKUP + '\n#define fbm fbmT\n' : '')); if (LITE.on) s.uniforms.nT = PAINTED;
 };
 /** Large soft stains, so tiled photographs never look tiled. */
-export const grime = <M extends T.Material>(m: M, amount = 0.35, scale = 0.12) => patch(m, 'grime', (s) => {
+export const grime = <M extends T.Material>(m: M, amount = 0.35, scale = 0.12) => LITE.on ? m : patch(m, 'grime', (s) => {
   worldPos(s); s.uniforms.gK = { value: new T.Vector2(amount, scale) }; s.uniforms.nT = PAINTED;
   s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec2 gK;' + LOOKUP).replace('#include <map_fragment>', `#include <map_fragment>
   float gA=fbmT(vWp.xz*gK.y+vWp.y*gK.y*1.7);
@@ -200,7 +201,7 @@ function plate(opts: Plates) {
   split(0, 0, n, n, plates + 2);
   for (let i = 0; i < 260; i++) { const a = r() * n, b = r() * n, l = r() * 60, t = r() * 6.3; x.strokeStyle = `rgba(${r() > .5 ? '255,255,255' : '0,0,0'},${r() * .12})`; x.lineWidth = r() * 1.6; x.beginPath(); x.moveTo(a, b); x.lineTo(a + Math.cos(t) * l, b + Math.sin(t) * l); x.stroke(); }
   for (let i = 0; i < 40; i++) { const a = r() * n, b = r() * n, R = 40 + r() * 140, g = x.createRadialGradient(a, b, 0, a, b, R); g.addColorStop(0, `rgba(20,16,12,${r() * .22})`); g.addColorStop(1, 'rgba(20,16,12,0)'); x.fillStyle = g; x.fillRect(a - R, b - R, R * 2, R * 2); }
-  const fit = (t: T.Texture) => { t.repeat.setScalar(1 / tile); return t; }, a = fit(canvasTex(rc, false, true));
+  const fit = (t: T.Texture) => { t.repeat.setScalar(1 / tile); return t; }; if (LITE.on) return { map: fit(canvasTex(c, true, true)), roughness: rough, metalness: metal * .6 } as { map: T.Texture; normalMap?: T.Texture; roughnessMap?: T.Texture; metalnessMap?: T.Texture; roughness: number; metalness: number }; const a = fit(canvasTex(rc, false, true));
   return { map: fit(canvasTex(c, true, true)), normalMap: fit(normalFrom(hc, 2.4)), roughnessMap: a, metalnessMap: a, roughness: 1, metalness: 1 };
 }
 
