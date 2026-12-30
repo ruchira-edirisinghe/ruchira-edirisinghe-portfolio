@@ -42,7 +42,7 @@ const clear = (g: GLTF) => g.scene.traverse((o: any) => { for (const m of [o.mat
 const tidy = (g: GLTF) => { clear(g); for (const c of g.animations) c.tracks = c.tracks.filter((t) => !/Nub\.|Footsteps\.|\.scale$/.test(t.name)); return g; };
 export const model = (name: string) => {
   let p = models.get(name);
-  if (!p) { p = track(grab(marked(`/world/m/${name}.glb`)).then((b) => b.arrayBuffer()).then((b) => gltf.parseAsync(b, '/world/m/')).then(tidy).then((g) => { g.scene.traverse((o: any) => { if (o.geometry) o.geometry.userData.keep = true; }); return g; })); models.set(name, p); }
+  if (!p) { p = track(grab(marked(`/world/m/${name}.glb`)).then((b) => b.arrayBuffer()).then((b) => gltf.parseAsync(b, '/world/m/')).then(tidy).then((g) => { g.scene.traverse((o: any) => { if (o.geometry) o.geometry.userData.keep = true; }); for (const t of worn(g.scene)) t.userData.press = true; return g; })); models.set(name, p); }
   return p;
 };
 
@@ -87,7 +87,7 @@ export const surface = (id: string, tile = 2) => {
     const key = `${id}_${k}@${tile}`;
     mark(key); let c = textures.get(key);
     if (!c) {
-      c = base.clone(); c.wrapS = c.wrapT = T.RepeatWrapping; c.repeat.setScalar(1 / tile);
+      base.userData.press = true; c = base.clone(); c.wrapS = c.wrapT = T.RepeatWrapping; c.repeat.setScalar(1 / tile); (c as any).from = base;
       textures.set(key, c);
       const dst = c;
       ready.get(base)?.then(() => { if (base.image) { dst.flipY = base.flipY; dst.needsUpdate = true; } });

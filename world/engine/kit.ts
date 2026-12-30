@@ -171,7 +171,7 @@ let bumper: Worker | undefined, asks = 0; const answers = new Map<number, (b: Im
 function normalFrom(c: HTMLCanvasElement, k = 2): T.Texture {
   if (!canBitmap) { const w = c.width, h = c.height, s = c.getContext('2d')!.getImageData(0, 0, w, h).data, [o, x] = cv(w, h), im = x.createImageData(w, h); bumps(s, new Uint32Array(im.data.buffer), w, h, k); x.putImageData(im, 0, 0); return canvasTex(o, false, true); }
   if (!bumper) { bumper = new Worker(new URL('./normal.worker.ts', import.meta.url), { type: 'module' }); bumper.onmessage = ({ data }) => { answers.get(data.id)?.(data.b); answers.delete(data.id); }; }
-  const t = new T.Texture(), id = ++asks; t.anisotropy = 8; t.wrapS = t.wrapT = T.RepeatWrapping; t.flipY = false; (t as any).isCanvasTexture = true;
+  const t = new T.Texture(), id = ++asks; t.anisotropy = 8; t.wrapS = t.wrapT = T.RepeatWrapping; t.flipY = false; (t as any).isCanvasTexture = true; t.userData.press = true;
   track(new Promise<void>((f) => { answers.set(id, (b) => { t.image = b; t.needsUpdate = true; f(); }); })); void createImageBitmap(c).then((p) => bumper!.postMessage({ id, p, k }, [p])); return t;
 }
 /** Spacecraft panelling: plates, seams, bolts, scratches and stencils. */
@@ -201,7 +201,7 @@ function plate(opts: Plates) {
   split(0, 0, n, n, plates + 2);
   for (let i = 0; i < 260; i++) { const a = r() * n, b = r() * n, l = r() * 60, t = r() * 6.3; x.strokeStyle = `rgba(${r() > .5 ? '255,255,255' : '0,0,0'},${r() * .12})`; x.lineWidth = r() * 1.6; x.beginPath(); x.moveTo(a, b); x.lineTo(a + Math.cos(t) * l, b + Math.sin(t) * l); x.stroke(); }
   for (let i = 0; i < 40; i++) { const a = r() * n, b = r() * n, R = 40 + r() * 140, g = x.createRadialGradient(a, b, 0, a, b, R); g.addColorStop(0, `rgba(20,16,12,${r() * .22})`); g.addColorStop(1, 'rgba(20,16,12,0)'); x.fillStyle = g; x.fillRect(a - R, b - R, R * 2, R * 2); }
-  const fit = (t: T.Texture) => { t.repeat.setScalar(1 / tile); return t; }; if (LITE.on) return { map: fit(canvasTex(c, true, true)), roughness: rough, metalness: metal * .6 } as { map: T.Texture; normalMap?: T.Texture; roughnessMap?: T.Texture; metalnessMap?: T.Texture; roughness: number; metalness: number }; const a = fit(canvasTex(rc, false, true));
+  const fit = (t: T.Texture) => { t.repeat.setScalar(1 / tile); t.userData.press = true; return t; }; if (LITE.on) return { map: fit(canvasTex(c, true, true)), roughness: rough, metalness: metal * .6 } as { map: T.Texture; normalMap?: T.Texture; roughnessMap?: T.Texture; metalnessMap?: T.Texture; roughness: number; metalness: number }; const a = fit(canvasTex(rc, false, true));
   return { map: fit(canvasTex(c, true, true)), normalMap: fit(normalFrom(hc, 2.4)), roughnessMap: a, metalnessMap: a, roughness: 1, metalness: 1 };
 }
 
