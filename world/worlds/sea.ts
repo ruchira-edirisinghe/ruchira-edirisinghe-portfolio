@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { tiles } from '../engine/tiles';
 import type { World } from '../engine/world';
 import type { Game } from '../engine/game';
 import { canvasTex, clamp, glow, NOISE, patch, pbr, rnd, std, TAU, worldPos } from '../engine/kit';
@@ -21,7 +22,7 @@ export default async function build(w: World, g: Game) {
   await w.rest(); w.setSun('#ffe0b4', 4.2, [-.42, .34, -.84], 0); w.hemi('#c6e4e4', '#2c4a4c', .6); w.spawn = { x: 0, z: 26, yaw: Math.PI }; w.cam = { dist: 5.2, h: 1.6, pitch: .06, fov: 60 };
   await w.rest(); w.shots = [{ from: [-6, 3, 30], to: [4, 5, 14], look: [0, 4, -30] }, { from: [-20, 9, -20], to: [-10, 6, -44], look: [6, 3, -60] }];
   await w.rest(); w.ground = (x, z) => Math.max(-.34, isle(x, z)); w.stepOn = (x, z) => (isle(x, z) > .02 ? 'sand' : undefined); w.bound = (p) => { p.x = clamp(p.x, -62, 62); p.z = clamp(p.z, -112, 44); };
-  await w.rest(); const m = w.mirrorAt(0), sea = ocean({ size: [900, 900], seg: 170, deep: '#0c2f38', shallow: '#2f7f80', amp: .05, mirror: m, shore: '60.', foam: .25 }); sea.position.set(0, 0, -200); (sea.material as any).transparent = true; (sea.material as any).opacity = .93; root.add(sea); m.hide.push(sea);
+  await w.rest(); const m = w.mirrorAt(0), sea = ocean({ size: [900, 900], seg: 170, deep: '#0c2f38', shallow: '#2f7f80', amp: .05, mirror: m, shore: '60.', foam: .25 }); sea.position.set(0, 0, -200); (sea.material as any).transparent = true; (sea.material as any).opacity = .93; const seas = tiles(sea, 6, .4); root.add(seas); m.hide.push(seas);
   await w.rest(); const bed = new T.Mesh(new T.PlaneGeometry(260, 300), pbr('damp_beach_sand', 6, { color: '#8f8f7c' })); { const u = bed.geometry.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * 260, u.getY(i) * 300); } bed.rotation.x = -Math.PI / 2; bed.position.set(0, -.36, -30); root.add(bed);
 
   /* the wave */
