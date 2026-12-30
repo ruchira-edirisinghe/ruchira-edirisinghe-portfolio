@@ -41,6 +41,7 @@
 import { isCovered } from '@/lib/cosmic/controller';
 import * as THREE from 'three';
 import type { Bag } from './_util';
+import { onBeat } from './beat';
 
 /** The aurora palette the 2D field used, as normalised RGB. */
 const NEBULA_COLORS = [
@@ -61,8 +62,8 @@ const STAR_LAYERS = [
 
 const SHOOTER_POOL = 6;
 
-/** Backdrop render interval - see the throttle in `frame`. */
-const FRAME_MS = 1000 / 30;
+/** The nebulae and the aurora are soft light with no edges, so they are drawn this many times smaller and stretched. */
+const GLOW_SHRINK = 4;
 
 /**
  * Build the field into a canvas that `space-field.ts` has already claimed.
@@ -85,6 +86,8 @@ export function mountSpaceField(bag: Bag, canvas: HTMLCanvasElement): void {
   }
 
   const scene = new THREE.Scene();
+  /** What is too costly to work out for every point of the screen. */
+  const glowScene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 400);
   camera.position.set(0, 0, 12);
 
@@ -246,7 +249,7 @@ export function mountSpaceField(bag: Bag, canvas: HTMLCanvasElement): void {
       (Math.random() - 0.5) * 70,
       -70 - Math.random() * 30
     );
-    scene.add(mesh);
+    glowScene.add(mesh);
     nebulae.push(mesh);
   }
 
@@ -335,7 +338,50 @@ export function mountSpaceField(bag: Bag, canvas: HTMLCanvasElement): void {
   const aurora = new THREE.Mesh(auroraGeom, auroraMat);
   aurora.frustumCulled = false;
   aurora.renderOrder = -1;
-  scene.add(aurora);
+  glowScene.add(aurora);
+
+  // The glow is drawn into a small picture on every other beat and laid under
+  // the stars. It is already multiplied by its own alpha, hence the blending.
+  const glowRT = new THREE.WebGLRenderTarget(8, 8, { depthBuffer: false });
+  disposables.push(glowRT);
+  const glowMat = new THREE.ShaderMaterial({
+    transparent: true,
+    depthTest: false,
+    depthWrite: false,
+    blending: THREE.CustomBlending,
+    blendSrc: THREE.OneFactor,
+    blendDst: THREE.OneFactor,
+    uniforms: { uMap: { value: glowRT.texture } },
+    vertexShader: `
+      varying vec2 vUv;
+      void main() { vUv = uv; gl_Position = vec4(position.xy * 2.0, 0.0, 1.0); }
+    `,
+    // a grain of noise hides the steps an 8-bit picture has once it is stretched
+    fragmentShader: `
+      varying vec2 vUv;
+      uniform sampler2D uMap;
+      void main() {
+        vec4 c = texture2D(uMap, vUv);
+        float n = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5;
+        gl_FragColor = c.a > 0.0 ? c + n / 255.0 : c;
+      }
+    `,
+  });
+  disposables.push(glowMat);
+  const glow = new THREE.Mesh(auroraGeom, glowMat);
+  glow.frustumCulled = false;
+  glow.renderOrder = -1;
+  scene.add(glow);
+  let glowTurn = 0;
+  /** Draws the backdrop; the glow is only worked out again when `fresh`. */
+  function draw(fresh: boolean) {
+    if (fresh) {
+      renderer.setRenderTarget(glowRT);
+      renderer.render(glowScene, camera);
+      renderer.setRenderTarget(null);
+    }
+    renderer.render(scene, camera);
+  }
 
   /* ── Shooting stars ───────────────────────────────────────────── */
   type Shooter = {
@@ -402,7 +448,10 @@ export function mountSpaceField(bag: Bag, canvas: HTMLCanvasElement): void {
   // Nothing is drawn until they are built: a draw would wait for them, and
   // hold up everything else on the graphics card, the preloader included.
   let built = false, drawn = false;
-  renderer.compileAsync(scene, camera).catch(() => {}).then(() => { built = true; if (reduceMotion) renderer.render(scene, camera); });
+  renderer.setRenderTarget(glowRT);
+  const glowBuilt = renderer.compileAsync(glowScene, camera);
+  renderer.setRenderTarget(null);
+  Promise.all([glowBuilt, renderer.compileAsync(scene, camera)]).catch(() => {}).then(() => { built = true; if (reduceMotion) draw(true); });
   for (const s of shooters) s.line.visible = false;
 
   /* ── Sizing ───────────────────────────────────────────────────── */
@@ -410,12 +459,15 @@ export function mountSpaceField(bag: Bag, canvas: HTMLCanvasElement): void {
     const w = window.innerWidth;
     const h = window.innerHeight;
     renderer.setSize(w, h, false);
+    const px = renderer.getPixelRatio() / GLOW_SHRINK;
+    glowRT.setSize(Math.ceil(w * px), Math.ceil(h * px));
+    glowTurn = 0;
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
     auroraMat.uniforms.uAspect.value = w / h;
     // Under reduced motion there is no loop to pick the new size up on the next
     // frame, so the one static frame has to be redrawn here.
-    if (reduceMotion && built) renderer.render(scene, camera);
+    if (reduceMotion && built) draw(true);
   }
   resize();
   bag.on(window, 'resize', resize);
@@ -438,23 +490,19 @@ export function mountSpaceField(bag: Bag, canvas: HTMLCanvasElement): void {
   }
 
   /* ── Loop ─────────────────────────────────────────────────────── */
-  let raf = 0;
+  let stop = () => {};
   let last = performance.now();
   let elapsed = 0;
   let shooterTimer = 2 + Math.random() * 3;
   let running = true;
 
   function frame(now: number) {
-    raf = requestAnimationFrame(frame);
     // (under the preloader or a page change one frame is enough)
     if (!running || !built || (drawn && isCovered())) return;
     drawn = true;
-    // Throttle to FRAME_MS. Everything here drifts slowly, so 30fps reads the
-    // same as 60 - but rAF fires at the display's refresh (120/144Hz on many
-    // laptops), and every frame this canvas changes, each backdrop-filter glass
-    // panel above it (navbar, buttons, cards) has to re-blur too. That was the
-    // intermittent jank while scrolling. The small slack absorbs rAF jitter.
-    if (now - last < FRAME_MS - 2) return;
+    // Called on the shared beat (see beat.ts): everything here drifts slowly, so
+    // 30fps reads the same as 60, and every frame this canvas changes, each
+    // backdrop-filter glass panel above it has to re-blur too.
     // Clamp dt so a backgrounded tab doesn't teleport everything on return.
     const dt = Math.min((now - last) / 1000, 0.1);
     last = now;
@@ -514,7 +562,7 @@ export function mountSpaceField(bag: Bag, canvas: HTMLCanvasElement): void {
       }
     }
 
-    renderer.render(scene, camera);
+    draw(glowTurn++ % 2 === 0);
   }
 
   /* ══════════════════════════════════════════════════════════════════
@@ -535,9 +583,9 @@ export function mountSpaceField(bag: Bag, canvas: HTMLCanvasElement): void {
      ══════════════════════════════════════════════════════════════════ */
   if (reduceMotion) {
     for (const layer of starMeshes) layer.mat.uniforms.uTime.value = 0;
-    renderer.render(scene, camera);
+    if (built) draw(true);
   } else {
-    raf = requestAnimationFrame(frame);
+    stop = onBeat(frame);
   }
 
   // Stop burning GPU on a tab nobody is looking at.
@@ -549,7 +597,7 @@ export function mountSpaceField(bag: Bag, canvas: HTMLCanvasElement): void {
 
   /* ── Teardown ─────────────────────────────────────────────────── */
   bag.add(() => {
-    cancelAnimationFrame(raf);
+    stop();
     for (const d of disposables) {
       try {
         d.dispose();

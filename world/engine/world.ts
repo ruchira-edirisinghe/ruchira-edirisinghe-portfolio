@@ -59,7 +59,7 @@ export class World {
   root = new T.Group(); kit = new Kit(this.root); actors: Actor[] = []; items: Item[] = []; cols: Col[] = []; /** Solid things that move by themselves and are not people. */ bodies: Body[] = []; tick: ((dt: number, t: number) => void)[] = [];
   /** What there is to ride here. */ ride?: Ride; /** Which board it is, where there are wheels or none at all. */ deck?: Skin; ramps: Ramp[] = []; rails: Rail[] = []; rings: Ring[] = []; /** Its picture from above, once taken. */ aerial?: HTMLCanvasElement; mirror?: Mirror; ground: (x: number, z: number) => number = () => 0; bound: (p: T.Vector3) => void = () => {};
   spawn = { x: 0, z: 0, yaw: Math.PI }; cam: { dist: number; h: number; pitch: number; fov: number; /** How far the camera climbs over the visitor's head when it looks up at the sky. */ up?: number } = { dist: 4.8, h: 1.5, pitch: .12, fov: 58 }; shots: Shot[] = []; gate?: { x: number; z: number; yaw: number }; mood: Mood = { music: 'station' }; air?: Air; tone: Look = {}; phys!: Physics; stepOn: (x: number, z: number) => Step | undefined = () => undefined; plan: Plan = { r: 22 }; /** Where the camera starts on arrival: how far behind, above and beside. */ crane: [number, number, number] = [20, 11, 5];
-  sun?: T.DirectionalLight; fog?: T.FogExp2; env = 1; exposure = 1; sat = 0; bloom = 1; gravity = 1; bg?: T.Texture; envTex?: T.Texture; /** The first world opens without waiting for the physics engine to arrive. */ late = false; far = 1600; arrivals: Record<string, { x: number; z: number; yaw: number }> = {}; loads: Promise<unknown>[] = []; sky?: T.WebGLRenderTarget;
+  sun?: T.DirectionalLight; fog?: T.FogExp2; env = 1; exposure = 1; sat = 0; bloom = 1; gravity = 1; bg?: T.Texture; envTex?: T.Texture; envRT?: T.WebGLRenderTarget; /** The first world opens without waiting for the physics engine to arrive. */ late = false; far = 1600; arrivals: Record<string, { x: number; z: number; yaw: number }> = {}; loads: Promise<unknown>[] = []; sky?: T.WebGLRenderTarget;
   /** The true outline of the scenery, on top of `cols`. */ hard?: Hard; lamps?: Lamps; sift?: Sift; baked?: Baked; lean?: Lean; /** Round rooms that can only be seen from some places. What stands in one, or is marked with its name, is left out from everywhere else. */ rooms: Record<string, { x: number; z: number; r: number; sees: (eye: T.Vector3) => boolean }> = {}; /** Trees, which turn into pictures of themselves far away. */ grove = new Grove(this); hurry = true; private since = 0;
   constructor(public g: Game, public id: string) { this.phys = new Physics(this); }
 
@@ -78,13 +78,13 @@ export class World {
   async hdr(name: string, o: Hdr & { light?: boolean } = {}) { await this.rest(); this.sky = await hdrSky(this.g.r, name, o); await this.rest(); this.bg = this.sky.texture; if (o.light !== false) this.lightFrom(this.sky.texture); }
   /** The light of a sky, at the one size every world uses. */
   private lightFrom(t: T.Texture) { this.glow = () => this.shine(t); }
-  private shine(t: T.Texture) { const r = this.g.r, rt = new T.WebGLRenderTarget(1024, 512, { type: T.HalfFloatType, depthBuffer: false }), was = r.getRenderTarget(); r.setRenderTarget(rt); shrink.m.uniforms.s.value = t; r.render(shrink.s, shrink.c); r.setRenderTarget(was); rt.texture.mapping = T.EquirectangularReflectionMapping; this.envTex = soften(r).fromEquirectangular(rt.texture).texture; rt.dispose(); }
+  private shine(t: T.Texture) { const r = this.g.r, rt = new T.WebGLRenderTarget(1024, 512, { type: T.HalfFloatType, depthBuffer: false }), was = r.getRenderTarget(); r.setRenderTarget(rt); shrink.m.uniforms.s.value = t; r.render(shrink.s, shrink.c); r.setRenderTarget(was); rt.texture.mapping = T.EquirectangularReflectionMapping; this.envTex = (this.envRT = soften(r).fromEquirectangular(rt.texture)).texture; rt.dispose(); }
   setSky(s: SkySpec, stars = 0, w = 2048) {
     this.sky = bakeSky(this.g.r, s, w); this.bg = this.sky.texture; this.lightFrom(this.sky.texture);
     if (stars) this.root.add(starField(stars));
   }
   /** Lights the scene from a small stand-in room instead of the sky, for interiors. */
-  setEnv(fill: (s: T.Scene) => void, blur = .03) { const s = new T.Scene(); fill(s); this.glow = () => { this.envTex = soften(this.g.r).fromScene(s, Math.min(blur, .038)).texture; }; }
+  setEnv(fill: (s: T.Scene) => void, blur = .03) { const s = new T.Scene(); fill(s); this.glow = () => { this.envTex = (this.envRT = soften(this.g.r).fromScene(s, Math.min(blur, .038))).texture; }; }
   /** Works out the light of the sky or the room. Left until the world is built, when the shaders for it are ready. */
   private glow = () => {};
   setSun(color: string, k: number, dir: [number, number, number], amb = 0, ambC = '#ffffff') {

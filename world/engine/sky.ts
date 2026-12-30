@@ -53,7 +53,7 @@ export async function hdrSky(r: T.WebGLRenderer, name: string, o: Hdr = {}, w = 
       vec3 col=hdr(a,u)*p.y*mix(lc,tc,smoothstep(-.05,.6,d.y));col*=mix(1.,1.-p.z,smoothstep(0.,.7,d.y));if(p.w>0.)col+=hdr(b,vec2(vUv.x+.13,vUv.y))*p.w*smoothstep(.0,.35,d.y);
       ${o.paint ?? ''}
       gl_FragColor=vec4(min(col,vec3(400.)),1.);}` });
-  const q = new T.Mesh(new T.PlaneGeometry(2, 2), m), sc = new T.Scene(), old = r.getRenderTarget(); q.frustumCulled = false; sc.add(q); r.setRenderTarget(rt); r.render(sc, new T.Camera()); r.setRenderTarget(old); m.dispose(); q.geometry.dispose(); return rt;
+  const q = new T.Mesh(new T.PlaneGeometry(2, 2), m), sc = new T.Scene(), old = r.getRenderTarget(); q.frustumCulled = false; sc.add(q); r.setRenderTarget(rt); r.render(sc, new T.Camera()); r.setRenderTarget(old); m.dispose(); q.geometry.dispose(); a.dispose(); b?.dispose(); return rt; // the photograph itself has done its work
 }
 
 /** Thousands of stars, each with its own colour and twinkle. */
