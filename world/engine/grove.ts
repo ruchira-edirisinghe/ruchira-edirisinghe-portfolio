@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { LITE } from './lite';
 import type { Game } from './game';
 import type { World } from './world';
 
@@ -19,8 +20,8 @@ export class Grove {
   add(parts: T.Mesh[]) { const g = new T.Group(); g.add(...parts); for (const p of parts) p.userData.size ??= 3; this.w.root.add(g); this.trees.push({ parts, box: new T.Box3(), c: new T.Vector3(), r: 0, first: 0, n: 0, a0: 0, da: 0, far: 0, away: false }); }
   /** Works out from which sides each tree can be seen and how far off it may become a card. */
   private plan(g: Game) {
-    const { w } = this, [x, z] = w.plan.at ?? [0, 0], R = w.plan.r + 6; this.tile = g.tier === 'low' ? 96 : 160; const px = g.px; let n = 0;
-    for (const t of this.trees) { t.box.makeEmpty(); for (const p of t.parts) { p.updateWorldMatrix(true, false); const b = (p as any).isInstancedMesh ? ((p as any).boundingBox ?? ((p as any).computeBoundingBox(), (p as any).boundingBox)) : (p.geometry.boundingBox ?? (p.geometry.computeBoundingBox(), p.geometry.boundingBox)); t.box.union(b.clone().applyMatrix4(p.matrixWorld)); } t.box.getCenter(t.c); const s = t.box.getSize(V); t.r = Math.max(Math.hypot(s.x, s.z), s.y) / 2; t.far = Math.max(46, px * t.r * 2 / (this.tile * .9)); const d = Math.hypot(t.c.x - x, t.c.z - z); if (d + R < t.far + 4) { t.n = 0; continue; }
+    const { w } = this, [x, z] = w.plan.at ?? [0, 0], R = w.plan.r + 6; this.tile = g.small ? 96 : 160; const px = g.px; let n = 0;
+    for (const t of this.trees) { t.box.makeEmpty(); for (const p of t.parts) { p.updateWorldMatrix(true, false); const b = (p as any).isInstancedMesh ? ((p as any).boundingBox ?? ((p as any).computeBoundingBox(), (p as any).boundingBox)) : (p.geometry.boundingBox ?? (p.geometry.computeBoundingBox(), p.geometry.boundingBox)); t.box.union(b.clone().applyMatrix4(p.matrixWorld)); } t.box.getCenter(t.c); const s = t.box.getSize(V); t.r = Math.max(Math.hypot(s.x, s.z), s.y) / 2; t.far = Math.max(46, px * t.r * 2 / (this.tile * .9)) * (LITE.on ? .62 : 1); const d = Math.hypot(t.c.x - x, t.c.z - z); if (d + R < t.far + 4) { t.n = 0; continue; }
       if (d < R * 1.08) { t.n = 12; t.a0 = 0; t.da = Math.PI / 6; } else { const h = Math.asin(R / d); t.n = Math.max(3, Math.ceil(h * 2 / .45) + 1); t.a0 = Math.atan2(x - t.c.x, z - t.c.z) - h; t.da = h * 2 / (t.n - 1); } t.first = n; n += t.n; }
     if (!n) { this.done = true; return; } this.rows = Math.ceil(n / COLS); this.atlas = new T.WebGLRenderTarget(COLS * this.tile, this.rows * this.tile, { depthBuffer: false, generateMipmaps: false }); this.shot = new T.WebGLRenderTarget(this.tile * 2, this.tile * 2, { type: T.HalfFloatType }); w.root.traverse((o: any) => { if (o.isLight) o.layers.enable(LAY); });
   }

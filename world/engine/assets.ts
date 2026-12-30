@@ -4,9 +4,12 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { clone as skinClone } from 'three/addons/utils/SkeletonUtils.js';
 
 import { grab, marked } from './early';
+import { LITE } from './lite';
 
 /** One place that loads and remembers models and textures. */
 const gltf = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+// on a small computer only the colours of a model are unpacked, not its relief and polish
+gltf.register((p: any) => ({ name: 'colours-only', beforeRoot() { if (LITE.on) for (const m of p.json.materials ?? []) { delete m.normalTexture; delete m.occlusionTexture; const q = m.pbrMetallicRoughness; if (q?.metallicRoughnessTexture) { delete q.metallicRoughnessTexture; q.metallicFactor = Math.min(q.metallicFactor ?? 1, .15); q.roughnessFactor = Math.min(q.roughnessFactor ?? 1, .8); } } return null; } }) as any);
 const texLoader = new T.TextureLoader(); export const canBitmap = typeof createImageBitmap === 'function' && !/^((?!chrome|android).)*safari/i.test(navigator.userAgent);
 /** Which worlds use each picture, so leaving one keeps what another still needs. */
 const owners = new Map<string, Set<string>>(); let owner = ''; export const own = (id: string) => { owner = id; };
@@ -91,6 +94,7 @@ export const surface = (id: string, tile = 2) => {
     }
     return c;
   };
+  if (LITE.on) return { map: get('d', true) } as { map: T.Texture; normalMap?: T.Texture; roughnessMap?: T.Texture; aoMap?: T.Texture; metalnessMap?: T.Texture };
   const a = get('a', false);
   return { map: get('d', true), normalMap: get('n', false), roughnessMap: a, aoMap: a, metalnessMap: a };
 };

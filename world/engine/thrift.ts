@@ -26,5 +26,7 @@ export function grouped(r: T.WebGLRenderer) {
   const of = (m: any): number => m.shader ?? 0;
   r.setOpaqueSort((a: any, b: any) => a.groupOrder - b.groupOrder || a.renderOrder - b.renderOrder || of(a.material) - of(b.material) || a.material.id - b.material.id || a.z - b.z || a.id - b.id);
 }
+/** Draws what is nearest first, so that what it hides is never worked out. For cards where a point costs more than a change of surface. */
+export function nearFirst(r: T.WebGLRenderer) { r.setOpaqueSort((a: any, b: any) => a.groupOrder - b.groupOrder || a.renderOrder - b.renderOrder || a.z - b.z || a.id - b.id); }
 /** Notes which shader each surface ended up with. */
 export function note(r: T.WebGLRenderer, root: T.Object3D) { const P = (r as any).properties; root.traverse((o: any) => { if (o.isMesh && !Array.isArray(o.material) && P.has(o.material)) Object.defineProperty(o.material, 'shader', { value: P.get(o.material).currentProgram?.id ?? 0, configurable: true, writable: true }); }); }

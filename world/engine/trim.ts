@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { rich } from './materials';
+import { LITE } from './lite';
 
 /**
  * One material for everything that is only painted. Its colour, polish, metal and
@@ -26,7 +27,7 @@ function sheet() {
 
 let made: T.MeshStandardMaterial | null = null;
 export function painted() {
-  if (made) return made; const m = (made = rich(new T.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 1 }), {})), prev = m.onBeforeCompile, tS = { value: sheet() };
+  if (made) return made; if (LITE.on) { const q = (made = new T.MeshStandardMaterial({ vertexColors: true })); q.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aM;varying vec4 vM;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvM=aM;vColor.rgb*=4.;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vM;').replace('#include <roughnessmap_fragment>', 'float roughnessFactor=vM.x;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vM.y;'); }; q.customProgramCacheKey = () => '|painted'; return q; } const m = (made = rich(new T.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 1 }), {})), prev = m.onBeforeCompile, tS = { value: sheet() };
   m.onBeforeCompile = (s, r) => { prev.call(m, s, r); s.uniforms.tS = tS;
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aM,aK;attribute vec2 trim;varying vec4 vM,vK;varying vec2 vT;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvM=aM;vK=aK*vec4(8.,1.,1.,1.);vT=trim;vColor.rgb*=4.;');
     s.fragmentShader = s.fragmentShader.replace('uniform vec4 dK;', 'varying vec4 vM,vK;varying vec2 vT;uniform sampler2D tS;\n#define dK vK\n').replace('#include <map_fragment>', `float tI=floor(vM.z*255.+.5);vec4 tC=texture2D(tS,vec2(vT.x*.5,(tI+mix(.03,.97,clamp(vT.y,0.,1.)))/${STRIPS}.));diffuseColor.rgb*=tC.r*1.992;\n#include <map_fragment>`)

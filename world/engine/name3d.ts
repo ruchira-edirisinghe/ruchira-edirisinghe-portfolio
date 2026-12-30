@@ -1,5 +1,6 @@
 import { marked } from './early';
 import * as T from 'three';
+import { LITE } from './lite';
 import { SVGLoader } from 'three/addons/loaders/SVGLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
@@ -9,7 +10,7 @@ const extrude = (svg: string, depth: number, bevel: number, seg: number, pick?: 
   const gs: T.BufferGeometry[] = [];
   for (const p of loader.parse(svg).paths) {
     const fill = String((p.userData as any)?.style?.fill ?? '#fff').toLowerCase(); if (fill === 'none' || (pick && !pick(fill))) continue;
-    for (const s of (p as any).toShapes()) gs.push(new T.ExtrudeGeometry(s, { depth, bevelEnabled: bevel > 0, bevelSize: bevel, bevelThickness: bevel, bevelSegments: 2, curveSegments: seg }));
+    for (const s of (p as any).toShapes()) gs.push(new T.ExtrudeGeometry(s, { depth, bevelEnabled: bevel > 0, bevelSize: bevel, bevelThickness: bevel, bevelSegments: LITE.on ? 1 : 2, curveSegments: LITE.on ? Math.ceil(seg / 2) : seg }));
   }
   const g = gs.length ? mergeGeometries(gs) : null; if (g) { let o = 0; for (const x of gs) for (const q of x.groups) g.addGroup(o + q.start, q.count, q.materialIndex), (q === x.groups[x.groups.length - 1]) && (o += x.attributes.position.count); } gs.forEach((x) => x.dispose()); return g;
 };

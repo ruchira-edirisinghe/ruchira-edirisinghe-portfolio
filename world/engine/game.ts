@@ -3,7 +3,8 @@ import { EffectComposer, RenderPass, EffectPass, BloomEffect, ToneMappingEffect,
 import { N8AOPostPass } from 'n8ao';
 import { Volume, MotionBlur, Grade, Rush } from './post';
 import { FINE, lighten } from './materials';
-import { grouped, note } from './thrift';
+import { LITE, simplify } from './lite';
+import { grouped, nearFirst, note } from './thrift';
 import { early } from './early';
 import { Scope, type Night } from './scope';
 import { RUN, type Touch } from '../touch';
@@ -32,6 +33,7 @@ import { WORLDS, type WorldDef } from '../worlds';
 import type { UI } from '../ui';
 
 const TIERS = {
+  lite: { most: 4e6, shadow: 512, shadowAll: 1024, baked: 2048, ao: '', mirror: 0, smaa: false, air: 0, blur: 0, fine: 0 },
   low: { most: 4e6, shadow: 512, shadowAll: 1024, baked: 2048, ao: '', mirror: 0, smaa: false, air: 0, blur: 0, fine: 0 },
   medium: { most: 6e6, shadow: 1024, shadowAll: 1536, baked: 3072, ao: 'Performance', mirror: .3, smaa: true, air: 10, blur: 7, fine: 1 },
   high: { most: 9e6, shadow: 1536, shadowAll: 2048, baked: 4096, ao: 'Low', mirror: .4, smaa: true, air: 20, blur: 11, fine: 1 },
@@ -59,18 +61,19 @@ export class Game {
   player = { pos: new T.Vector3(), vel: new T.Vector3(), air: false, coyote: 0, wish: 0, held: false, yaw: 0, actor: null as Actor | null, step: 0, speed: 0, pace: 0, top: 5.8, sq: 0, sv: 0, lean: 0, tilt: 0, spin: 0, still: 0, hx: 0, hy: 0 }; view = { yaw: 0, pitch: .14, dist: 4.8, len: 4.8, pos: new T.Vector3(), look: new T.Vector3(), snap: true, kick: 0, settle: 0 }; found = new Set<string>(); auto = true; /** How much has been left out to keep up: see `adapt`. */ spare = 0; ft: number[] = []; last = 0; clock = 0; shotT = 0; shotI = 0; shotDur = 9; onShotEnd?: () => void; goal: { i?: Item; p?: T.Vector3; path?: T.Vector3[] } | null = null; route!: Route; trail = new Trail(); guide: Item | null = null; frames = 0; mouse = { x: 0, y: 0, on: false, down: false }; hover: Hover = null;
 
   constructor(public canvas: HTMLCanvasElement, tier?: Tier) {
-    const r = (this.r = new T.WebGLRenderer({ canvas, powerPreference: 'high-performance', antialias: false, stencil: false, depth: false }));
-    r.shadowMap.enabled = true; r.shadowMap.type = T.PCFShadowMap; r.toneMapping = T.NoToneMapping; r.info.autoReset = false; setAniso(Math.min(8, r.capabilities.getMaxAnisotropy()));
-    const phone = matchMedia('(pointer: coarse)').matches; const kept = keep('re-tier') as Tier | null; tier ??= kept && kept in TIERS ? kept : undefined; this.tier = tier ?? (phone ? 'low' : guess(r)); this.lampN = phone ? 4 : 8; this.strong = !phone && roomy(r); this.room = this.strong && ((navigator as any).deviceMemory ?? 8) >= 8 ? 4 : 2; this.cap = this.strong ? 0 : 60; r.debug.checkShaderErrors = import.meta.env.DEV; this.auto = !tier; this.q = TIERS[this.tier];
+    const r = (this.r = new T.WebGLRenderer({ canvas, powerPreference: 'high-performance', antialias: false, stencil: false, depth: LITE.on }));
+    r.shadowMap.enabled = true; r.shadowMap.type = T.PCFShadowMap; r.toneMapping = LITE.on ? T.ACESFilmicToneMapping : T.NoToneMapping; if (LITE.on) simplify(); r.info.autoReset = false; setAniso(Math.min(8, r.capabilities.getMaxAnisotropy()));
+    const phone = matchMedia('(pointer: coarse)').matches; const kept = keep('re-tier') as Tier | null; tier ??= kept && kept in TIERS ? kept : undefined; this.tier = LITE.on ? 'lite' : tier === 'lite' ? 'low' : tier ?? (phone ? 'low' : guess(r)); this.lampN = phone || LITE.on ? 4 : 8; this.strong = !phone && roomy(r); this.room = this.strong && ((navigator as any).deviceMemory ?? 8) >= 8 ? 4 : LITE.on ? 1 : 2; this.cap = this.strong ? 0 : 60; r.debug.checkShaderErrors = import.meta.env.DEV; this.auto = !tier; this.q = TIERS[this.tier];
     for (const k of JSON.parse(keep('re-found') ?? '[]')) this.found.add(k);
     this.ring = new T.Mesh(new T.RingGeometry(.82, 1, 48).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: '#fff', transparent: true, depthWrite: false, toneMapped: false })); this.ring.visible = false; this.ring.renderOrder = 4; this.scene.add(this.puffs.o, this.ring, this.trail.o);
     canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.paused = true; this.onLost?.(); });
-    this.weak = keep('re-weak') === '1' || modest(r); if (this.weak) lighten(); grouped(r); warmLight(r); paintNoise(r); this.post(); this.input(); addEventListener('resize', () => (this.resized = true));
+    this.weak = LITE.on || keep('re-weak') === '1' || modest(r); if (this.weak && !LITE.on) lighten(); if (LITE.on) nearFirst(r); else grouped(r); warmLight(r); paintNoise(r); this.post(); this.input(); addEventListener('resize', () => (this.resized = true));
   }
   /** The graphics card has given up on the page. */ onLost?: () => void;
   def(id: string): WorldDef { return WORLDS.find((w) => w.id === id)!; }
   /** The picture's finishing steps: contact shade, light in the air, motion blur, bloom, film response and colour. */
   post() {
+    if (LITE.on) { const none = { dispose() {}, setSize() {}, render() {}, passes: [] as never[] }; this.comp = none as unknown as EffectComposer; this.behind ??= new Occlude(this.r, this.cam); this.glass ??= new Glass(); this.bloom = {} as BloomEffect; this.grade ??= new Grade(); this.resized = true; FINE.value = 0; return; }
     this.comp?.dispose(); const c = (this.comp = new EffectComposer(this.r, { frameBufferType: T.HalfFloatType, multisampling: 0 })), q = this.q; FINE.value = q.fine;
     c.addPass(new RenderPass(this.scene, this.cam));
     this.behind = new Occlude(this.r, this.cam); c.addPass(this.behind);
@@ -83,14 +86,16 @@ export class Game {
   }
   /** Has the shaders of the finishing steps built in the background, so the first picture does not wait for them. */
   warm() {
+    if (LITE.on) return;
     const r = this.r, was = r.getRenderTarget(), half = this.comp.inputBuffer, one = (s?: T.Object3D, c?: T.Camera, to: T.WebGLRenderTarget | null = half) => { if (s) { r.setRenderTarget(to); r.compile(s, c ?? this.cam); } };
     const on = (screen: T.Mesh | undefined, ...all: (T.Material | undefined)[]) => { if (screen) for (const m of all) if (m) one(new T.Mesh(screen.geometry, m)); };
     for (const p of this.comp.passes as any[]) { if (p.screen) one(new T.Mesh(p.screen.geometry, p.screen.material), p.camera, p.renderToScreen ? null : half); for (const e of p.effects ?? []) { const l = e.luminancePass, m = e.mipmapBlurPass; if (m?.screen) on(m.screen, m.downsamplingMaterial, m.upsamplingMaterial, l?.fullscreenMaterial); for (const q of [e.edgeDetectionPass, e.weightsPass]) on(q?.screen, q?.fullscreenMaterial); } }
     const a = this.shade as any; if (a) { for (const k of ['depthDownsampleQuad', 'effectShaderQuad', 'copyQuad']) on(a[k]?._mesh, a[k]?._mesh.material); on(a.copyQuad?._mesh, a.standardDenoiseMaterial, a.standardCompositerMaterial); on(a.depthMipAtlas?.quad?._mesh, a.depthMipAtlas?.quad?._mesh.material); }
     if (this.air) one(this.air.scene, this.air.c, this.air.rt); this.glass.warm(r); r.setRenderTarget(was);
   }
-  setTier(t: Tier | 'auto') { this.auto = t === 'auto'; keep('re-tier', t); const n = t === 'auto' ? this.tier : t; this.relax(0); if (n !== this.tier || this.q !== TIERS[n]) { this.tier = n; this.dropTier = false; this.q = TIERS[n]; this.post(); if (this.w) this.look(); } this.resized = true; }
+  setTier(t: Tier | 'auto') { /* the simple picture and the full one share nothing, so going from one to the other starts afresh, in the same place */ if (LITE.on ? t !== 'lite' && t !== 'auto' : t === 'lite') { keep('re-tier', t); if (LITE.on) keep('re-lite', '0'); location.assign(`${location.pathname}?go=1&at=${this.w.id}`); return; } this.auto = t === 'auto'; keep('re-tier', t); const n = t === 'auto' ? this.tier : t; this.relax(0); if (n !== this.tier || this.q !== TIERS[n]) { this.tier = n; this.dropTier = false; this.q = TIERS[n]; this.post(); if (this.w) this.look(); } this.resized = true; }
   setOpt(k: 'bake' | 'cull' | 'detail' | 'cards' | 'shadow' | 'mirror' | 'flip' | 'look', v: number | boolean) { (this.opt as any)[k] = v; keep('re-' + k, String(+v)); if (this.w && (k === 'shadow' || k === 'mirror' || k === 'bake' || k === 'cull')) this.look(); }
+  /** Whether what is made should be made smaller. */ get small() { return this.tier === 'low' || this.tier === 'lite'; }
   /** How many points on the screen a metre takes up a metre away. */
   get px() { return this.r.domElement.height / 2 / Math.tan(this.cam.fov * Math.PI / 360); }
   /** Points per pixel of the page: as many as the screen has, in every quality. Only a very large screen gets fewer, and never less than one. */
@@ -136,7 +141,7 @@ export class Game {
     this.camera(1); this.draw(0); this.ui?.enter(w); this.frames = 0; this.ft = []; this.rest = 0; this.quiet = -1.5;
   }
   /** One step down in quality. The caller sees to `look()`. */
-  private lower() { this.dropTier = false; const t = this.q === TIERS.high ? 'medium' : 'low'; if (this.auto) this.tier = t; this.q = TIERS[t]; this.post(); this.relax(0); }
+  private lower() { this.dropTier = false; if (LITE.on) return; const t = this.q === TIERS.high ? 'medium' : 'low'; if (this.auto) this.tier = t; this.q = TIERS[t]; this.post(); this.relax(0); }
   /**
    * Finds out what this computer can do while the intro still covers the picture: a few
    * frames are drawn and waited for. A name says little (a thin laptop and a workstation
@@ -144,8 +149,8 @@ export class Game {
    * everything else it is doing.
    */
   async gauge() {
-    if (!this.auto || this.strong || matchMedia('(pointer: coarse)').matches) return; const g = this.r.getContext(), px = new Uint8Array(4), one = () => { const t = performance.now(); this.draw(.016); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, px); return performance.now() - t; }, rest = () => new Promise((f) => setTimeout(f, 30));
-    for (;;) { one(); let best = 1e9; for (let i = 0; i < 4 && best > 11; i++) { await rest(); best = Math.min(best, one()); } if (best <= 11) return; if (this.q === TIERS.low) { this.weak = true; return; } this.lower(); this.look(); this.warm(); await rest(); }
+    if (LITE.on || !this.auto || this.strong || matchMedia('(pointer: coarse)').matches) return; const g = this.r.getContext(), px = new Uint8Array(4), one = () => { const t = performance.now(); this.draw(.016); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, px); return performance.now() - t; }, rest = () => new Promise((f) => setTimeout(f, 30));
+    for (;;) { one(); let best = 1e9; for (let i = 0; i < 4 && best > 11; i++) { await rest(); best = Math.min(best, one()); } if (best <= 11) return; if (this.q === TIERS.low) { this.weak = true; if (best > 30 && keep('re-lite') === null) { keep('re-lite', '1'); location.reload(); await new Promise(() => {}); } return; } this.lower(); this.look(); this.warm(); await rest(); }
   }
   /** Puts the visitor somewhere, standing still. */
   stand(x: number, z: number, yaw: number) { const p = this.player; p.pos.set(x, this.w.ground(x, z), z); if (this.board?.on) p.pos.y = this.board.base(x, z, p.pos.y); p.yaw = yaw; this.halt(); p.air = false; this.view.yaw = yaw; this.view.pitch = this.w.cam.pitch; this.view.dist = this.w.cam.dist; this.view.snap = true; if (this.blur) this.blur.first = true; }
@@ -335,14 +340,19 @@ export class Game {
   private wd = 0; private wide = 0; talkTo: T.Vector3 | null = null;
   nearest() { let b: Item | null = null, bs = 1e9; const p = this.player, reach = this.board?.reach ?? 0; for (const i of this.w.items) { if (i.hidden) continue; const dx = i.at.x - p.pos.x, dz = i.at.z - p.pos.z, d = Math.hypot(dx, dz); if (d > i.r + reach || Math.abs(i.at.y - p.pos.y) > 3.5) continue; let a = Math.abs(((Math.atan2(dx, dz) - p.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI); if (d < .8) a = 0; if (a > (this.board?.on ? 2.6 : 1.9)) continue; const s = d + a * .8; if (s < bs) { bs = s; b = i; } } this.focus = b; }
 
-  draw(dt: number) { if (this.frames % 400 === 60) note(this.r, this.scene); if (this.resized) { this.resized = false; this.size(); } const r = this.r; r.info.reset(); const sm = r.shadowMap; sm.autoUpdate = true; this.scene.matrixWorldAutoUpdate = false; this.scene.updateMatrixWorld(); this.w.baked?.tick(dt, this); this.w.grove.tick(this); this.w.sift?.update(this.cam, this.q.fine ? 1 : .6, this.opt.detail ? this.px : 0, this.cut); const jump = this.cut; if (jump) this.behind.clear(); this.cut = false; if (this.q.mirror && this.opt.mirror && this.spare < 3 && this.w.mirror && (jump || ++this.turnM % (this.spare ? 3 : 2) === 0) && this.w.mirror.render(r, this.scene, this.cam, this.q.mirror)) sm.autoUpdate = false; if (sm.autoUpdate && !jump && (this.weak || this.spare > 1) && ++this.turnS % 2) sm.autoUpdate = false; this.comp.render(dt); }
+  draw(dt: number) { if (LITE.on && this.mode === 'travel' && this.veilK >= 1 && this.glass.at.dark >= .96) return this.sheet(); if (this.frames % 400 === 60) note(this.r, this.scene); if (this.resized) { this.resized = false; this.size(); } const r = this.r; r.info.reset(); const sm = r.shadowMap; sm.autoUpdate = true; this.scene.matrixWorldAutoUpdate = false; this.scene.updateMatrixWorld(); this.w.baked?.tick(dt, this); this.w.grove.tick(this); this.w.sift?.update(this.cam, this.q.fine ? 1 : LITE.on ? .38 : .6, this.opt.detail ? this.px : 0, this.cut); const jump = this.cut; if (jump) this.behind.clear(); this.cut = false; if (this.q.mirror && this.opt.mirror && this.spare < 3 && this.w.mirror && (jump || ++this.turnM % (this.spare ? 3 : 2) === 0) && this.w.mirror.render(r, this.scene, this.cam, this.q.mirror)) sm.autoUpdate = false; if (sm.autoUpdate && !jump && (this.weak || this.spare > 1) && ++this.turnS % 2) sm.autoUpdate = false; if (LITE.on) this.plainly(); else this.comp.render(dt); }
+  /** Straight to the screen. Between two worlds a dark sheet over it does what the glass does elsewhere. */
+  private plainly() { const r = this.r; r.setRenderTarget(null); r.autoClear = false; r.clear(); r.render(this.scene, this.cam); this.behind.render(r, null as unknown as T.WebGLRenderTarget); this.sheet(); }
+  private veil?: HTMLElement; private veilK = 0;
+  private sheet() { const { k, dark } = this.glass.at, v = Math.min(1, Math.max(k * .9, dark * 1.05)); if (v === this.veilK) return; this.veilK = v; if (!this.veil) { this.veil = document.createElement('div'); this.veil.className = 'lite-veil'; this.canvas.after(this.veil); } this.veil.style.opacity = String(v); this.veil.style.display = v > .002 ? 'block' : 'none'; }
   /** Between two worlds only the glass moves. The picture behind it stands still, which leaves everything else to the world being made. */
   private drift(dt: number) {
+    if (LITE.on) return this.sheet();
     if (this.glass.at.k < 1 || this.resized) return this.draw(dt); const P = this.comp.passes, n = P.indexOf(this.pane!), was = P.map((p) => p.enabled); for (let i = 0; i < n; i++) P[i].enabled = false; this.glass.still = true; this.comp.render(dt); this.glass.still = false; P.forEach((p, i) => (p.enabled = was[i]));
   }
   private turnM = 0; private shade?: { enabled: boolean };
   /** Building a world costs frames, so while one is on show another is only built behind an open page, the intro or (on a strong computer) the start screen, never in the middle of a walk. */
-  private read = 0; get free() { return this.read > .8 || this.veiled || (this.mode === 'gate' && !this.weak && this.tier !== 'low'); }
+  private read = 0; get free() { return this.read > .8 || this.veiled || (this.mode === 'gate' && !this.weak && !this.small); }
   /** Leaves effects out, the least noticed first, and never touches how sharp the picture is. */
   private relax(n: number) { this.spare = n; if (this.shade) this.shade.enabled = n < 2; if (this.w?.mirror) this.w.mirror.on.value = this.q.mirror && this.opt.mirror && n < 3 ? 1 : 0; }
   loop = (now: number) => {
@@ -350,7 +360,7 @@ export class Game {
     if (this.dropTier && this.read > .8) { this.lower(); this.look(); } const raw = this.last ? (now - this.last) / 1000 : .016; this.last = now;
     // the clock of the screen is steadier than the one the browser reports, so small wobbles are evened out and what is left over is paid back later
     const want = Math.min(raw, .05); this.even = Math.abs(want - this.even) > this.even * .6 ? want : lerp(this.even, want, .12); this.owed += want - this.even; const back = clamp(this.owed * .1, -.001, .001); this.owed = Math.abs(this.owed) > .05 ? 0 : this.owed - back; const dt = Math.min(.05, this.even + back); this.clock += dt; this.read = this.ui?.blocking() ? this.read + dt : 0; ticks.forEach((t) => (t.value = this.clock));
-    if (!this.w) return; if (this.mode !== 'play') this.idles.stop(); if (this.pane) this.pane.enabled = this.glass.on; if (this.mode === 'travel') { this.drift(dt); return; } if (this.mode === 'scope') { if (this.resized) { this.resized = false; this.size(); } if (this.scope?.on) this.scope.frame(dt); return; } { if (this.mode === 'play' || this.mode === 'talk') { this.pad?.tick(dt); this.move(dt); this.tricks.update(dt); } else if (this.meal) this.meal.update(dt); else if (this.player.actor) { const a = this.player.actor; if (a.busy > 0) { a.busy -= dt; if (a.busy <= 0) a.play('Idle', .4); } a.animate(dt); this.pose(); }
+    if (!this.w) return; if (this.mode !== 'play') this.idles.stop(); if (this.hasty && LITE.on) this.hasty.enabled = false; if (this.pane) this.pane.enabled = this.glass.on; if (this.mode === 'travel') { this.drift(dt); return; } if (this.mode === 'scope') { if (this.resized) { this.resized = false; this.size(); } if (this.scope?.on) this.scope.frame(dt); return; } { if (this.mode === 'play' || this.mode === 'talk') { this.pad?.tick(dt); this.move(dt); this.tricks.update(dt); } else if (this.meal) this.meal.update(dt); else if (this.player.actor) { const a = this.player.actor; if (a.busy > 0) { a.busy -= dt; if (a.busy <= 0) a.play('Idle', .4); } a.animate(dt); this.pose(); }
       this.haul(dt); this.w.phys.step(dt, this.player.pos); this.puffs.update(dt); this.board?.idle(this.clock); if (this.ring.visible) { this.ringT += dt * 1.8; const k = this.ringT; this.ring.scale.setScalar(.15 + .45 * (1 - Math.pow(1 - clamp(k), 3))); (this.ring.material as T.MeshBasicMaterial).opacity = clamp(1.2 - k); if (k > 1.2) this.ring.visible = false; }
       for (const a of this.w.actors) a.update(dt, this.clock, this.mode === 'gate' ? FAR : this.player.pos, this.cam.position); for (const f of this.w.tick) f(dt, this.clock); this.face.update(dt, this.clock); this.bodies.update(dt); this.w.lamps?.update(this.mode === 'gate' || this.mode === 'shot' ? this.view.look : this.player.pos, dt); this.ahead(dt); if (this.mode === 'play') this.nearest(); this.showWay(dt); this.camera(dt); const s = this.w.sun; if (s) { const c = this.mode === 'play' || this.mode === 'talk' || this.mode === 'arrive' || this.mode === 'drink' ? this.player.pos : this.view.look; s.target.position.set(Math.round(c.x), Math.round(c.y), Math.round(c.z)); s.position.copy(s.target.position).addScaledVector(s.userData.dir, 70); } if (this.mouse.on && this.frames % 3 === 0 && (this.mode === 'play' || this.mode === 'gate') && !this.mouse.down) this.hover = this.pick(this.mouse.x, this.mouse.y); this.frames++; if (this.blur) this.blur.who.copy(this.player.pos); this.sound.ears(this.cam.position, this.cam.getWorldDirection(DIR)); this.ui.frame(); this.draw(dt); if (slow) this.ft = []; else this.adapt(raw); }
   };
@@ -358,7 +368,7 @@ export class Game {
   private even = .016; private owed = 0; paused = false; /** The camera has jumped, so everything must be looked at again. */ cut = true;
   /** A chip that needs sparing from the start. */ weak = false; private dropTier = false; private turnS = 0; /** Seconds since it was last known what this device can do. */ private rest = 0;
   /** Keeps the frame rate up without ever softening the picture: first reflections are drawn less often, then the shade in corners goes, then the reflections. Anything heavier waits for the next gate. */
-  adapt(dt: number) { if (document.hidden || dt > 2 || (this.rest += dt) < 2) return; this.ft.push(dt); if (this.ft.length < 60 && !(this.ft.length > 5 && this.rest > 3.4)) return; this.rest = 2; const m = this.ft.sort((a, b) => a - b)[Math.floor(this.ft.length * .6)]; this.ft = []; if (m < 1 / 50) return; if (this.spare < 3) { this.relax(m > 1 / 26 ? 3 : this.spare + 1); this.rest = 1; } else { if (this.q !== TIERS.low) this.dropTier = true; if (m > 1 / 34 && matchMedia('(pointer: coarse)').matches) keep('re-weak', '1'); } }
+  adapt(dt: number) { if (LITE.on || document.hidden || dt > 2 || (this.rest += dt) < 2) return; this.ft.push(dt); if (this.ft.length < 60 && !(this.ft.length > 5 && this.rest > 3.4)) return; this.rest = 2; const m = this.ft.sort((a, b) => a - b)[Math.floor(this.ft.length * .6)]; this.ft = []; if (m < 1 / 50) return; if (this.spare < 3) { this.relax(m > 1 / 26 ? 3 : this.spare + 1); this.rest = 1; } else { if (this.q !== TIERS.low) this.dropTier = true; if (m > 1 / 34 && matchMedia('(pointer: coarse)').matches) keep('re-weak', '1'); } }
 }
 /** Metres per second on foot with the jets on. */
 const BOOST = 8.8, GRIP: Partial<Record<Step, number>> = { snow: .72, wet: .8, sand: .78 }, FAR = new T.Vector3(1e4, 0, 1e4), DIR = new T.Vector3(), SIDE = new T.Vector3(), SPOT = new T.Vector3();
