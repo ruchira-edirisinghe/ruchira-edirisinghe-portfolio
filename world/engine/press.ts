@@ -55,12 +55,12 @@ async function pack(r: T.WebGLRenderer, t: T.Texture, relief: boolean): Promise<
     return { source: new T.Source({ width: w, height: h }), mips: mips as unknown as T.CompressedTextureMipmap[], format: relief ? T.RED_GREEN_RGTC2_Format : T.RGBA_BPTC_Format };
   } catch { return null; } finally { raw.dispose(); rt.dispose(); }
 }
-/** Swaps the pictures for packed ones. `relief` holds the ones that describe slopes. */
+/** Swaps the pictures for packed ones. `relief` holds the ones that describe slopes: the shaders have to know about those, so this waits for them; `all` is there when the rest is done as well. */
 export async function press(r: T.WebGLRenderer, all: T.Texture[], relief: Set<T.Texture>, rest: () => Promise<void>) {
-  if (!can(r)) return; const jobs: Promise<void>[] = [];
-  for (const t of all) {
+  const none = Promise.resolve(); if (!can(r)) return { all: none as Promise<unknown> }; const jobs: Promise<void>[] = [], first: Promise<void>[] = [];
+  for (const t of [...all].sort((a, b) => +relief.has(b) - +relief.has(a))) {
     if (!fits(t)) continue; const s = t.source; let p = done.get(s); if (!p) { done.set(s, (p = pack(r, t, relief.has(t)))); await rest(); }
-    jobs.push(p.then((k) => { if (!k) return; swap(t, k); /* the one it was copied from would keep the plain picture in memory */ const o = (t as any).from; if (o && fits(o)) swap(o, k); }));
+    (relief.has(t) ? first : jobs).push(p.then((k) => { if (!k) return; swap(t, k); /* the one it was copied from would keep the plain picture in memory */ const o = (t as any).from; if (o && fits(o)) swap(o, k); }));
   }
-  await Promise.all(jobs);
+  await Promise.all(first); return { all: Promise.all(jobs) as Promise<unknown> };
 }
