@@ -5,6 +5,7 @@ import { Volume, MotionBlur, Grade, Rush } from './post';
 import { FINE, lighten } from './materials';
 import { LITE, simplify } from './lite';
 import { FAST, power, STRONG } from '../../lib/lite';
+import { liteMotion, warp } from '../../lib/cosmic/lite-sky';
 import { grouped, nearFirst, note } from './thrift';
 import { early } from './early';
 import { Scope, type Night } from './scope';
@@ -345,7 +346,7 @@ export class Game {
   /** Straight to the screen. Between two worlds a dark sheet over it does what the glass does elsewhere. */
   private plainly() { const r = this.r; r.setRenderTarget(null); r.autoClear = false; r.clear(); r.render(this.scene, this.cam); this.behind.render(r, null as unknown as T.WebGLRenderTarget); this.sheet(); }
   private veil?: HTMLElement; private veilK = 0;
-  private sheet() { const { k, dark } = this.glass.at, v = Math.min(1, Math.max(k * .9, dark * 1.05)); if (v === this.veilK) return; this.veilK = v; if (!this.veil) { this.veil = document.createElement('div'); this.veil.className = 'lite-veil'; this.canvas.after(this.veil); } this.veil.style.opacity = String(v); this.veil.style.display = v > .002 ? 'block' : 'none'; }
+  private sheet() { const { k, dark } = this.glass.at, v = Math.min(1, Math.max(k * .9, dark * 1.05)); if (v === this.veilK) return; this.veilK = v; if (!this.veil) { this.veil = document.createElement('div'); this.veil.className = 'lite-veil'; if (liteMotion()) this.veil.append(warp(16)); this.canvas.after(this.veil); } this.veil.style.opacity = String(v); this.veil.style.display = v > .002 ? 'block' : 'none'; }
   /** Between two worlds only the glass moves. The picture behind it stands still, which leaves everything else to the world being made. */
   private drift(dt: number) {
     if (LITE.on) return this.sheet();

@@ -26,11 +26,13 @@
    tweens in a thread of its own, so the router rendering the next page doesn't
    hold it up, and a slow frame never skips an animation ahead. Without
    WebGL, or with reduced motion, a plain panel fades in and out with the
-   monogram on it.
+   monogram on it; the light version (lib/lite.ts) adds streaks of light and a
+   moon going round the monogram (lite-sky.ts).
    ════════════════════════════════════════ */
 import { calm } from '@/lib/lite';
 import { cover, onTagline, reveal, setTagline, whenRevealed } from './controller';
 import { collectImages, collectInitial, startLoad, type LoadingProgressManager } from './progress';
+import { liteMotion, moon, warp } from './lite-sky';
 import { LiquidStage, logoBox, PALETTES } from './liquid';
 
 const IN_MS = 1050;
@@ -78,6 +80,8 @@ export class PageTransitions {
   private routed = false;
   private covered: Promise<void> = Promise.resolve();
   private reduce = calm();
+  /** The light version's own way in and out (ms): a little longer than a plain fade, and in real time however slow the frames. */
+  private light = liteMotion();
   private stage: LiquidStage | null = null;
   private making: Promise<void> | null = null;
   /** The sky the last transition left, and the one the next will pour into (baked ahead). */
@@ -119,6 +123,7 @@ export class PageTransitions {
         // Baked while nothing is happening, so a click never waits on a sky.
         void s.prebake([this.sky, this.next]);
       } else this.root.classList.add('no-gl');
+      if (this.light) this.root.querySelector('.pt-fallback')!.prepend(warp(12), moon());
       this.layout();
     })());
   }
@@ -138,7 +143,7 @@ export class PageTransitions {
     this.covered = this.ensure().then(() => {
       this.begin('covering', { in: 0, form: 0 });
       const s = this.stage;
-      if (!s) return this.tween(this.reduce ? 150 : IN_MS, (k) => this.set('--f', k));
+      if (!s) return this.tween(this.light ? 280 : this.reduce ? 150 : IN_MS, (k) => this.set('--f', k));
       void s.to({ form: FORM_COVERED }, IN_MS, 'cubicOut');
       return s.to({ in: 1 }, IN_MS, 'cubic');
     }).then(() => {
@@ -245,7 +250,7 @@ export class PageTransitions {
       void s.to({ flash: 1 }, OUT_MS / 1.8, 'linear');
       void s.to({ form: 0.6 }, OUT_MS, 'quadIn');
       await s.to({ out: 1 }, OUT_MS, 'cubic');
-    } else await this.tween(this.reduce ? 200 : OUT_MS, (k) => this.set('--f', 1 - k));
+    } else await this.tween(this.light ? 420 : this.reduce ? 200 : OUT_MS, (k) => this.set('--f', 1 - k));
     if (!this.alive) return;
     this.stage?.run(false);
     if (this.stage) this.set('--f', 0);
@@ -268,7 +273,7 @@ export class PageTransitions {
       let t = 0, last = performance.now();
       const frame = (now: number) => {
         if (!this.alive) return resolve();
-        t += Math.min(34, now - last);
+        t += Math.min(this.light ? 90 : 34, now - last);
         last = now;
         const k = Math.min(1, t / ms);
         fn(k);
