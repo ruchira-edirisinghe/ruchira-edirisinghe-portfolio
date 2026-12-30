@@ -29,6 +29,8 @@ if (start > 0 && end > start) {
   chunk[F] = chunk[F].slice(0, start) + '\n#if UNROLLED_LOOP_INDEX == 0\n' + inner + '\n#endif\n' + body.slice(at) + chunk[F].slice(end);
 } else console.warn('shader part moved: sunlight');
 
+/** A shadow map without the picture nobody looks at: the one three.js makes carries four bytes a point next to the depth, this one carries one. */
+function shade(n: number) { const t = new T.WebGLRenderTarget(n, n, { format: T.RedFormat, minFilter: T.NearestFilter, magFilter: T.NearestFilter }), d = (t.depthTexture = new T.DepthTexture(n, n, T.UnsignedIntType)); d.compareFunction = T.LessEqualCompare; d.minFilter = d.magFilter = T.LinearFilter; return t; }
 /** One map is enough: only the world being walked in needs its shadows. */
 let map: T.WebGLRenderTarget | null = null;
 /** Looks at nothing, so that drawing with it only draws shadows. */
@@ -59,11 +61,11 @@ export class Baked {
   /** Draws the shadows of everything that stands still, or gives them back to the small map if baking is switched off. */
   bake(g: Game) {
     const w = this.w, r = g.r, l = this.light, s = w.sun, on = g.opt.bake && !!s, size = g.q.baked, e = Math.min(84, w.plan.r + 14), at = w.plan.at ?? [0, 0]; if (!s) return;
-    const near = on ? g.q.shadow : g.q.shadowAll, half = on ? 26 : 34; if (s.shadow.mapSize.x !== near) { s.shadow.map?.depthTexture?.dispose(); s.shadow.map?.dispose(); s.shadow.map = null; s.shadow.mapSize.set(near, near); } const sc = s.shadow.camera; if (sc.right !== half) { sc.left = sc.bottom = -half; sc.right = sc.top = half; sc.updateProjectionMatrix(); }
-    if (map && map.width !== size) { map.depthTexture?.dispose(); map.dispose(); map = null; } l.shadow.map = map; l.shadow.mapSize.set(size, size); l.shadow.radius = size / (e * 2) * .09; const c = l.shadow.camera; c.left = c.bottom = -e; c.right = c.top = e; c.near = 1; c.far = 320; c.updateProjectionMatrix();
+    const near = on ? g.q.shadow : g.q.shadowAll, half = on ? 26 : 34; if (s.shadow.mapSize.x !== near) { s.shadow.map?.depthTexture?.dispose(); s.shadow.map?.dispose(); s.shadow.map = null; s.shadow.mapSize.set(near, near); } const fresh = !s.shadow.map; s.shadow.map ??= shade(near); const sc = s.shadow.camera; if (sc.right !== half) { sc.left = sc.bottom = -half; sc.right = sc.top = half; sc.updateProjectionMatrix(); }
+    if (map && map.width !== size) { map.depthTexture?.dispose(); map.dispose(); map = null; } l.shadow.map = map ??= shade(size); l.shadow.mapSize.set(size, size); l.shadow.radius = size / (e * 2) * .09; const c = l.shadow.camera; c.left = c.bottom = -e; c.right = c.top = e; c.near = 1; c.far = 320; c.updateProjectionMatrix();
     l.target.position.set(at[0], 0, at[1]); l.position.copy(l.target.position).addScaledVector(s.userData.dir, 170); l.updateMatrixWorld(); l.target.updateMatrixWorld();
     const masks = this.still.map((o) => o.layers.mask); this.moving.forEach((o) => (o.castShadow = false)); this.still.forEach((o) => { o.castShadow = on; o.layers.enable(0); }); w.root.updateMatrixWorld(true);
-    const sm = r.shadowMap, was = r.getRenderTarget(), auto = sm.autoUpdate; sm.autoUpdate = true; l.shadow.needsUpdate = true; s.shadow.needsUpdate = !s.shadow.map; s.shadow.autoUpdate = false; r.setRenderTarget(POST); FULL.on = true; r.render(g.scene, ALL); FULL.on = false; s.shadow.autoUpdate = true; sm.autoUpdate = auto; r.setRenderTarget(was); map = l.shadow.map as T.WebGLRenderTarget;
+    const sm = r.shadowMap, was = r.getRenderTarget(), auto = sm.autoUpdate; sm.autoUpdate = true; l.shadow.needsUpdate = true; s.shadow.needsUpdate = fresh; s.shadow.autoUpdate = false; r.setRenderTarget(POST); FULL.on = true; r.render(g.scene, ALL); FULL.on = false; s.shadow.autoUpdate = true; sm.autoUpdate = auto; r.setRenderTarget(was); map = l.shadow.map as T.WebGLRenderTarget;
     this.moving.forEach((o) => (o.castShadow = true)); this.still.forEach((o, i) => { o.castShadow = !on; o.layers.mask = masks[i]; }); this.again = 0; this.ready = true;
   }
   /** Hands the map on to the next world. */
