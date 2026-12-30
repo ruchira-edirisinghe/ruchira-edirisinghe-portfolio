@@ -30,6 +30,7 @@ import { cover, reveal } from './controller';
 import { collectInitial, startLoad, type LoadState } from './progress';
 import { MAIN_ROUTES, warmSite } from './warm';
 import { LiquidStage, logoBox } from './liquid';
+import { calm, isLite } from '@/lib/lite';
 
 const KEY = 're-intro';
 const MORPH_S = 1.15; // one pour from scene to scene
@@ -59,7 +60,7 @@ export function runIntro(root: HTMLElement, options: IntroOptions = {}): () => v
   const skip = q<HTMLButtonElement>('.cz-skip');
   const credit = q<HTMLElement>('.cz-credit');
   const tag = q<HTMLElement>('.cz-tag');
-  const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+  const reduce = calm();
 
   let alive = true;
   // Slow frames (the page hydrating, images decoding) don't skip the
@@ -87,14 +88,15 @@ export function runIntro(root: HTMLElement, options: IntroOptions = {}): () => v
   collectInitial(load);
   // The other pages' models, music, code and first-screen images, so the
   // visit never stalls on them later (it waits on them for a few seconds at most).
-  if (warm) load.add('the rest of the site', warmSite(MAIN_ROUTES), 2);
+  // (not on a machine that has its hands full with this page alone)
+  if (warm && !isLite()) load.add('the rest of the site', warmSite(MAIN_ROUTES), 2);
   for (const t of tasks) load.add(t.name, t.work, t.weight, limit);
 
   // The photo is one of the scenes: the load waits for it like any image. A
   // teal nebula takes its place if it hasn't come in by then.
   const photoImg = new Image();
   let hasPhoto = false;
-  if (!reduce) {
+  if (!reduce && !isLite()) {
     photoImg.decoding = 'async';
     photoImg.src = window.innerWidth * (window.devicePixelRatio || 1) > 1100 ? PHOTO.lg : PHOTO.sm;
     load.add('nebula photo', photoImg.decode());

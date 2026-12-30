@@ -1,5 +1,6 @@
 'use client';
 import { useEffect } from 'react';
+import { calm } from '@/lib/lite';
 import { isCovered, whenRevealed } from '@/lib/cosmic/controller';
 
 /**
@@ -45,7 +46,7 @@ const MAX_STAGGER = 6;
 
 export default function ScrollReveal() {
   useEffect(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (calm()) return;
     if (!('IntersectionObserver' in window)) return;
 
     const done = (el: HTMLElement) => {

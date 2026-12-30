@@ -1,4 +1,5 @@
 'use client';
+import { calm } from '@/lib/lite';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import {
@@ -93,7 +94,7 @@ function useCount(target: number, run: boolean) {
   const from = useRef<number | null>(null);
   useEffect(() => {
     if (!run) { from.current = 0; setN(0); return; }
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { setN(target); from.current = target; return; }
+    if (calm()) { setN(target); from.current = target; return; }
     const a = from.current ?? 0;
     let raf = 0, t0 = 0;
     const step = (ts: number) => {

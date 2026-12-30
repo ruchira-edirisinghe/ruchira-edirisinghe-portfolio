@@ -8,6 +8,7 @@
    code runs in the page.
    ════════════════════════════════════════ */
 import type { Bar, Ease, LiquidCore, Msg, Reply, Scene, Values } from './liquid-core';
+import { isLite } from '@/lib/lite';
 import { logoBox, MARKS, type Mark } from './liquid-shared';
 
 export { logoBox, PALETTES } from './liquid-shared';
@@ -30,6 +31,7 @@ export class LiquidStage {
 
   /** A stage, or null if this browser can't draw one. */
   static async create(canvas: HTMLCanvasElement, mark: Mark): Promise<LiquidStage | null> {
+    if (isLite()) return null; // a screen full of liquid is more than such a machine can draw (lib/lite.ts)
     try {
       if (canWork(canvas)) return new LiquidStage(canvas, mark, null);
       return new LiquidStage(canvas, mark, (await import('./liquid-core')).LiquidCore);

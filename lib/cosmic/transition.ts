@@ -28,6 +28,7 @@
    WebGL, or with reduced motion, a plain panel fades in and out with the
    monogram on it.
    ════════════════════════════════════════ */
+import { calm } from '@/lib/lite';
 import { cover, onTagline, reveal, setTagline, whenRevealed } from './controller';
 import { collectImages, collectInitial, startLoad, type LoadingProgressManager } from './progress';
 import { LiquidStage, logoBox, PALETTES } from './liquid';
@@ -76,7 +77,7 @@ export class PageTransitions {
   private load: LoadingProgressManager | null = null;
   private routed = false;
   private covered: Promise<void> = Promise.resolve();
-  private reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+  private reduce = calm();
   private stage: LiquidStage | null = null;
   private making: Promise<void> | null = null;
   /** The sky the last transition left, and the one the next will pour into (baked ahead). */

@@ -10,6 +10,8 @@
    often while another window is in use.
    ════════════════════════════════════════ */
 
+import { isLite } from '@/lib/lite';
+
 const FRAME_MS = 1000 / 30;
 
 type Draw = (now: number) => void;
@@ -18,6 +20,8 @@ let raf = 0;
 let last = 0;
 
 function tick(now: number) {
+  // The light version (lib/lite.ts), if the page went over to it: everything stays as it was last drawn.
+  if (isLite()) { raf = 0; return; }
   raf = requestAnimationFrame(tick);
   // The slack absorbs the jitter of the screen's own clock.
   if (now - last < (document.hasFocus() ? FRAME_MS : FRAME_MS * 2) - 2) return;

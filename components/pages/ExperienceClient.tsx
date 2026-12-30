@@ -4,6 +4,7 @@ import StandardShell from '@/components/StandardShell';
 import SignOff from '@/components/SignOff';
 import AboutVoices from '@/components/about/AboutVoices';
 import { initExperience } from '@/lib/scripts/experience';
+import { calm } from '@/lib/lite';
 import SectionPill from '@/components/pages/showcase/launch/SectionPill';
 
 /* Experience - a hero with the headline numbers and jump links, then the
@@ -242,7 +243,7 @@ function useBubbles(ref: { current: HTMLUListElement | null }) {
   useEffect(() => {
     const ul = ref.current;
     if (!ul) return;
-    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const still = calm();
     const b = Array.from(ul.children as HTMLCollectionOf<HTMLElement>).map((el) => ({ el, r: 0, x: 0, y: 0, vx: 0, vy: 0, sp: 0 }));
     let W = 0, H = 0, raf = 0, last = 0, onScreen = false;
     let px = -9999, py = -9999;
@@ -283,16 +284,21 @@ function useBubbles(ref: { current: HTMLUListElement | null }) {
       if (o.y > H - o.r) { o.y = H - o.r; o.vy = -Math.abs(o.vy); }
     });
 
-    measure();
-    b.forEach((o) => {
-      o.x = o.r + Math.random() * Math.max(1, W - 2 * o.r);
-      o.y = o.r + Math.random() * Math.max(1, H - 2 * o.r);
-      const a = Math.random() * Math.PI * 2;
-      o.sp = 16 + Math.random() * 22;
-      o.vx = Math.cos(a) * o.sp; o.vy = Math.sin(a) * o.sp;
-    });
-    for (let k = 0; k < 80; k++) { collide(false); walls(); }
-    place();
+    let laid = 0;
+    const scatter = () => {
+      measure();
+      laid = W;
+      b.forEach((o) => {
+        o.x = o.r + Math.random() * Math.max(1, W - 2 * o.r);
+        o.y = o.r + Math.random() * Math.max(1, H - 2 * o.r);
+        const a = Math.random() * Math.PI * 2;
+        o.sp = 16 + Math.random() * 22;
+        o.vx = Math.cos(a) * o.sp; o.vy = Math.sin(a) * o.sp;
+      });
+      for (let k = 0; k < 80; k++) { collide(false); walls(); }
+      place();
+    };
+    scatter();
     ul.classList.add('is-live');
 
     const tick = (now: number) => {
@@ -320,7 +326,11 @@ function useBubbles(ref: { current: HTMLUListElement | null }) {
 
     const io = new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; wake(); });
     io.observe(ul);
-    const ro = new ResizeObserver(() => { measure(); collide(false); walls(); place(); });
+    const ro = new ResizeObserver(() => {
+      // Bubbles that stand still never spread out by themselves, so a new width lays them out again.
+      if (still && Math.abs(ul.clientWidth - laid) > 40) { scatter(); return; }
+      measure(); collide(false); walls(); place();
+    });
     ro.observe(ul);
     const move = (e: PointerEvent) => { const r = ul.getBoundingClientRect(); px = e.clientX - r.left; py = e.clientY - r.top; };
     const leave = () => { px = py = -9999; };

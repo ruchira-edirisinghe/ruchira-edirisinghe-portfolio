@@ -1,4 +1,5 @@
 'use client';
+import { calm } from '@/lib/lite';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import type { AnimationItem } from 'lottie-web';
 
@@ -17,7 +18,7 @@ export default function LottieArt({ name, fallback }: { name: string; fallback: 
   useEffect(() => {
     let anim: AnimationItem | undefined;
     let gone = false;
-    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const still = calm();
 
     Promise.all([
       import('lottie-web/build/player/lottie_light'),

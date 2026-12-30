@@ -1,4 +1,5 @@
 'use client';
+import { calm } from '@/lib/lite';
 import { useEffect, useRef } from 'react';
 
 /* The Contact page's astronaut, drawn as vector art so it stays crisp at any
@@ -55,7 +56,7 @@ export default function Astronaut({ className }: { className?: string }) {
     const still = window.matchMedia('(prefers-reduced-motion: reduce)');
     let onScreen = false;
     const sync = () => {
-      if (still.matches) {
+      if (calm()) {
         // A good resting frame: arm up mid-wave, trail fully drawn.
         svg.setCurrentTime(1.1);
         svg.pauseAnimations();

@@ -1,4 +1,5 @@
 'use client';
+import { calm } from '@/lib/lite';
 import { type CSSProperties, useCallback, useEffect, useRef, useState } from 'react';
 import { cardSrc } from '@/lib/cardSrc';
 import type { Shot } from '../types';
@@ -87,7 +88,7 @@ function Loop({ group, title, active, near }: { group: LoopGroup; title: string;
 
   // The clock: restarts whenever the screen changes, so a manual move gets a full turn.
   useEffect(() => {
-    if (!active || n < 3 || hold.away || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!active || n < 3 || hold.away || calm()) return;
     // While the lightbox is open the ring waits, checking again a turn later.
     const t = window.setTimeout(() => { if (document.body.classList.contains('modal-open')) setTick((x) => x + 1); else go(curRef.current + 1); }, TICK);
     return () => window.clearTimeout(t);

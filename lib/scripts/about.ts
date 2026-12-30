@@ -6,6 +6,7 @@
    carousel and the CV modal are React state (components/about, AboutClient).
    (faithful port of styles/about/about.js + about.html inline CV-modal script)
    ════════════════════════════════════════ */
+import { calm } from '@/lib/lite';
 import { initCursor } from './cursor';
 import { makeBag, makeDirtyClear } from './_util';
 import { initSpaceField3D } from './space-field';
@@ -345,7 +346,7 @@ export function initAbout(): () => void {
 
   /* ══════════ 7. REVEAL, CARD SPOTLIGHT, COUNT-UPS ══════════ */
   (function () {
-    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const still = calm();
 
     // Reveal: .ab-rv (and each bio paragraph, whose words then fade in) gets
     // .is-in the first time it's on screen.

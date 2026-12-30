@@ -3,6 +3,8 @@
 // themselves (cancel rAF loops, drop listeners, remove injected nodes) so they are
 // safe under React StrictMode double-invoke and route unmounts.
 
+import { calm } from '@/lib/lite';
+
 export interface Bag {
   /** addEventListener + auto-removal on dispose */
   on: (target: EventTarget, type: string, handler: any, opts?: any) => void;
@@ -19,9 +21,7 @@ export interface Bag {
  * be toggled while the tab is open (macOS and Windows both do it live), and a
  * value captured once would then be wrong for the rest of the session.
  */
-export const prefersReducedMotion = (): boolean =>
-  typeof window !== 'undefined' &&
-  (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false);
+export const prefersReducedMotion = calm;
 
 /**
  * `scrollIntoView` / `scrollTo` behaviour to use for a programmatic jump.

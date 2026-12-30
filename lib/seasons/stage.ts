@@ -7,6 +7,7 @@
    ════════════════════════════════════════ */
 
 import { onBeat } from '@/lib/scripts/beat';
+import { calm } from '@/lib/lite';
 
 export interface View {
   ctx: CanvasRenderingContext2D;
@@ -48,7 +49,7 @@ export function glowSprite(color: string, size = 64): HTMLCanvasElement {
 export function runStage(canvas: HTMLCanvasElement, scene: Scene): () => void {
   const ctx = canvas.getContext('2d');
   if (!ctx) return () => {};
-  const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const still = calm();
   const view: View = { ctx, w: 0, h: 0, small: false, still };
 
   const size = () => {
