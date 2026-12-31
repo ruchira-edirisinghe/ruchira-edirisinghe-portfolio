@@ -25,10 +25,14 @@
    ════════════════════════════════════════ */
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { calm, isLite } from '@/lib/lite';
 import { trackCritical } from '@/lib/cosmic/progress';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+
+/** The figures are packed (art/figures.mjs). */
+const figures = () => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 
 const D = Math.PI / 180;
 const { sin, cos, min, max } = Math;
@@ -282,7 +286,7 @@ const BEND_MAIN = /* glsl */ `
 const TRAIL = [new THREE.Color('#8cd2ff'), new THREE.Color('#c39bff'), new THREE.Color('#6dffb4'), new THREE.Color('#ffd27a')];
 
 async function buildAstronaut(st, base) {
-  const gltf = await new GLTFLoader().loadAsync(base + 'astronaut.glb');
+  const gltf = await figures().loadAsync(base + 'astronaut.glb');
   const model = gltf.scene;
   const u = { uKick: { value: 0 }, uStand: { value: 0 }, uNod: { value: 0 }, uTurn: { value: 0 } };
   model.traverse((n) => {
@@ -513,7 +517,7 @@ function burstIcons(st, world) {
 }
 
 async function buildPeek(st, base) {
-  const loader = new GLTFLoader();
+  const loader = figures();
   const [gltf, gloves] = await Promise.all([loader.loadAsync(base + 'astronaut-wave.glb'), loader.loadAsync(base + 'gloves.glb')]);
   const model = gltf.scene;
   // The five-fingered gloves go on in model space:
@@ -688,7 +692,7 @@ const RIM = ['#5ce0ff', '#bc6fff', '#ff6bd5', '#6dff8a', '#5ce0ff'].map((c) => n
 const CYAN = new THREE.Color('#5ce0ff'), VIOLET = new THREE.Color('#bc6fff'), WHITE = new THREE.Color('#ffffff');
 
 async function buildUfo(st, base) {
-  const gltf = await new GLTFLoader().loadAsync(base + 'ufo.glb');
+  const gltf = await figures().loadAsync(base + 'ufo.glb');
   const model = gltf.scene;
   const lights = [], ports = [];
   let rim = null, alien = null, emitter = null;
@@ -912,7 +916,7 @@ const DOTS = [[0.352, -0.165], [0.262, -0.183], [0.168, -0.203], [0.08, -0.222],
 const DOT_COLS = ['#3a8cff', '#e6457a', '#3ccf9a', '#f6b23c', '#7a6cff'].map((c) => new THREE.Color(c));
 
 async function buildDesk(st, base) {
-  const gltf = await new GLTFLoader().loadAsync(base + 'desk.glb');
+  const gltf = await figures().loadAsync(base + 'desk.glb');
   const model = gltf.scene;
   const u = { uArm: { value: 0 }, uWrist: { value: 0 }, uNod: { value: 0 }, uTurn: { value: 0 }, uLeg: { value: 0 } };
   model.traverse((n) => {

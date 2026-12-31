@@ -43,8 +43,8 @@ for await (const file of pages(OUT)) {
     // Browsers read line endings as \n before they check the hash.
     hashes.add(`'sha256-${createHash('sha256').update(body.replace(/\r\n?/g, '\n'), 'utf8').digest('base64')}'`);
   }
-  // The 3D world unpacks its models with a small WebAssembly decoder.
-  const wasm = path.relative(OUT, file) === 'index.html' ? " 'wasm-unsafe-eval'" : '';
+  // The 3D models, in the world and on the pages, are unpacked with a small WebAssembly decoder.
+  const wasm = " 'wasm-unsafe-eval'";
   const policy = `script-src 'self'${wasm} ${[...hashes].join(' ')}`.trim();
   const meta = `<meta http-equiv="Content-Security-Policy" ${MARK} content="${policy}"/>`;
   // Straight after the charset, so it's in force before the first script.
