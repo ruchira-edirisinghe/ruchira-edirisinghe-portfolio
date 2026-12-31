@@ -27,6 +27,8 @@ export interface Item { id: string; name: string; verb: string; at: T.Vector3; r
 export type Col = { x: number; z: number; r: number; h?: number } | { x: number; z: number; w: number; d: number; ry?: number; h?: number };
 export interface Shot { from: [number, number, number]; to: [number, number, number]; look: [number, number, number]; look2?: [number, number, number] }
 
+/** The next turn of the page, without the wait a timer adds. Pictures and clicks still get in between. */
+const line: (() => void)[] = [], post = new MessageChannel(); post.port1.onmessage = () => line.shift()?.(); const soon = () => new Promise<void>((f) => { line.push(f); post.port2.postMessage(0); });
 /** How far in front of a gate you land: enough for the camera to stand between you and it. */
 export const OUT = 6.8;
 /** How much room the suit takes, below and at the helmet. */
@@ -68,9 +70,9 @@ export class World {
 
   /** Called between the parts of a build: lets frames through, so a world can be made while another is played in. */
   async rest() {
-    if (performance.now() - this.since < (this.hurry && (!this.g.w || LITE.on) ? 40 : this.hurry ? 24 : this.g.veiled ? 18 : 4)) return;
+    const g = this.g; if (performance.now() - this.since < (this.hurry && (!g.w || LITE.on) ? 40 : this.hurry ? 24 : g.veiled ? 18 : 4)) return;
     while (!this.hurry && !this.g.free) await new Promise((f) => setTimeout(f, 200));
-    do { if (this.hurry) await new Promise((f) => setTimeout(f, 0)); else await new Promise<void>((f) => { const x = setTimeout(f, 400); requestAnimationFrame(() => { clearTimeout(x); setTimeout(f, 0); }); }); } while (this.g.urgent && this.g.urgent !== this.id);
+    do { if (this.hurry) await soon(); else await new Promise<void>((f) => { const x = setTimeout(f, 400); requestAnimationFrame(() => { clearTimeout(x); setTimeout(f, 0); }); }); } while (this.g.urgent && this.g.urgent !== this.id);
     // on show, the next piece waits until the card has caught up with the last one, or the picture would wait with it
     if (!this.hurry && !this.g.veiled) { const gl = this.g.r.getContext() as WebGL2RenderingContext, s = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); if (s) { for (let i = 0; i < 60; i++) { await new Promise<void>((f) => requestAnimationFrame(() => setTimeout(f, 0))); if (i > 0 && gl.getSyncParameter(s, gl.SYNC_STATUS) === gl.SIGNALED) break; } gl.deleteSync(s); } }
     own(this.id); this.since = performance.now();

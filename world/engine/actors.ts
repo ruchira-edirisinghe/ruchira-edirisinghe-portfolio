@@ -38,7 +38,7 @@ export class Actor {
     });
     if (human) { this.bones.Head = this.bones.head; this.bones.Neck = this.bones.chest; this.root.traverse((o) => { if (o.name === 'helmet') this.helmet = o; if ((o as T.Mesh).morphTargetInfluences?.length) this.moods.push(o as T.Mesh); }); }
     const all = [...clips, ...(mv?.animations ?? [])]; if (all.length) { this.mixer = new T.AnimationMixer(root); const names = new Set<string>(); root.traverse((o) => names.add(o.name)); for (const c of all) this.acts[c.name] ??= this.mixer.clipAction(c.tracks.every((t) => names.has(t.name.slice(0, t.name.lastIndexOf('.')))) ? c : new T.AnimationClip(c.name, c.duration, c.tracks.filter((t) => names.has(t.name.slice(0, t.name.lastIndexOf('.')))))); this.play(this.s.idle ?? (this.acts.Idle ? 'Idle' : all[0].name)); this.mixer.update(Math.random() * 6); }
-    this.root.updateMatrixWorld(true); this.root.traverse((o: any) => { if (!o.isSkinnedMesh) return; const u = o.geometry.userData; if (!u.reach) { o.computeBoundingSphere(); u.reach = o.boundingSphere.clone(); u.reach.radius *= 1.5; } o.boundingSphere = u.reach.clone(); o.frustumCulled = true; });
+    this.root.updateMatrixWorld(true); this.root.traverse((o: any) => { if (!o.isSkinnedMesh) return; const u = o.geometry.userData; if (!u.reach) { /* every sixth point is plenty for a reach with this much room in it */ const b = new T.Box3(), v = new T.Vector3(); for (let i = 0; i < o.geometry.attributes.position.count; i += 6) b.expandByPoint(o.getVertexPosition(i, v)); u.reach = b.getBoundingSphere(new T.Sphere()); u.reach.radius *= 1.5; } o.boundingSphere = u.reach.clone(); o.frustumCulled = true; });
     this.pet = !all.length; this.ready = true; this.yes(this); return this;
   }
   play(n: string, fade = .25, once = false) {

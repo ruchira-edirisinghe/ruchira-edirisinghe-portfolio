@@ -142,7 +142,7 @@ export class Kit {
     return this.add(m, scaleUV(new T.TubeGeometry(new T.CatmullRomCurve3(pts.map((p) => new T.Vector3(...p))), seg, r, rs), 6, 1), mat4(0, 0, 0));
   }
   /** The same as flush, with a rest between materials. */
-  async settle(rest: () => Promise<void>) { const all: [T.Material, T.BufferGeometry[]][][] = [], paint: [T.Material, T.BufferGeometry[]][] = []; for (const p of this.parts) if (plain(p[0])) paint.push(p); else all.push([p]); if (paint.length) all.push(paint); for (const p of all) { this.parts = new Map(p); this.flush(); await rest(); } this.parts.clear(); }
+  async settle(rest: () => Promise<void>) { const all: [T.Material, T.BufferGeometry[]][][] = [], paint: T.BufferGeometry[] = []; for (const p of [...this.parts]) if (plain(p[0])) { for (const g of p[1]) { await rest(); paint.push(dip(g, p[0])); } } else all.push([p]); if (paint.length) all.push([[painted(), paint]]); for (const p of all) { this.parts = new Map(p); this.flush(); await rest(); } this.parts.clear(); }
   flush(cast = true, receive = true) {
     const out: T.Mesh[] = [];
     // whatever is only painted goes into one shape, each piece with its own paint
