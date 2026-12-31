@@ -217,6 +217,8 @@ export function textCanvas(lines: (string | Line)[], o: { w?: number; h?: number
     let s = l.s ?? 64; const font = () => { x.font = `${l.w ?? 600} ${s}px ${l.f ?? 'Montserrat'}, 'Gemunu', sans-serif`; };
     font();
     if (l.s && l.f) for (let i = 0, a = 0; i < 6 && s > 12 && (a = x.measureText(l.t).width) > w - pad * 2; i++) { s = Math.max(12, Math.floor(s * (w - pad * 2) / a)); font(); }
+    // most lines fit as they are, and measuring is slow
+    if (!l.t.startsWith(' ') && x.measureText(l.t).width <= w - pad * 2) { rows.push({ t: l.t, l, s }); continue; }
     let cur = '';
     for (const word of l.t.split(' ')) { const n = cur ? cur + ' ' + word : word; if (x.measureText(n).width > w - pad * 2 && cur) { rows.push({ t: cur, l, s }); cur = word; } else cur = n; }
     rows.push({ t: cur, l, s });
