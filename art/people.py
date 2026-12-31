@@ -112,13 +112,13 @@ class Piece:
         fs = [(i * sub + j, ((i + 1) % seg) * sub + j, ((i + 1) % seg) * sub + (j + 1) % sub, i * sub + (j + 1) % sub) for i in range(seg) for j in range(sub)]
         self.add(vs, fs, [col] * 4, bone, mat)
 
-    def rod(self, pts, r, c, bone, seg=8, mat="soft"):
-        """A round line through points; r may be a list."""
+    def rod(self, pts, r, c, bone, seg=8, mat="soft", ring=None):
+        """A round line through points; r may be a list. A closed ring gives the way its hole faces, so that it never twists and its ends meet."""
         P = [Vector(p) for p in pts]
         rr = r if isinstance(r, (list, tuple)) else [r] * len(P)
-        vs, up = [], Vector((.31, .2, .93)).normalized()
+        vs, up, n = [], Vector(ring or (.31, .2, .93)).normalized(), len(P) - 1
         for i, p in enumerate(P):
-            d = (P[min(i + 1, len(P) - 1)] - P[max(i - 1, 0)]).normalized()
+            d = (P[1 if ring and i == n else min(i + 1, n)] - P[n - 1 if ring and i == 0 else max(i - 1, 0)]).normalized()
             s = d.cross(up).normalized()
             t = s.cross(d)
             vs += [p + (s * math.cos(TAU * k / seg) + t * math.sin(TAU * k / seg)) * rr[i] for k in range(seg)]
@@ -556,7 +556,8 @@ def helmet(p, white="f4f3ef", accent="ff7a1f", dark="2a2d36"):
 
     def on(phi, k, grow=1.0, pw=2.15):
         """phi goes round the opening; k is 0 at its middle, 1 at the rim and 2 at the back of the head."""
-        rim = .98 - .1 * abs(math.sin(phi)) ** 2 - (.06 if math.sin(phi) > 0 else 0)
+        up = min(1, max(0, (math.sin(phi) + .6) / 1.2))   # lower at the brow, without a step at the sides
+        rim = .98 - .1 * abs(math.sin(phi)) ** 2 - .06 * up * up * (3 - 2 * up)
         th = rim * k if k <= 1 else rim + (math.pi - rim) * (k - 1)
         d = Vector((math.sin(th) * math.cos(phi), -math.cos(th), math.sin(th) * math.sin(phi) - .02))
         q = sum(abs(d[i] / R[i]) ** pw for i in range(3)) ** (-1 / pw) * grow
@@ -573,8 +574,8 @@ def helmet(p, white="f4f3ef", accent="ff7a1f", dark="2a2d36"):
         p.add(vs, fs, lambda i, f, v: [shade(rgb(bottom) if bottom and v[k].z < 1.2 else col, .9 + .1 * min(1, max(0, (v[k].z - 1.1) / 1.3))) for k in f], "head", mat)
     skin_(1, 2, M, 1, white, "soft", bottom=dark)
     skin_(1, 1.9, 10, .95, "4a4e5a", "soft", flip=True)
-    p.rod([on(TAU * i / 48, 1, .99) for i in range(49)], .05, accent, "head", 10)
-    p.rod([on(TAU * i / 48, 1.09, 1.0) for i in range(49)], .03, "8c919b", "head", 8)
+    p.rod([on(TAU * i / 48, 1, .99) for i in range(49)], .05, accent, "head", 10, ring=(0, 1, 0))
+    p.rod([on(TAU * i / 48, 1.09, 1.0) for i in range(49)], .03, "8c919b", "head", 8, ring=(0, 1, 0))
     skin_(0.001, 1, 10, 1.0, "ffffff", "visor")
     for s in (-1, 1):
         p.rings([(s * .68, 0, 1.7, .17, .17), (s * .74, 0, 1.7, .19, .19), (s * .79, 0, 1.7, .15, .15)], "8c919b", "head", 18, axis="x")
