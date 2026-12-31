@@ -7,7 +7,7 @@ import { own, spawnModel, surface, texture } from './assets';
 import { Mirror } from './water';
 import { wormhole } from './portal';
 import { bakeSky, hdrSky, starField, type Hdr, type SkySpec } from './sky';
-import type { Ride } from './ride';
+import type { Board, Ride } from './ride';
 import type { Skin } from './decks';
 import type { Ramp, Rail, Ring } from './tricks';
 import { Physics, type Shape } from './physics';
@@ -27,6 +27,8 @@ export interface Item { id: string; name: string; verb: string; at: T.Vector3; r
 export type Col = { x: number; z: number; r: number; h?: number } | { x: number; z: number; w: number; d: number; ry?: number; h?: number };
 export interface Shot { from: [number, number, number]; to: [number, number, number]; look: [number, number, number]; look2?: [number, number, number] }
 
+/** The next turn of the page, without the wait a timer adds. Pictures and clicks still get in between. */
+const line: (() => void)[] = [], post = new MessageChannel(); post.port1.onmessage = () => line.shift()?.(); const soon = () => new Promise<void>((f) => { line.push(f); post.port2.postMessage(0); });
 /** How far in front of a gate you land: enough for the camera to stand between you and it. */
 export const OUT = 6.8;
 /** How much room the suit takes, below and at the helmet. */
@@ -60,7 +62,7 @@ const shrink = (() => { const m = new T.ShaderMaterial({ depthTest: false, depth
 /** Everything one dimension owns: its scenery, people, colliders and things to do. */
 export class World {
   root = new T.Group(); kit = new Kit(this.root); actors: Actor[] = []; items: Item[] = []; cols: Col[] = []; /** Solid things that move by themselves and are not people. */ bodies: Body[] = []; tick: ((dt: number, t: number) => void)[] = [];
-  /** What there is to ride here. */ ride?: Ride; /** Which board it is, where there are wheels or none at all. */ deck?: Skin; ramps: Ramp[] = []; rails: Rail[] = []; rings: Ring[] = []; /** Its picture from above, once taken. */ aerial?: HTMLCanvasElement; mirror?: Mirror; ground: (x: number, z: number) => number = () => 0; bound: (p: T.Vector3) => void = () => {};
+  /** What there is to ride here. */ ride?: Ride; /** The same, made ahead for the first visit. */ board?: Board; /** Which board it is, where there are wheels or none at all. */ deck?: Skin; ramps: Ramp[] = []; rails: Rail[] = []; rings: Ring[] = []; /** Its picture from above, once taken. */ aerial?: HTMLCanvasElement; mirror?: Mirror; ground: (x: number, z: number) => number = () => 0; bound: (p: T.Vector3) => void = () => {};
   spawn = { x: 0, z: 0, yaw: Math.PI }; cam: { dist: number; h: number; pitch: number; fov: number; /** How far the camera climbs over the visitor's head when it looks up at the sky. */ up?: number } = { dist: 4.8, h: 1.5, pitch: .12, fov: 58 }; shots: Shot[] = []; gate?: { x: number; z: number; yaw: number }; mood: Mood = { music: 'station' }; air?: Air; tone: Look = {}; phys!: Physics; stepOn: (x: number, z: number) => Step | undefined = () => undefined; plan: Plan = { r: 22 }; /** Where the camera starts on arrival: how far behind, above and beside. */ crane: [number, number, number] = [20, 11, 5];
   sun?: T.DirectionalLight; fog?: T.FogExp2; env = 1; exposure = 1; sat = 0; bloom = 1; gravity = 1; bg?: T.Texture; envTex?: T.Texture; envRT?: T.WebGLRenderTarget; /** The first world opens without waiting for the physics engine to arrive. */ late = false; far = 1600; arrivals: Record<string, { x: number; z: number; yaw: number }> = {}; loads: Promise<unknown>[] = []; sky?: T.WebGLRenderTarget;
   /** The true outline of the scenery, on top of `cols`. */ hard?: Hard; lamps?: Lamps; sift?: Sift; baked?: Baked; lean?: Lean; /** Round rooms that can only be seen from some places. What stands in one, or is marked with its name, is left out from everywhere else. */ rooms: Record<string, { x: number; z: number; r: number; sees: (eye: T.Vector3) => boolean }> = {}; /** Trees, which turn into pictures of themselves far away. */ grove = new Grove(this); hurry = true; private since = 0;
@@ -68,9 +70,9 @@ export class World {
 
   /** Called between the parts of a build: lets frames through, so a world can be made while another is played in. */
   async rest() {
-    if (performance.now() - this.since < (this.hurry && (!this.g.w || LITE.on) ? 40 : this.hurry ? 24 : this.g.veiled ? 18 : 4)) return;
+    const g = this.g; if (performance.now() - this.since < (this.hurry && (!g.w || LITE.on) ? 40 : this.hurry ? 24 : g.veiled ? 18 : 4)) return;
     while (!this.hurry && !this.g.free) await new Promise((f) => setTimeout(f, 200));
-    do { if (this.hurry) await new Promise((f) => setTimeout(f, 0)); else await new Promise<void>((f) => { const x = setTimeout(f, 400); requestAnimationFrame(() => { clearTimeout(x); setTimeout(f, 0); }); }); } while (this.g.urgent && this.g.urgent !== this.id);
+    do { if (this.hurry) await soon(); else await new Promise<void>((f) => { const x = setTimeout(f, 400); requestAnimationFrame(() => { clearTimeout(x); setTimeout(f, 0); }); }); } while (this.g.urgent && this.g.urgent !== this.id);
     // on show, the next piece waits until the card has caught up with the last one, or the picture would wait with it
     if (!this.hurry && !this.g.veiled) { const gl = this.g.r.getContext() as WebGL2RenderingContext, s = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); if (s) { for (let i = 0; i < 60; i++) { await new Promise<void>((f) => requestAnimationFrame(() => setTimeout(f, 0))); if (i > 0 && gl.getSyncParameter(s, gl.SYNC_STATUS) === gl.SIGNALED) break; } gl.deleteSync(s); } }
     own(this.id); this.since = performance.now();

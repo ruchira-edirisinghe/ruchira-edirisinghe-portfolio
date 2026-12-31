@@ -65,8 +65,10 @@ export class Baked {
     if (map && map.width !== size) { map.depthTexture?.dispose(); map.dispose(); map = null; } l.shadow.map = map ??= shade(size); l.shadow.mapSize.set(size, size); l.shadow.radius = size / (e * 2) * .09; const c = l.shadow.camera; c.left = c.bottom = -e; c.right = c.top = e; c.near = 1; c.far = 320; c.updateProjectionMatrix();
     l.target.position.set(at[0], 0, at[1]); l.position.copy(l.target.position).addScaledVector(s.userData.dir, 170); l.updateMatrixWorld(); l.target.updateMatrixWorld();
     const masks = this.still.map((o) => o.layers.mask); this.moving.forEach((o) => (o.castShadow = false)); this.still.forEach((o) => { o.castShadow = on; o.layers.enable(0); }); w.root.updateMatrixWorld(true);
+    // only shadows are wanted: the sky, sparks and flames are there from every side, and would be drawn into a picture nobody sees, with shaders made for nothing else
+    const back = g.scene.background, idle: [T.Object3D, number][] = []; g.scene.background = null; g.scene.traverse((o: any) => { if ((o.isMesh || o.isPoints || o.isLine || o.isSprite) && !o.frustumCulled && !o.castShadow && o.layers.mask) { idle.push([o, o.layers.mask]); o.layers.mask = 0; } });
     const sm = r.shadowMap, was = r.getRenderTarget(), auto = sm.autoUpdate; sm.autoUpdate = true; l.shadow.needsUpdate = true; s.shadow.needsUpdate = fresh; s.shadow.autoUpdate = false; r.setRenderTarget(POST); FULL.on = true; r.render(g.scene, ALL); FULL.on = false; s.shadow.autoUpdate = true; sm.autoUpdate = auto; r.setRenderTarget(was); map = l.shadow.map as T.WebGLRenderTarget;
-    this.moving.forEach((o) => (o.castShadow = true)); this.still.forEach((o, i) => { o.castShadow = !on; o.layers.mask = masks[i]; }); this.again = 0; this.ready = true;
+    g.scene.background = back; for (const [o, m] of idle) o.layers.mask = m; this.moving.forEach((o) => (o.castShadow = true)); this.still.forEach((o, i) => { o.castShadow = !on; o.layers.mask = masks[i]; }); this.again = 0; this.ready = true;
   }
   /** Hands the map on to the next world. */
   leave() { this.light.shadow.map = NONE; this.ready = false; }

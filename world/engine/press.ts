@@ -36,7 +36,7 @@ type Packed = { source: T.Source<any>; mips: T.CompressedTextureMipmap[]; format
 const done = new WeakMap<object, Promise<Packed | null>>(), quad = new T.PlaneGeometry(2, 2), cam = new T.Camera(); let looks: [T.RawShaderMaterial, T.RawShaderMaterial] | undefined;
 const look = (f: string) => Object.assign(new T.RawShaderMaterial({ glslVersion: T.GLSL3, vertexShader: 'in vec3 position;void main(){gl_Position=vec4(position,1.);}', fragmentShader: f, uniforms: { t: { value: null }, from: { value: new Array(13).fill(0) }, lod: { value: 0 }, srgb: { value: false } }, depthTest: false, depthWrite: false, blending: T.NoBlending }), { /* the light version adds to every shader, which is not for this one */ onBeforeCompile() {} });
 /** Whether this card can read what is made here. */
-const can = (r: T.WebGLRenderer) => r.extensions.has('EXT_texture_compression_bptc') && r.extensions.has('EXT_texture_compression_rgtc');
+export const can = (r: T.WebGLRenderer) => r.extensions.has('EXT_texture_compression_bptc') && r.extensions.has('EXT_texture_compression_rgtc');
 /** What things are made of, and only where it is marked as that (`userData.press`): posters, photographs, logos and writing are looked at closely and stay as they are. */
 const fits = (t: any) => t.userData.press && !t.isCompressedTexture && t.generateMipmaps && t.format === T.RGBAFormat && t.type === T.UnsignedByteType && !t.premultiplyAlpha && t.image?.width * t.image?.height >= 65536 && t.image.width % 4 === 0 && t.image.height % 4 === 0;
 /** Puts the packed picture in the place of the plain one, in copies made of it later too. */
@@ -49,7 +49,7 @@ async function pack(r: T.WebGLRenderer, t: T.Texture, relief: boolean): Promise<
   const m = looks[relief ? 1 : 0], q = new T.Mesh(quad, m), was = r.getRenderTarget(), auto = r.autoClear, u = m.uniforms; q.frustumCulled = false; u.t.value = raw; u.srgb.value = t.colorSpace === T.SRGBColorSpace; for (let i = 0; i < 13; i++) u.from.value[i] = from[i] ?? 0;
   r.autoClear = false; for (let i = 0; i < n; i++) { const [a, b] = size(i); rt.viewport.set(0, from[i], Math.ceil(a / 4), Math.ceil(b / 4)); u.lod.value = i; r.setRenderTarget(rt); r.render(q, cam); } r.autoClear = auto; r.setRenderTarget(was); u.t.value = null;
   try {
-    const all = new Uint32Array(W * H * 4); await r.readRenderTargetPixelsAsync(rt, 0, 0, W, H, all);
+    const all = new Uint32Array(W * H * 4); /* whole numbers in four channels can always be read back; asking the card whether they can would hold everything up */ const can = r.capabilities, ask = [can.textureFormatReadable, can.textureTypeReadable] as const; can.textureFormatReadable = can.textureTypeReadable = () => true; const read = r.readRenderTargetPixelsAsync(rt, 0, 0, W, H, all); [can.textureFormatReadable, can.textureTypeReadable] = ask; await read;
     const mips = from.map((y, i) => { const [a, b] = size(i), bw = Math.ceil(a / 4), bh = Math.ceil(b / 4), d = new Uint32Array(bw * bh * 4); for (let j = 0; j < bh; j++) d.set(all.subarray((y + j) * W * 4, (y + j) * W * 4 + bw * 4), j * bw * 4); return { data: new Uint8Array(d.buffer), width: a, height: b }; });
     if (!mips[0].data.some((v) => v)) return null;
     return { source: new T.Source({ width: w, height: h }), mips: mips as unknown as T.CompressedTextureMipmap[], format: relief ? T.RED_GREEN_RGTC2_Format : T.RGBA_BPTC_Format };

@@ -142,7 +142,7 @@ export class Kit {
     return this.add(m, scaleUV(new T.TubeGeometry(new T.CatmullRomCurve3(pts.map((p) => new T.Vector3(...p))), seg, r, rs), 6, 1), mat4(0, 0, 0));
   }
   /** The same as flush, with a rest between materials. */
-  async settle(rest: () => Promise<void>) { const all: [T.Material, T.BufferGeometry[]][][] = [], paint: [T.Material, T.BufferGeometry[]][] = []; for (const p of this.parts) if (plain(p[0])) paint.push(p); else all.push([p]); if (paint.length) all.push(paint); for (const p of all) { this.parts = new Map(p); this.flush(); await rest(); } this.parts.clear(); }
+  async settle(rest: () => Promise<void>) { const all: [T.Material, T.BufferGeometry[]][][] = [], paint: T.BufferGeometry[] = []; for (const p of [...this.parts]) if (plain(p[0])) { for (const g of p[1]) { await rest(); paint.push(dip(g, p[0])); } } else all.push([p]); if (paint.length) all.push([[painted(), paint]]); for (const p of all) { this.parts = new Map(p); this.flush(); await rest(); } this.parts.clear(); }
   flush(cast = true, receive = true) {
     const out: T.Mesh[] = [];
     // whatever is only painted goes into one shape, each piece with its own paint
@@ -217,6 +217,8 @@ export function textCanvas(lines: (string | Line)[], o: { w?: number; h?: number
     let s = l.s ?? 64; const font = () => { x.font = `${l.w ?? 600} ${s}px ${l.f ?? 'Montserrat'}, 'Gemunu', sans-serif`; };
     font();
     if (l.s && l.f) for (let i = 0, a = 0; i < 6 && s > 12 && (a = x.measureText(l.t).width) > w - pad * 2; i++) { s = Math.max(12, Math.floor(s * (w - pad * 2) / a)); font(); }
+    // most lines fit as they are, and measuring is slow
+    if (!l.t.startsWith(' ') && x.measureText(l.t).width <= w - pad * 2) { rows.push({ t: l.t, l, s }); continue; }
     let cur = '';
     for (const word of l.t.split(' ')) { const n = cur ? cur + ' ' + word : word; if (x.measureText(n).width > w - pad * 2 && cur) { rows.push({ t: cur, l, s }); cur = word; } else cur = n; }
     rows.push({ t: cur, l, s });
