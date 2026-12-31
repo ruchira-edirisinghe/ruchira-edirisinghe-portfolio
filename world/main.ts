@@ -51,6 +51,8 @@ async function boot() {
   // Only a link that says go leads straight to a place. It is taken out of the address at once, so that whoever comes back later starts at the beginning.
   let g!: Game, ui!: UI; const at = q.has('go') ? q.get('at') ?? '' : '', [w, stop] = at.split('/');
   if (q.has('at') || q.has('go')) try { const u = new URL(location.href); u.searchParams.delete('at'); u.searchParams.delete('go'); history.replaceState(null, '', u); } catch { /* sandboxed */ }
+  // (a quality that does not exist is no quality)
+  if (q.has('q') && !['lite', 'low', 'medium', 'high'].includes(q.get('q')!)) q.delete('q');
   const first = WORLDS.find((d) => d.id === w) ?? WORLDS[0]; html.classList.toggle('lite', decide(q.get('q'))); if (!html.classList.contains('lite')) html.dataset.lite = 'no'; early(first.id, true); void first.load();
   const world = (async () => {
     const data: Promise<Data> = fetch(marked('/world/data.json')).then((r) => r.json());
