@@ -6,7 +6,7 @@ const quad = 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0
 const DEPTH = `uniform highp sampler2D dep;uniform mat4 iP,iV;uniform vec3 eye;
 vec3 wAt(vec2 u,float d){vec4 p=iP*vec4(u*2.-1.,d*2.-1.,1.);p.xyz/=p.w;return (iV*vec4(p.xyz,1.)).xyz;}`;
 
-export interface Air { color: string; density: number; sun?: number; g?: number; height?: number; base?: number; lamps?: number; far?: number }
+export interface Air { color: string; density: number; sun?: number; g?: number; height?: number; base?: number; lamps?: number; far?: number; /** How much of the sun in it the light version shows, which cannot tell where it is stopped. */ lite?: number }
 
 /** Stands in for a shadow map where there is no sun. */
 const blank = new T.DepthTexture(1, 1, T.UnsignedIntType); blank.compareFunction = T.LessEqualCompare; blank.minFilter = blank.magFilter = T.LinearFilter; blank.needsUpdate = true;

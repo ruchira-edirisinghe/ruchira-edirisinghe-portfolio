@@ -1,6 +1,7 @@
 import * as T from 'three';
 import type { World } from '../engine/world';
 import type { Game } from '../engine/game';
+import { LITE } from '../engine/lite';
 import { NIGHTS } from '../engine/scope';
 import { beam, motes, scatter } from '../engine/fx';
 import { clamp, glow, Kit, lerp, mat4, panels, rnd, smooth, std, TAU } from '../engine/kit';
@@ -30,7 +31,7 @@ export async function plains(w: World, g: Game, m: { rock: T.Material; steel: T.
 
   /* the crater */
   await w.rest(); { const [cx, cz] = CRATER, [ix, iz] = IN, mx = cx + iz * 4.2, mz = cz - ix * 4.2, y = w.ground(mx, mz), hot = std({ color: '#2a2226', roughness: .5, metalness: .5, emissive: '#7dffb0', emissiveIntensity: .1 }); k.geo(hot, chunk(5, { sub: 5, u: .6 }), mx, y + .75, mz, .6, .3, 0, [1.7, 1.35, 1.6]); w.circle(mx, mz, 1.7, y + 2.4); const L = w.point('#7dffb0', 60, mx - 1.6, y + 1.7, mz - 1, 15); w.tick.push((_, t) => { L.intensity = 52 + Math.sin(t * 1.4) * 18; });
-    crystals(w, g, [[-1.15, 6.4, 1.5, 0], [-.35, 7, 1.1, 4], [.55, 6.7, 1.7, 7], [2.5, 6.6, 1.25, 12], [1.35, 7.2, .9, 9]].map(([a, d, s, n]) => { const b = Math.atan2(iz, -ix) + a; return [cx + Math.sin(b) * d, cz + Math.cos(b) * d, s, n] as [number, number, number, number]; }), std({ color: '#7de8c0', roughness: .12, emissive: '#25c98a', emissiveIntensity: .75, flatShading: true }, { bump: .1 }), { id: 'shard', name: 'Star glass', light: '#7dffb0' }); w.root.add(motes({ n: 90, box: [13, 5, 13], at: [cx, w.ground(cx, cz) + .3, cz], color: '#8dffc0', size: .06, speed: [.05, .35, 0], k: 2.2, sway: .3 }));
+    crystals(w, g, [[-1.15, 6.4, 1.5, 0], [-.35, 7, 1.1, 4], [.55, 6.7, 1.7, 7], [2.5, 6.6, 1.25, 12], [1.35, 7.2, .9, 9]].map(([a, d, s, n]) => { const b = Math.atan2(iz, -ix) + a; return [cx + Math.sin(b) * d, cz + Math.cos(b) * d, s, n] as [number, number, number, number]; }), std({ color: '#7de8c0', roughness: .12, emissive: '#25c98a', emissiveIntensity: LITE.on ? .3 : .75, flatShading: true }, { bump: .1 }), { id: 'shard', name: 'Star glass', light: '#7dffb0' }); w.root.add(motes({ n: 90, box: [13, 5, 13], at: [cx, w.ground(cx, cz) + .3, cz], color: '#8dffc0', size: .06, speed: [.05, .35, 0], k: 2.2, sway: .3 }));
     const ry = Math.atan2(ix, iz), up = ramp(w, cx - ix * 14.2, cz - iz * 14.2, ry, Y, { w: 3.6, L: 5, h: 1.6, base: -.9 }), [hx, hz] = up.at(0, 9.2); halo(w, hx, up.y + 3.6, hz, ry, '#7dffb0', { r: 1.8, posts: steel }); }
 
   /* a rocket that goes up, and comes home */
