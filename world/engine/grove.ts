@@ -51,6 +51,8 @@ export class Grove {
       }` }); m.uniforms.s.value = this.atlas!.texture;
     const o = (this.cards = new T.Mesh(g, m)); o.frustumCulled = false; o.layers.enable(1); this.w.root.add(o); this.trees.filter((t) => t.n).forEach((t, i) => (t.first = i));
   }
+  /** Has the shaders for its pictures made ahead: a picture is not the screen, so they are others than those the trees are drawn with. */
+  warm(r: T.WebGLRenderer, compile: (o: T.Object3D) => void) { if (!this.trees.length) return; const was = r.getRenderTarget(), a = new T.WebGLRenderTarget(1, 1, { type: T.HalfFloatType }), b = new T.WebGLRenderTarget(1, 1, { depthBuffer: false }); if (LITE.on) { r.setRenderTarget(a); for (const q of new Set(this.trees.map((t) => t.parts[0].parent!))) compile(q); } r.setRenderTarget(b); r.compile(flat, HALF); r.setRenderTarget(was); a.dispose(); b.dispose(); }
   tick(g: Game) {
     const on = g.opt.cards; if (!this.trees.length) return; if (!this.done) { if (!on || g.mode === 'dive' || g.frames < 20) return; if (!this.atlas) this.plan(g); if (!this.done) this.take(g); return; } if (!this.cards) return;
     for (let k = Math.ceil(this.trees.length / 6); k > 0; k--) { this.i = (this.i + 1) % this.trees.length; const t = this.trees[this.i]; if (!t.n) continue; const d = Math.hypot(g.cam.position.x - t.c.x, g.cam.position.z - t.c.z), away = on && d > t.far + (t.away ? -2 : 2); if (away !== t.away) this.turn(t, away); }

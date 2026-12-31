@@ -239,7 +239,7 @@ export class Game {
   /** Gets on the board this world has, or off it. */
   ride(on: boolean, quiet = false) { const b = this.board; if (!b || b.on === on) return; b.mount(on, quiet); if (!on) b.wide = 0; this.ui.riding(this.w.ride, on); }
   /** Brings out the board, if this world is one to ride in. */
-  equip() { this.board?.dispose(); this.board = undefined; if (this.w.ride) { const w = this.w, b = (this.board = new Board(this, w.ride!, w.deck)); if (w.ride === 'wheels') { const s = w.spawn; b.park(s.x + Math.cos(s.yaw) * 1.7 + Math.sin(s.yaw) * 1.2, s.z - Math.sin(s.yaw) * 1.7 + Math.cos(s.yaw) * 1.2, s.yaw); this.ui?.riding(w.ride, false); } else this.ride(true, true); } else this.ui?.riding(undefined, false); }
+  equip() { this.board?.dispose(); this.board = undefined; if (this.w.ride) { const w = this.w, b = (this.board = (w.board ?? new Board(this, w.ride!, w.deck)).settle()); w.board = undefined; if (w.ride === 'wheels') { const s = w.spawn; b.park(s.x + Math.cos(s.yaw) * 1.7 + Math.sin(s.yaw) * 1.2, s.z - Math.sin(s.yaw) * 1.7 + Math.cos(s.yaw) * 1.2, s.yaw); this.ui?.riding(w.ride, false); } else this.ride(true, true); } else this.ui?.riding(undefined, false); }
   private scope?: Scope;
   /** Somebody is walking up to a telescope at `p`: its sky is made ready. */
   nearScope(p: { x: number; z: number }, night: Night) { let seen = false; return () => { if (!seen && this.mode === 'play' && Math.hypot(this.player.pos.x - p.x, this.player.pos.z - p.z) < 7) { seen = true; (this.scope ??= new Scope(this)).ready(night); } }; }

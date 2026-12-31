@@ -7,7 +7,7 @@ import { own, spawnModel, surface, texture } from './assets';
 import { Mirror } from './water';
 import { wormhole } from './portal';
 import { bakeSky, hdrSky, starField, type Hdr, type SkySpec } from './sky';
-import type { Ride } from './ride';
+import type { Board, Ride } from './ride';
 import type { Skin } from './decks';
 import type { Ramp, Rail, Ring } from './tricks';
 import { Physics, type Shape } from './physics';
@@ -62,7 +62,7 @@ const shrink = (() => { const m = new T.ShaderMaterial({ depthTest: false, depth
 /** Everything one dimension owns: its scenery, people, colliders and things to do. */
 export class World {
   root = new T.Group(); kit = new Kit(this.root); actors: Actor[] = []; items: Item[] = []; cols: Col[] = []; /** Solid things that move by themselves and are not people. */ bodies: Body[] = []; tick: ((dt: number, t: number) => void)[] = [];
-  /** What there is to ride here. */ ride?: Ride; /** Which board it is, where there are wheels or none at all. */ deck?: Skin; ramps: Ramp[] = []; rails: Rail[] = []; rings: Ring[] = []; /** Its picture from above, once taken. */ aerial?: HTMLCanvasElement; mirror?: Mirror; ground: (x: number, z: number) => number = () => 0; bound: (p: T.Vector3) => void = () => {};
+  /** What there is to ride here. */ ride?: Ride; /** The same, made ahead for the first visit. */ board?: Board; /** Which board it is, where there are wheels or none at all. */ deck?: Skin; ramps: Ramp[] = []; rails: Rail[] = []; rings: Ring[] = []; /** Its picture from above, once taken. */ aerial?: HTMLCanvasElement; mirror?: Mirror; ground: (x: number, z: number) => number = () => 0; bound: (p: T.Vector3) => void = () => {};
   spawn = { x: 0, z: 0, yaw: Math.PI }; cam: { dist: number; h: number; pitch: number; fov: number; /** How far the camera climbs over the visitor's head when it looks up at the sky. */ up?: number } = { dist: 4.8, h: 1.5, pitch: .12, fov: 58 }; shots: Shot[] = []; gate?: { x: number; z: number; yaw: number }; mood: Mood = { music: 'station' }; air?: Air; tone: Look = {}; phys!: Physics; stepOn: (x: number, z: number) => Step | undefined = () => undefined; plan: Plan = { r: 22 }; /** Where the camera starts on arrival: how far behind, above and beside. */ crane: [number, number, number] = [20, 11, 5];
   sun?: T.DirectionalLight; fog?: T.FogExp2; env = 1; exposure = 1; sat = 0; bloom = 1; gravity = 1; bg?: T.Texture; envTex?: T.Texture; envRT?: T.WebGLRenderTarget; /** The first world opens without waiting for the physics engine to arrive. */ late = false; far = 1600; arrivals: Record<string, { x: number; z: number; yaw: number }> = {}; loads: Promise<unknown>[] = []; sky?: T.WebGLRenderTarget;
   /** The true outline of the scenery, on top of `cols`. */ hard?: Hard; lamps?: Lamps; sift?: Sift; baked?: Baked; lean?: Lean; /** Round rooms that can only be seen from some places. What stands in one, or is marked with its name, is left out from everywhere else. */ rooms: Record<string, { x: number; z: number; r: number; sees: (eye: T.Vector3) => boolean }> = {}; /** Trees, which turn into pictures of themselves far away. */ grove = new Grove(this); hurry = true; private since = 0;
