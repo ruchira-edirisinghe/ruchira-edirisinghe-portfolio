@@ -143,6 +143,7 @@
   "/world/t/rock_face_03_n.webp"
  ],
  "colombo": [
+  "/world/far/pinnace.webp",
   "/world/img/door-site.webp",
   "/world/img/door-world.webp",
   "/world/img/projects/aether-dynasty/home.s.webp",
@@ -185,7 +186,6 @@
   "/world/m/p/vendor.glb",
   "/world/m/p/vikk.glb",
   "/world/m/p/walker.glb",
-  "/world/m/pinnace.glb",
   "/world/m/planter.glb",
   "/world/m/shrub_02.glb",
   "/world/m/trashbag.glb",
