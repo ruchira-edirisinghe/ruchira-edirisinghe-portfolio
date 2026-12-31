@@ -75,7 +75,10 @@ export const FINE = { value: 1 };
 export interface Rich { scale?: number; bump?: number; stain?: number; rough?: number; sss?: T.ColorRepresentation; glow?: number; own?: boolean }
 /** Gives a standard material procedural relief, uneven polish and stains. */
 export function rich<M extends T.Material>(m: M, o: Rich = {}): M {
-  if (!(m as any).isMeshStandardMaterial || m.userData.rich) return m; m.userData.rich = true; if (LITE.on) { const { scale = 1.6, bump = .5, stain = .35, rough = .3 } = o; m.userData.k = { dK: { value: new T.Vector4(1 / scale, bump, stain, rough) } }; const had = Object.hasOwn(m, 'customProgramCacheKey') ? m.customProgramCacheKey.bind(m) : () => ''; m.customProgramCacheKey = () => had() + '|rich00'; return m; } DETAIL.value ??= detailMap();
+  if (!(m as any).isMeshStandardMaterial || m.userData.rich) return m; m.userData.rich = true; if (LITE.on) { const { scale = 1.6, bump = .5, stain = .35, rough = .3 } = o; m.userData.k = { dK: { value: new T.Vector4(1 / scale, bump, stain, rough) } }; const had = Object.hasOwn(m, 'customProgramCacheKey') ? m.customProgramCacheKey.bind(m) : () => ''; if (o.sss === undefined) { m.customProgramCacheKey = () => had() + '|rich00'; return m; }
+    // light that scatters inside, also here: it costs next to nothing, and leaves look like paper without it
+    const c = new T.Color(o.sss), u = { value: new T.Vector4(c.r, c.g, c.b, o.glow ?? .6) }, on = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { on?.call(m, s, r); s.uniforms.uSss = u; s.fragmentShader = `#define SSS\n${o.own ? '#define LEAF\n' : ''}` + s.fragmentShader; };
+    m.customProgramCacheKey = () => had() + `|rich1${o.own ? 1 : 0}`; return m; } DETAIL.value ??= detailMap();
   const { scale = 1.6, bump = .5, stain = .35, rough = .3, own = false } = o, sss = o.sss !== undefined ? new T.Color(o.sss) : null;
   const u = { dT: DETAIL, dF: FINE, dK: { value: new T.Vector4(1 / scale, bump, stain, rough) }, uSss: { value: sss ? new T.Vector4(sss.r, sss.g, sss.b, o.glow ?? .6) : null } };
   m.userData.k = u; const prev = m.onBeforeCompile, had = Object.prototype.hasOwnProperty.call(m, 'customProgramCacheKey'), pk = had ? m.customProgramCacheKey.bind(m) : () => '';

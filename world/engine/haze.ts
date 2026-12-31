@@ -15,7 +15,7 @@ let kept: World | undefined;
 export function haze(w: World | undefined) {
   kept = w; HAZE.fill(0); HAZE[7] = 200; const a = w?.air; if (!LITE.on || !a) return; const s = w!.sun, c = new T.Color(a.color);
   // indoors most of the sun stays outside, and out in the open some of it is stopped too
-  const k = (s?.intensity ?? 0) * (a.sun ?? 0) * (a.far ? .3 : .62);
+  const k = (s?.intensity ?? 0) * (a.sun ?? 0) * (a.far ? .3 : .62) * (a.lite ?? 1);
   HAZE.set([a.density, Math.max(a.height ?? .08, 1e-4), a.base ?? 0, a.g ?? .62]); if (s) HAZE.set(s.userData.dir.toArray(), 4); HAZE[7] = a.far ?? 200; if (s) HAZE.set([s.color.r * k, s.color.g * k, s.color.b * k], 8); HAZE.set([c.r, c.g, c.b], 12);
 }
 /** Clears the air while pictures are taken of things that get their own share of it later. */

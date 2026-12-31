@@ -68,7 +68,11 @@ vSky+=mix(hemisphereLights[0].groundColor,hemisphereLights[0].skyColor,.5+.5*dot
 {vec3 n=(vec4(lN,0.)*viewMatrix).xyz;vSky+=max(lightProbe[0]*.886227+1.023328*(lightProbe[1]*n.y+lightProbe[2]*n.z+lightProbe[3]*n.x)+.858086*(lightProbe[4]*n.x*n.y+lightProbe[5]*n.y*n.z+lightProbe[7]*n.x*n.z)+lightProbe[6]*(.743125*n.z*n.z-.247708)+lightProbe[8]*.429043*(n.x*n.x-n.y*n.y),vec3(0.));}
 #endif
 }`;
+// (`deep`: leaves and blades of grass stand in each other's way, so little of the sky gets to them)
 const FRAGMENT = `#define STANDARD
+#ifdef SSS
+uniform vec4 uSss;
+#endif
 uniform vec3 diffuse,emissive;uniform float roughness,metalness,opacity;varying vec3 vViewPosition;varying vec3 vSky;
 #include <common>
 #include <color_pars_fragment>
@@ -95,9 +99,16 @@ vec4 diffuseColor=vec4(diffuse,opacity);ReflectedLight reflectedLight=ReflectedL
 #include <normal_fragment_begin>
 #include <normal_fragment_maps>
 #include <emissivemap_fragment>
-vec3 V=normalize(vViewPosition),sun=vec3(0.),lamp=vec3(0.);float shine=0.;
+vec3 V=normalize(vViewPosition),sun=vec3(0.),lamp=vec3(0.),shine=vec3(0.),F=mix(vec3(.04),diffuseColor.rgb,metalnessFactor);float nv=max(dot(V,normal),1e-3),deep=1.;
+#ifdef LEAF
+deep=.4;
+#endif
 #if NUM_DIR_LIGHTS > 0
-{vec3 L=directionalLights[0].direction;float nl=dot(normal,L);if(nl>0.){float lit=nl;
+{vec3 L=directionalLights[0].direction;float nl=dot(normal,L),lit=1.;
+#ifndef SSS
+if(nl>0.)
+#endif
+{
 #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
 if(receiveShadow){lit*=dark(directionalShadowMap[0],vDirectionalShadowCoord[0],-.0006);
 #if NUM_DIR_LIGHT_SHADOWS > 1
@@ -105,7 +116,12 @@ if(lit>0.)lit*=dark(directionalShadowMap[1],vDirectionalShadowCoord[1],-.0006);
 #endif
 }
 #endif
-sun=directionalLights[0].color*lit;float g=exp2(9.-7.*roughnessFactor);shine=pow(max(dot(normal,normalize(L+V)),0.),g)*(g+8.)*.04;}}
+vec3 S=directionalLights[0].color*lit;
+#ifdef SSS
+vec3 wrap=clamp((vec3(nl)+uSss.rgb*.55)/(1.+uSss.rgb*.55),0.,1.);float back=pow(clamp(dot(V,-normalize(L+normal*.35)),0.,1.),3.);
+sun=S*(max(wrap-max(nl,0.),vec3(0.))*(.35+uSss.rgb)+uSss.rgb*uSss.a*(back+.12)*1.6);
+#endif
+if(nl>0.){S*=nl;sun+=S;vec3 H=normalize(L+V);float a=max(roughnessFactor*roughnessFactor,.003),a2=a*a,nh=max(dot(normal,H),0.),d=nh*nh*(a2-1.)+1.,lh=max(dot(L,H),0.);shine=(F+(1.-F)*exp2((-5.55473*lh-6.98316)*lh))*(a2*RECIPROCAL_PI/(d*d)*.5/mix(2.*nl*nv,nl+nv,a))*S;}}}
 #endif
 #if NUM_POINT_LIGHTS > 0
 for(int i=0;i<NUM_POINT_LIGHTS;i++){vec3 l=pointLights[i].position+vViewPosition;float d2=dot(l,l),R=pointLights[i].distance,q=d2/(R*R);if(q<1.){q=1.-q*q;lamp+=pointLights[i].color*(max(dot(normal,l),0.)*inversesqrt(d2)*q*q/max(d2,.01));}}
@@ -113,10 +129,10 @@ for(int i=0;i<NUM_POINT_LIGHTS;i++){vec3 l=pointLights[i].position+vViewPosition
 #if NUM_SPOT_LIGHTS > 0
 for(int i=0;i<NUM_SPOT_LIGHTS;i++){vec3 l=spotLights[i].position+vViewPosition;float d2=dot(l,l),R=spotLights[i].distance,q=d2/(R*R);if(q<1.){l*=inversesqrt(d2);q=1.-q*q;lamp+=spotLights[i].color*(max(dot(normal,l),0.)*smoothstep(spotLights[i].coneCos,spotLights[i].penumbraCos,dot(l,spotLights[i].direction))*q*q/max(d2,.01));}}
 #endif
-vec3 body=diffuseColor.rgb*(1.-metalnessFactor*.84)*RECIPROCAL_PI,F=mix(vec3(.04),diffuseColor.rgb,metalnessFactor);
-reflectedLight.directDiffuse=body*(sun+lamp)+F*sun*shine;reflectedLight.indirectDiffuse=body*vSky;
+vec3 body=diffuseColor.rgb*RECIPROCAL_PI;
+reflectedLight.directDiffuse=body*(1.-metalnessFactor*.84)*(sun+lamp)+shine;reflectedLight.indirectDiffuse=body*(1.-metalnessFactor)*vSky*deep;
 #ifdef USE_LIGHT_PROBES
-{vec3 r=(vec4(reflect(-V,normal),0.)*viewMatrix).xyz;float f=1.-max(dot(V,normal),0.);f*=f;f*=f;reflectedLight.indirectSpecular=max(lightProbe[0]*.282095+.6*(lightProbe[1]*r.y+lightProbe[2]*r.z+lightProbe[3]*r.x),vec3(0.))*(F+(1.-roughnessFactor)*f*.5)*(1.-roughnessFactor*.55);}
+{vec3 r=(vec4(reflect(-V,normal),0.)*viewMatrix).xyz;vec4 q=roughnessFactor*vec4(-1.,-.0275,-.572,.022)+vec4(1.,.0425,1.04,-.04);float g=min(q.x*q.x,exp2(-9.28*nv))*q.x+q.y;reflectedLight.indirectSpecular=max(lightProbe[0]*.282095+.6*(lightProbe[1]*r.y+lightProbe[2]*r.z+lightProbe[3]*r.x),vec3(0.))*(F*(q.z-1.04*g)+(q.w+1.04*g)*.6)*deep;}
 #endif
 vec3 outgoingLight=reflectedLight.directDiffuse+reflectedLight.indirectDiffuse+reflectedLight.indirectSpecular+totalEmissiveRadiance;
 #include <opaque_fragment>
@@ -126,16 +142,30 @@ vec3 outgoingLight=reflectedLight.directDiffuse+reflectedLight.indirectDiffuse+r
 #include <premultiplied_alpha_fragment>
 }`;
 
+const LOOK = new Float32Array(16);
+/** The colours of a world, as the finishing steps have them, and how large the picture is. */
+export function tint(l: { shadows?: string; lights?: string; gain?: number; contrast?: number; sat?: number } = {}, w = 1, h = 1) {
+  const c = (s: string) => new T.Color(s).convertLinearToSRGB().toArray();
+  LOOK.set([...c(l.shadows ?? '#e9efff'), l.contrast ?? .28, ...c(l.lights ?? '#fffaf0'), l.sat ?? 1.06, l.gain ?? 1.02, 0, 0, 0, 1 / w, 1 / h, 0, 1]);
+}
+
 /** Call it once, before anything is made. */
 export function simplify() {
   const lib = T.ShaderLib as any, chunk = T.ShaderChunk as any; for (const k of ['standard', 'physical']) { lib[k].vertexShader = VERTEX; lib[k].fragmentShader = FRAGMENT; }
-  // the film look the finishing steps would have given: a soft curve and a little more colour, only on what goes to the screen
-  chunk.colorspace_fragment += '\n#ifdef TONE_MAPPING\n{vec3 c=clamp(gl_FragColor.rgb,0.,1.);c=mix(c,c*c*(3.-2.*c),.26)*1.02;gl_FragColor.rgb=mix(vec3(dot(c,vec3(.2126,.7152,.0722))),c,1.06);}\n#endif\n';
+  // the film look the finishing steps would have given, only on what goes to the screen: each world's own tints, contrast and colour, and darker corners
+  const own = { value: LOOK }; for (const k in lib) lib[k].uniforms.look = own;
+  chunk.tonemapping_pars_fragment += '\nuniform mat4 look;\n';
+  chunk.colorspace_fragment += `
+#ifdef TONE_MAPPING
+if(look[3].w>0.){vec3 c=clamp(gl_FragColor.rgb,0.,1.);const vec3 Y=vec3(.2126,.7152,.0722);float l=dot(c,Y);c=mix(c,c*c*(3.-2.*c),look[0].w);c*=mix(look[0].rgb,vec3(1.),smoothstep(0.,.42,l))*mix(vec3(1.),look[1].rgb,smoothstep(.35,1.,l))*look[2].x;l=dot(c,Y);c=mix(vec3(l),c,look[1].w);
+gl_FragColor.rgb=c*sqrt(smoothstep(.8,.24,.76*distance(gl_FragCoord.xy*look[3].xy,vec2(.5))));}
+#endif
+`;
   // something brighter than the screen keeps its colour instead of running into yellow
   chunk.tonemapping_fragment = '\n#ifdef TONE_MAPPING\n{float m=max(gl_FragColor.r,max(gl_FragColor.g,gl_FragColor.b));gl_FragColor.rgb/=mix(1.,max(m,1.),.72);}\n#endif\n' + chunk.tonemapping_fragment;
   airy();
   // what draws itself leaves its light as it is, for the finishing steps to deal with; here it does that on its own
-  // (light added onto the picture is added before the screen's own curve elsewhere; added after it, it has to be softer)
-  T.ShaderMaterial.prototype.onBeforeCompile = function (this: T.ShaderMaterial, s: any) { if (this.blending === T.AdditiveBlending) s.fragmentShader = s.fragmentShader.replace(/\}\s*$/, '\ngl_FragColor.rgb=pow(clamp(gl_FragColor.rgb,0.,1.),vec3(.8))*.66;\n}'); else if (!s.fragmentShader.includes('colorspace_fragment')) s.fragmentShader = s.fragmentShader.replace(/\}\s*$/, '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'); };
+  // (light added onto the picture is added before the screen's own curve elsewhere, which leaves less of it on what is bright already; blending it like two lamps on one wall comes to the same and costs nothing)
+  T.ShaderMaterial.prototype.onBeforeCompile = function (this: T.ShaderMaterial, s: any) { s.uniforms.look = own; if (this.blending === T.AdditiveBlending || this.userData.lamp) { this.userData.lamp = true; this.blending = T.CustomBlending; this.blendSrc = T.OneFactor; this.blendDst = T.OneMinusSrcColorFactor; s.fragmentShader = s.fragmentShader.replace(/\}\s*$/, '\ngl_FragColor.rgb=pow(clamp(gl_FragColor.rgb*gl_FragColor.a,0.,1.),vec3(.62))*.85;\n}'); } else if (!s.fragmentShader.includes('colorspace_fragment')) s.fragmentShader = s.fragmentShader.replace(/\}\s*$/, '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'); };
   Object.defineProperty(T.Material.prototype, 'toneMapped', { get: () => true, set() {} });
 }
