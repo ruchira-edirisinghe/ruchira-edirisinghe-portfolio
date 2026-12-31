@@ -26,6 +26,8 @@ export class LiquidStage {
   private wait = new Map<number, () => void>();
   private id = 0;
   private dead = false;
+  /** Drawn in a worker, which takes bitmaps but no canvases. */
+  private away = false;
   private img: HTMLImageElement | null = null;
   private rasterW = 0;
 
@@ -51,6 +53,7 @@ export class LiquidStage {
       w.onmessage = (e: MessageEvent<Reply>) => this.hear(e.data);
       w.onerror = () => this.hear({ t: 'lost' });
       w.postMessage({ t: 'open', canvas: off, mark, env: env() }, [off]);
+      this.away = true;
       this.send = (m, move = []) => w.postMessage(m, move);
       this.stop = () => { w.postMessage({ t: 'end' }); setTimeout(() => w.terminate(), 400); };
     }
@@ -89,7 +92,7 @@ export class LiquidStage {
   layout() {
     const box = logoBox(this.mark, window.innerWidth, window.innerHeight), r = this.bar;
     this.send({ t: 'size', env: env(), bar: r && { left: r.left, top: r.top, width: r.width, height: r.height } });
-    if (this.img && Math.abs(box.w - this.rasterW) > this.rasterW * 0.2) void this.raster();
+    if (this.img && Math.abs(box.w - this.rasterW) > this.rasterW * 0.2) this.raster().catch(() => { /* the mark it has stays */ });
     return box;
   }
 
@@ -101,7 +104,11 @@ export class LiquidStage {
   }
 
   private async pixels(src: HTMLImageElement | HTMLCanvasElement, premultiplyAlpha: PremultiplyAlpha) {
-    try { return await createImageBitmap(src, { imageOrientation: 'flipY', premultiplyAlpha }); } catch { return src as HTMLCanvasElement; }
+    try { return await createImageBitmap(src, { imageOrientation: 'flipY', premultiplyAlpha }); } catch { if (!this.away) return src as HTMLCanvasElement; }
+    // no such options, or no room for it: the same by hand (and if that fails too, the liquid flows without)
+    const c = document.createElement('canvas'), w = 'naturalWidth' in src ? src.naturalWidth : src.width, h = 'naturalHeight' in src ? src.naturalHeight : src.height, x = c.getContext('2d')!;
+    c.width = w; c.height = h; x.scale(1, -1); x.drawImage(src, 0, -h);
+    return createImageBitmap(c);
   }
 
   /** Draws the mark twice: crisp (its own colours) and blurred (for the drops). */
