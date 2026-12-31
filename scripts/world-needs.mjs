@@ -8,7 +8,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 const base = process.env.BASE ?? 'http://localhost:4321', ids = [...readFileSync('world/worlds/index.ts', 'utf8').matchAll(/id: '(\w+)'/g)].map((m) => m[1]), out = {};
 const browser = await chromium.launch({ channel: process.env.WORLD_BROWSER ?? 'msedge', args: ['--ignore-gpu-blocklist', '--enable-gpu', '--use-angle=d3d11', '--mute-audio'] });
 const visit = async (id) => {
-  const page = await browser.newPage({ viewport: { width: 800, height: 450 } }), seen = new Set(); page.on('request', (r) => { const u = new URL(r.url()); if (/^\/world\/(m|t|sky|still|img)\/.*\.(glb|webp|png|jpg)$/.test(u.pathname)) seen.add(u.pathname); });
+  const page = await browser.newPage({ viewport: { width: 800, height: 450 } }), seen = new Set(); page.on('request', (r) => { const u = new URL(r.url()); if (/^\/world\/(m|t|sky|still|img|far)\/.*\.(glb|webp|png|jpg)$/.test(u.pathname)) seen.add(u.pathname); });
   // without the early start, so only what the world itself asks for is seen
   await page.route('**/needs.json*', (r) => r.fulfill({ contentType: 'text/javascript', body: 'export default {}' }));
   await page.goto(`${base}/?q=high&go=1&at=${id}`); await page.waitForFunction(() => document.documentElement.classList.contains('ready'), null, { timeout: 40000 }); await page.close(); out[id] = [...seen].sort();
